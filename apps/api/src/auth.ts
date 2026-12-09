@@ -1,0 +1,185 @@
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import type { Context } from "hono";
+import { z } from "zod";
+import type { KidsDatabase } from "./db/progress";
+
+export type Bindings = {
+  DB: KidsDatabase;
+  ENVIRONMENT?: string;
+  APP_ORIGIN?: string;
+  API_ORIGIN?: string;
+  ALLOWED_ORIGINS?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+};
+
+export type KidsEnv = { Bindings: Bindings; Variables: { ownerId: string; signedIn: boolean } };
+type SessionKind = "guest" | "parent";
+type Actor = { owner_id: string; kind: SessionKind };
+type AuthContext = Context<KidsEnv>;
+
+const sessionLifetime = { guest: 90 * 86400, parent: 30 * 86400 };
+const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const digest = async (value: string) =>
+  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+
+const cookie = (c: AuthContext, name: string) => c.env.ENVIRONMENT === "development" ? `kids_${name}` : `__Host-kids_${name}`;
+const options = (c: AuthContext) => ({
+  httpOnly: true,
+  secure: c.env.ENVIRONMENT !== "development",
+  sameSite: "Lax" as const,
+  path: "/",
+});
+
+async function session(c: AuthContext, kind: SessionKind): Promise<Actor | null> {
+  const token = getCookie(c, cookie(c, kind));
+  if (!token || !/^[\w-]{43}$/.test(token)) return null;
+  return c.env.DB.prepare(`
+    SELECT owner_id, kind FROM kids_sessions
+    WHERE token_hash = ? AND kind = ? AND expires_at > ?
+      AND (kind = 'parent' OR NOT EXISTS (
+        SELECT 1 FROM kids_google_identities AS identity
+        WHERE identity.owner_id = kids_sessions.owner_id
+      ))
+  `).bind(b64(await digest(token)), kind, Date.now()).first<Actor>();
+}
+
+export async function getActor(c: AuthContext): Promise<Actor | null> {
+  return await session(c, "parent") ?? await session(c, "guest");
+}
+
+async function issueSession(c: AuthContext, ownerId: string, kind: SessionKind) {
+  const token = random();
+  const lifetime = sessionLifetime[kind];
+  await c.env.DB.prepare("INSERT INTO kids_sessions (token_hash, owner_id, kind, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(b64(await digest(token)), ownerId, kind, Date.now() + lifetime * 1000).run();
+  setCookie(c, cookie(c, kind), token, { ...options(c), maxAge: lifetime });
+}
+
+function oauthConfig(env: Bindings) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.API_ORIGIN || !env.APP_ORIGIN) return null;
+  return {
+    id: env.GOOGLE_CLIENT_ID,
+    secret: env.GOOGLE_CLIENT_SECRET,
+    callback: new URL("/v1/auth/google/callback", env.API_ORIGIN).href,
+    appOrigin: env.APP_ORIGIN,
+  };
+}
+
+export async function ensureSession(c: AuthContext) {
+  const actor = await getActor(c);
+  if (!actor) await issueSession(c, crypto.randomUUID(), "guest");
+  return c.json({ signedIn: actor?.kind === "parent", googleEnabled: Boolean(oauthConfig(c.env)) });
+}
+
+export async function signOut(c: AuthContext) {
+  const name = cookie(c, "parent");
+  const token = getCookie(c, name);
+  if (token && /^[\w-]{43}$/.test(token)) {
+    await c.env.DB.prepare("DELETE FROM kids_sessions WHERE token_hash = ? AND kind = 'parent'")
+      .bind(b64(await digest(token))).run();
+  }
+  deleteCookie(c, name, options(c));
+  return c.json({ ok: true });
+}
+
+export async function startGoogle(c: AuthContext) {
+  const config = oauthConfig(c.env);
+  if (!config) return c.json({ error: "google_unavailable" }, 503);
+  if (await session(c, "parent")) return c.redirect(`${config.appOrigin}/#parent`);
+  const state = random();
+  const verifier = random();
+  const nonce = random();
+  const guest = await session(c, "guest");
+  setCookie(c, cookie(c, "oauth"), [state, verifier, nonce, guest?.owner_id ?? ""].join("."), {
+    ...options(c), maxAge: 600,
+  });
+  const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  target.search = new URLSearchParams({
+    client_id: config.id, redirect_uri: config.callback, response_type: "code", scope: "openid",
+    code_challenge: b64(await digest(verifier)), code_challenge_method: "S256", state, nonce, prompt: "select_account",
+  }).toString();
+  return c.redirect(target.href);
+}
+
+const tokenHeader = z.object({ alg: z.literal("RS256"), kid: z.string() });
+const tokenClaims = z.object({
+  iss: z.enum(["https://accounts.google.com", "accounts.google.com"]),
+  aud: z.string(),
+  sub: z.string().min(1).max(255),
+  nonce: z.string(),
+  exp: z.number(),
+  iat: z.number(),
+});
+
+async function verifyGoogleToken(token: string, clientId: string, nonce: string) {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("invalid token");
+  const [head, body, signature] = parts;
+  const header = tokenHeader.parse(JSON.parse(Buffer.from(head, "base64url").toString("utf8")));
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("verification unavailable");
+  const { keys } = await response.json() as { keys: (JsonWebKey & { kid: string })[] };
+  const jwk = keys.find((key) => key.kid === header.kid && key.kty === "RSA");
+  if (!jwk) throw new Error("invalid key");
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Uint8Array.from(Buffer.from(signature, "base64url")), new TextEncoder().encode(`${head}.${body}`));
+  if (!valid) throw new Error("invalid signature");
+  const claims = tokenClaims.parse(JSON.parse(Buffer.from(body, "base64url").toString("utf8")));
+  const now = Date.now() / 1000;
+  if (claims.aud !== clientId || claims.nonce !== nonce || claims.exp <= now || claims.iat > now + 60) {
+    throw new Error("invalid claims");
+  }
+  return claims.sub;
+}
+
+export async function finishGoogle(c: AuthContext) {
+  const config = oauthConfig(c.env);
+  if (!config) return c.json({ error: "google_unavailable" }, 503);
+  const name = cookie(c, "oauth");
+  const saved = getCookie(c, name);
+  deleteCookie(c, name, options(c));
+  const [state, verifier, nonce, guestId] = saved?.split(".") ?? [];
+  const code = c.req.query("code");
+  const failure = () => c.redirect(`${config.appOrigin}/#parent-login-error`);
+  if (!code || code.length > 2048 || !state || !verifier || !nonce || c.req.query("state") !== state) {
+    return failure();
+  }
+
+  let subject: string;
+  try {
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        code, client_id: config.id, client_secret: config.secret,
+        redirect_uri: config.callback, grant_type: "authorization_code", code_verifier: verifier,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return failure();
+    const { id_token } = z.object({ id_token: z.string() }).parse(await response.json());
+    subject = await verifyGoogleToken(id_token, config.id, nonce);
+  } catch {
+    return failure();
+  }
+
+  const guest = await session(c, "guest");
+  const ownerId = guest && guest.owner_id === guestId ? guest.owner_id : crypto.randomUUID();
+  const db = c.env.DB;
+  const ownerFor = () => db.prepare("SELECT owner_id FROM kids_google_identities WHERE subject = ?")
+    .bind(subject).first<{ owner_id: string }>();
+  await db.prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
+    .bind(subject, ownerId).run();
+  let identity = await ownerFor();
+  if (!identity) {
+    // Another login claimed this guest profile first.
+    await db.prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
+      .bind(subject, crypto.randomUUID()).run();
+    identity = await ownerFor();
+  }
+  if (!identity) return failure();
+  await issueSession(c, identity.owner_id, "parent");
+  if (guest?.owner_id === identity.owner_id) deleteCookie(c, cookie(c, "guest"), options(c));
+  return c.redirect(`${config.appOrigin}/#parent`);
+}

@@ -1,0 +1,248 @@
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
+
+export type PracticePhase = "first" | "helped" | "reveal" | "retry" | "review" | "review_helped";
+
+export type ParentProfile = {
+  id: string;
+  parentName: string;
+  childName: string;
+  dailyGoalMin: number;
+  plan: "free" | "premium";
+  xp: number;
+  dailyXp: number;
+  dailyCorrect: number;
+  streakDays: number;
+  dailyLessonsUsed: number;
+  completedLessonIds: string[];
+  mistakeWordIds: string[];
+  albumIds: string[];
+  lastPractice?: {
+    lessonId: string;
+    lessonTitleUz: string;
+    independent: number;
+    assisted: number;
+    missed: number;
+    recalled: number;
+    reviewWordIds: string[];
+  };
+};
+
+export type DailyQuest = {
+  id: string;
+  titleUz: string;
+  current: number;
+  target: number;
+  done: boolean;
+};
+
+export type Achievement = {
+  id: string;
+  titleUz: string;
+  unlocked: boolean;
+};
+
+export type PathTopic = {
+  id: string;
+  order: number;
+  titleUz: string;
+  titleEn: string;
+  descriptionUz: string;
+  artUrl: string;
+  lessons: {
+    id: string;
+    order: number;
+    titleUz: string;
+    gameType:
+      | "learn_card"
+      | "picture_pick"
+      | "listen_pick"
+      | "match_pair"
+      | "word_build";
+    itemCount: number;
+    completed: boolean;
+  }[];
+};
+
+export type PathResponse = {
+  signedIn: boolean;
+  googleEnabled: boolean;
+  profile: ParentProfile;
+  freeDailyLimit: number;
+  remainingFreeLessons: number | null;
+  quests: DailyQuest[];
+  achievements: Achievement[];
+  topics: PathTopic[];
+};
+
+export type VocabEntry = {
+  id: string;
+  en: string;
+  uz: string;
+  phoneticUz: string;
+  exampleEn: string;
+  exampleUz: string;
+  visual: string;
+  topicId: string;
+  learned: boolean;
+  needsReview: boolean;
+};
+
+export type ChoiceOption = {
+  id: string;
+  label: string;
+  visual: string;
+  speakText: string;
+};
+
+export type MatchPair = {
+  id: string;
+  en: string;
+  uz: string;
+  visual: string;
+};
+
+export type GameItem =
+  | {
+      id: string;
+      wordId: string;
+      type: "learn_card";
+      promptUz: string;
+      wordEn: string;
+      wordUz: string;
+      phoneticUz: string;
+      exampleEn: string;
+      exampleUz: string;
+      visual: string;
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "picture_pick";
+      promptUz: string;
+      targetEn: string;
+      options: ChoiceOption[];
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "listen_pick";
+      promptUz: string;
+      speakText: string;
+      hintUz?: string;
+      options: ChoiceOption[];
+      review?: { speakText: string; options: ChoiceOption[] };
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "match_pair";
+      promptUz: string;
+      pairs: MatchPair[];
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "word_build";
+      promptUz: string;
+      hintUz: string;
+      visual: string;
+      letters: string[];
+    };
+
+export type LessonDetail = {
+  id: string;
+  topicId: string;
+  titleUz: string;
+  gameType:
+    | "learn_card"
+    | "picture_pick"
+    | "listen_pick"
+    | "match_pair"
+    | "word_build";
+  items: GameItem[];
+};
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "request_failed" }));
+    throw Object.assign(new Error(err.error || `HTTP ${res.status}`), { status: res.status });
+  }
+  return res.json() as Promise<T>;
+}
+
+let pendingSession: Promise<{ googleEnabled: boolean }> | undefined;
+function session() {
+  return pendingSession ??= request<{ googleEnabled: boolean }>("/v1/auth/session", { method: "POST" })
+    .catch((error) => {
+      pendingSession = undefined;
+      throw error;
+    });
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const currentSession = session();
+  await currentSession;
+  try {
+    return await request<T>(path, init);
+  } catch (error) {
+    if ((error as { status?: number }).status !== 401) throw error;
+    if (pendingSession === currentSession) pendingSession = undefined;
+    if (init?.method) throw error;
+    await session();
+    return request<T>(path, init);
+  }
+}
+
+export const kidsApi = {
+  getPath: async () => {
+    const result = await req<Omit<PathResponse, "googleEnabled">>("/v1/path");
+    return { ...result, googleEnabled: (await session()).googleEnabled };
+  },
+  googleLogin: `${API_URL}/v1/auth/google/start`,
+  logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
+  getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
+  getLesson: (id: string) =>
+    req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
+  checkItem: (
+    lessonId: string,
+    itemId: string,
+    answer: string,
+    attemptId: string,
+    phase: PracticePhase,
+  ) =>
+    req<{
+      ok: true;
+      correct: boolean;
+      correctAnswer: string;
+      correctOptionId?: string;
+      firstStatus?: "independent" | "assisted" | "missed";
+      feedbackUz: string;
+    }>(`/v1/lessons/${encodeURIComponent(lessonId)}/check`, {
+      method: "POST",
+      body: JSON.stringify({ itemId, answer, attemptId, phase }),
+    }),
+  completeLesson: (id: string, attemptId: string) =>
+    req<{
+      ok: true;
+      xpEarned: number;
+      accuracy: number;
+      profile: ParentProfile;
+      remainingFreeLessons: number | null;
+      card?: { id: string; isNew: boolean };
+    }>(`/v1/lessons/${encodeURIComponent(id)}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ attemptId }),
+    }),
+  updateSettings: (payload: { childName?: string; dailyGoalMin?: number }) =>
+    req<{ profile: ParentProfile }>("/v1/parent/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+};

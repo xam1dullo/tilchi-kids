@@ -1,0 +1,20 @@
+{
+  "name": "tilchi-kids",
+  "private": true,
+  "packageManager": "pnpm@11.27.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "dev:api": "pnpm --filter @tilchi-kids/api dev",
+    "dev:web": "pnpm --filter @tilchi-kids/web dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "deploy:api": "pnpm --filter @tilchi-kids/api exec wrangler deploy --env=\"\"",
+    "deploy:web": "pnpm --filter @tilchi-kids/web build && pnpm --filter @tilchi-kids/web exec wrangler deploy",
+    "deploy:all": "pnpm test && pnpm typecheck && pnpm build && pnpm deploy:api && pnpm deploy:web",
+    "db:migrate:local": "pnpm --filter @tilchi-kids/api exec wrangler d1 migrations apply DB --env dev --local"
+  }
+}

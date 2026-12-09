@@ -1,0 +1,113 @@
+import type { ReactNode } from "react";
+
+type IconProps = { size?: number };
+
+function Icon({ size = 24, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function IconPath(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".14" />
+      <path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z" fill="currentColor" />
+    </Icon>
+  );
+}
+
+export function IconQuest(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 21V4m0 1c5-4 8 4 13 0v10c-5 4-8-4-13 0" fill="currentColor" fillOpacity=".14" />
+    </Icon>
+  );
+}
+
+export function IconBook(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 6c-2.5-2.2-5.6-2.6-9-1v13c3.4-1.6 6.5-1.2 9 1 2.5-2.2 5.6-2.6 9-1V5c-3.4-1.6-6.5-1.2-9 1zm0 0v13" fill="currentColor" fillOpacity=".14" />
+    </Icon>
+  );
+}
+
+export function IconFamily(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="7.5" r="3.1" fill="currentColor" fillOpacity=".14" />
+      <circle cx="17.5" cy="10" r="2.3" fill="currentColor" fillOpacity=".14" />
+      <path d="M3 20v-1.8a6 6 0 0 1 12 0V20m2.4-5c2.2 0 3.6 1.4 3.6 3.5V20" />
+    </Icon>
+  );
+}
+
+export function IconSpeaker(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor" fillOpacity=".14" />
+      <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+    </Icon>
+  );
+}
+
+export function IconClose(props: IconProps) {
+  return <Icon {...props}><path d="m7 7 10 10M17 7 7 17" /></Icon>;
+}
+
+export function IconHint(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8.5 15.5c0-2-2.5-2.7-2.5-6a6 6 0 0 1 12 0c0 3.3-2.5 4-2.5 6z" fill="currentColor" fillOpacity=".14" />
+      <path d="M9 19h6m-4.5 3h3" />
+    </Icon>
+  );
+}
+
+export function IconHelp(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".14" />
+      <path d="M9.6 9a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.4 1-1.4 2.3m0 2.8h.01" />
+    </Icon>
+  );
+}
+
+export function IconCheck(props: IconProps) {
+  return <Icon {...props}><path d="m5 12 4.5 4.5L19 7" /></Icon>;
+}
+
+export function IconNext(props: IconProps) {
+  return <Icon {...props}><path d="m9 6 6 6-6 6" /></Icon>;
+}
+
+export function IconLock(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="10" width="14" height="10" rx="3" fill="currentColor" fillOpacity=".14" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2" />
+    </Icon>
+  );
+}
+
+export function IconCertificate(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m2 9 10-5 10 5-10 5z" fill="currentColor" fillOpacity=".14" />
+      <path d="M6 11v5c3 3 9 3 12 0v-5m4-2v6" />
+    </Icon>
+  );
+}

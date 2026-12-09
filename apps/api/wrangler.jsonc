@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tilchi-kids-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-20",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "routes": [
+    {
+      "pattern": "api.kids.tilchi.uz",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ALLOWED_ORIGINS": "https://kids.tilchi.uz",
+    "APP_ORIGIN": "https://kids.tilchi.uz",
+    "API_ORIGIN": "https://api.kids.tilchi.uz"
+  },
+  "env": {
+    "dev": {
+      "name": "tilchi-kids-api-dev",
+      "routes": [],
+      "vars": {
+        "ENVIRONMENT": "development",
+        "ALLOWED_ORIGINS": "http://localhost:5176,http://127.0.0.1:5176",
+        "APP_ORIGIN": "http://localhost:5176",
+        "API_ORIGIN": "http://localhost:8789"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tilchi-kids-progress-dev",
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tilchi-kids-progress",
+      "migrations_dir": "migrations",
+      "database_id": "41363b7b-3ce9-45a5-ad5f-b55436855a2e"
+    }
+  ]
+}

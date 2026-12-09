@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans, system-ui, sans-serif);
+      color: var(--foreground);
+    }
+    .wrap { display: grid; gap: 18px; }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius, 12px);
+      padding: 16px;
+    }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .step {
+      background: var(--secondary);
+      border-radius: var(--radius, 10px);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .step-k {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted-foreground);
+      text-transform: uppercase;
+    }
+    .step-t { font-size: 14px; font-weight: 700; }
+    .step-d { font-size: 12px; color: var(--muted-foreground); line-height: 1.35; }
+    .bars { display: grid; gap: 10px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 78px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .track {
+      height: 20px;
+      background: var(--secondary);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      background: var(--chart-2, #1cb0f6);
+      border-radius: 6px;
+    }
+    .fill-best { background: var(--chart-1, #2f8f00); }
+    .num { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .kpi {
+      background: var(--secondary);
+      border-radius: var(--radius, 10px);
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-l { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+    @media (max-width: 560px) {
+      .flow { grid-template-columns: repeat(2, 1fr); }
+      .bar-row { grid-template-columns: 120px 1fr 64px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h2 class="section-title">1. Tilchi Kids toʻliq oqimi (End-to-End Flow)</h2>
+      <div class="flow">
+        <div class="step">
+          <span class="step-k">1. Xarita</span>
+          <span class="step-t">Sarguzasht yoʻli</span>
+          <span class="step-d">6 boʻlim, 3D tugmalar, maskot, kunlik XP</span>
+        </div>
+        <div class="step">
+          <span class="step-k">2. Limit</span>
+          <span class="step-t">Free / Premium</span>
+          <span class="step-d">Kuniga 3 bepul dars (UTC+5), 4-darsda 402</span>
+        </div>
+        <div class="step">
+          <span class="step-k">3. Oʻyin</span>
+          <span class="step-t">5 xil mashq</span>
+          <span class="step-d">learn_card, picture, listen, word_build, match</span>
+        </div>
+        <div class="step">
+          <span class="step-k">4. Natija</span>
+          <span class="step-t">XP &amp; Ota-ona</span>
+          <span class="step-d">Idempotent XP, vazifalar, lugʻat, 7+5 panel</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">2. /goal Loop: Boshlangʻich yuklama (3 run median, KB)</h2>
+      <div class="bars">
+        <div class="bar-row">
+          <span>0. Baseline</span>
+          <div class="track"><div class="fill" style="width: 100%"></div></div>
+          <span class="num">1,344 KB</span>
+        </div>
+        <div class="bar-row">
+          <span>1. 256px Art (-65.6%)</span>
+          <div class="track"><div class="fill" style="width: 34.4%"></div></div>
+          <span class="num">462 KB</span>
+        </div>
+        <div class="bar-row">
+          <span>2. Lazy GSAP (-14.3%)</span>
+          <div class="track"><div class="fill fill-best" style="width: 29.5%"></div></div>
+          <span class="num">396 KB</span>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-v">-70.5%</div>
+          <div class="kpi-l">Boshlangʻich yuklama</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-v">-21.5%</div>
+          <div class="kpi-l">Entry JS (349 → 274 KB)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-v">5 / 5</div>
+          <div class="kpi-l">Testlar oʻtdi</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
