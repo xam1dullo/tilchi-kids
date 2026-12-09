@@ -77,15 +77,33 @@ const post = (browser: Browser, path: string, body?: unknown) =>
     body: body ? JSON.stringify(body) : undefined,
   });
 const startGuest = (browser: Browser) => post(browser, "/v1/auth/session");
-const check = (browser: Browser, attemptId: string, itemId: string, answer: string, phase = "first") =>
-  post(browser, "/v1/lessons/colors-1/check", { attemptId, itemId, answer, phase });
-const complete = (browser: Browser, attemptId: string) =>
-  post(browser, "/v1/lessons/colors-1/complete", { attemptId });
+const check = (
+  browser: Browser,
+  lessonId: string,
+  attemptId: string,
+  itemId: string,
+  answer: string,
+  phase = "first",
+) =>
+  post(browser, `/v1/lessons/${lessonId}/check`, { attemptId, itemId, answer, phase });
+const complete = (browser: Browser, lessonId: string, attemptId: string) =>
+  post(browser, `/v1/lessons/${lessonId}/complete`, { attemptId });
 
 async function answerRound(browser: Browser, attemptId: string) {
   for (const [id, answer] of [["c1-1", "red"], ["c1-2", "blue"], ["c1-3", "yellow"], ["c1-transfer", "red"]]) {
-    expect((await check(browser, attemptId, id, answer)).status).toBe(200);
+    expect((await check(browser, "colors-1", attemptId, id, answer)).status).toBe(200);
   }
+}
+
+async function completeLessonWithReveals(browser: Browser, lessonId: string, attemptId: string) {
+  const payload = await (await browser.request(`/v1/lessons/${lessonId}`)).json() as {
+    lesson: { items: { id: string; type: string }[] };
+  };
+  for (const item of payload.lesson.items) {
+    if (item.type === "learn_card") continue;
+    expect((await check(browser, lessonId, attemptId, item.id, "reveal", "reveal")).status).toBe(200);
+  }
+  return complete(browser, lessonId, attemptId);
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -105,7 +123,7 @@ describe("D1 progress and parent sessions", () => {
     const b = browser();
     await startGuest(b);
     await answerRound(a, "round-a");
-    await complete(a, "round-a");
+    await complete(a, "colors-1", "round-a");
     expect(await (await b.request("/v1/path")).json()).toMatchObject({ profile: { xp: 0, albumIds: [] } });
     expect((await a.request("/v1/parent/settings", { method: "PATCH" })).status).toBe(403);
     expect((await post(a, "/v1/parent/upgrade")).status).toBe(503);
@@ -117,15 +135,15 @@ describe("D1 progress and parent sessions", () => {
     await startGuest(a);
     const lesson = await (await a.request("/v1/lessons/colors-1")).json() as { lesson: { items: unknown[] } };
     for (const item of lesson.lesson.items) expect(item).not.toHaveProperty("correctOptionId");
-    expect((await complete(a, "round-a")).status).toBe(409);
-    expect(await (await check(a, "round-a", "c1-1", "reveal", "reveal")).json()).toMatchObject({ correct: false, correctAnswer: "Qizil olma" });
-    expect(await (await check(a, "round-a", "c1-1", "red", "retry")).json()).toMatchObject({ firstStatus: "assisted" });
-    await check(a, "round-a", "c1-2", "blue", "helped");
-    await check(a, "round-a", "c1-3", "yellow");
-    await check(a, "round-a", "c1-transfer", "red");
-    expect(await (await check(a, "round-a", "c1-1", "red", "review")).json()).toMatchObject({ correctAnswer: "Qizil atirgul" });
+    expect((await complete(a, "colors-1", "round-a")).status).toBe(409);
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "reveal", "reveal")).json()).toMatchObject({ correct: false, correctAnswer: "Qizil olma" });
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "retry")).json()).toMatchObject({ firstStatus: "assisted" });
+    await check(a, "colors-1", "round-a", "c1-2", "blue", "helped");
+    await check(a, "colors-1", "round-a", "c1-3", "yellow");
+    await check(a, "colors-1", "round-a", "c1-transfer", "red");
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "review")).json()).toMatchObject({ correctAnswer: "Qizil atirgul" });
 
-    const both = await Promise.all([complete(a, "round-a"), complete(a, "round-a")]);
+    const both = await Promise.all([complete(a, "colors-1", "round-a"), complete(a, "colors-1", "round-a")]);
     const [first, second] = await Promise.all(both.map((response) => response.json()));
     expect(first).toEqual(second);
     expect(first).toMatchObject({ accuracy: 50, profile: {
@@ -134,8 +152,50 @@ describe("D1 progress and parent sessions", () => {
     await answerRound(a, "round-b");
     await answerRound(a, "round-c");
     await answerRound(a, "round-d");
-    const outcomes = await Promise.all(["round-b", "round-c", "round-d"].map((id) => complete(a, id)));
-    expect(outcomes.map((res) => res.status).sort()).toEqual([200, 200, 402]);
+    const replayOutcomes = await Promise.all(
+      ["round-b", "round-c", "round-d"].map((id) => complete(a, "colors-1", id)),
+    );
+    expect(replayOutcomes.every((res) => res.status === 200)).toBe(true);
+    expect(await (await a.request("/v1/path")).json()).toMatchObject({
+      profile: { dailyLessonsUsed: 1 },
+    });
+  });
+
+  it("keeps lesson and boss routes open but blocks new completions after the daily limit in production", async () => {
+    const { browser, env } = fixture();
+    env.ENVIRONMENT = "production";
+    const a = browser();
+    await startGuest(a);
+
+    for (const [lessonId, attemptId] of [
+      ["colors-1", "limit-1"],
+      ["colors-2", "limit-2"],
+      ["colors-3", "limit-3"],
+    ] as const) {
+      expect((await completeLessonWithReveals(a, lessonId, attemptId)).status).toBe(200);
+    }
+    expect((await completeLessonWithReveals(a, "animals-1", "limit-4")).status).toBe(402);
+    expect((await a.request("/v1/lessons/colors-1")).status).toBe(200);
+    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(200);
+    await answerRound(a, "limit-replay");
+    expect((await complete(a, "colors-1", "limit-replay")).status).toBe(200);
+  });
+
+  it("applies the free daily limit only to first-time lesson completions", () => {
+    const store = new KidsStore();
+    const now = Date.now();
+    for (const lessonId of ["colors-1", "colors-2", "colors-3"]) {
+      expect(store.completeLesson("parent", lessonId, 4, 4, `${lessonId}-1`, now)).toMatchObject({
+        ok: true,
+      });
+    }
+    expect(store.completeLesson("parent", "animals-1", 4, 4, "animals-1-1", now)).toMatchObject({
+      ok: false,
+      error: "free_limit_reached",
+    });
+    expect(store.completeLesson("parent", "colors-1", 4, 4, "colors-1-replay", now)).toMatchObject({
+      ok: true,
+    });
   });
 
   it("validates Google state and signature, links guest progress, revokes logout, and restores the account", async () => {
@@ -163,7 +223,7 @@ describe("D1 progress and parent sessions", () => {
     const a = browser();
     await startGuest(a);
     await answerRound(a, "round-a");
-    await complete(a, "round-a");
+    await complete(a, "colors-1", "round-a");
     const oldGuest = a.cookies.get("kids_guest")!;
     const begin = async (client: Browser) => {
       const start = await client.request("/v1/auth/google/start");

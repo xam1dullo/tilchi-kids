@@ -432,6 +432,7 @@ export class KidsStore {
     attemptId?: string,
     nowMs: number = Date.now(),
     recordPractice = false,
+    bypassFreeLimit = false,
   ) {
     const lesson = this.findLesson(lessonId);
     if (!lesson) {
@@ -452,8 +453,14 @@ export class KidsStore {
     }
 
     const snap = this.dailySnapshot(profile, nowMs);
+    const alreadyCompleted = profile.completedLessonIds.includes(lessonId);
 
-    if (profile.plan === "free" && snap.usedToday >= FREE_DAILY_LIMIT) {
+    if (
+      profile.plan === "free" &&
+      !bypassFreeLimit &&
+      !alreadyCompleted &&
+      snap.usedToday >= FREE_DAILY_LIMIT
+    ) {
       return { ok: false as const, error: "free_limit_reached" as const };
     }
 
@@ -468,25 +475,25 @@ export class KidsStore {
     const safeCorrect = evidence
       ? [...evidence.values()].filter((item) => item.first === "independent").length
       : Math.max(0, Math.min(safeTotal, correctCount));
-    const alreadyCompleted = profile.completedLessonIds.includes(lessonId);
     const isBoss = lessonId.startsWith("boss:");
     const xpEarned = alreadyCompleted ? 10 : (isBoss ? 30 : 20) + safeCorrect * 10;
 
     profile.xp += xpEarned;
-    if (profile.lastLessonDay !== snap.today) {
-      const yesterday = tashkentDayKey(nowMs - 24 * 60 * 60 * 1000);
-      profile.streakDays =
-        profile.lastLessonDay === yesterday ? profile.streakDays + 1 : 1;
-      profile.dailyLessonsUsed = 1;
-      profile.dailyXp = xpEarned;
-      profile.lastLessonDay = snap.today;
-    } else {
-      profile.dailyLessonsUsed = snap.usedToday + 1;
-      profile.dailyXp = snap.dailyXp + xpEarned;
-    }
-
     if (!alreadyCompleted) {
+      if (profile.lastLessonDay !== snap.today) {
+        const yesterday = tashkentDayKey(nowMs - 24 * 60 * 60 * 1000);
+        profile.streakDays =
+          profile.lastLessonDay === yesterday ? profile.streakDays + 1 : 1;
+        profile.dailyLessonsUsed = 1;
+        profile.dailyXp = xpEarned;
+        profile.lastLessonDay = snap.today;
+      } else {
+        profile.dailyLessonsUsed = snap.usedToday + 1;
+        profile.dailyXp = snap.dailyXp + xpEarned;
+      }
       profile.completedLessonIds.push(lessonId);
+    } else if (profile.lastLessonDay === snap.today) {
+      profile.dailyXp = snap.dailyXp + xpEarned;
     }
 
     const remainingFreeLessons =
