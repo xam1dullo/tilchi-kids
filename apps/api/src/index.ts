@@ -196,7 +196,6 @@ export function createKidsApp() {
     const store = await readStore(c.env.DB, ownerId, bank);
     const lesson = store.getPublicLesson(`boss:${c.req.param("topicId")}`);
     if (!lesson) return c.json({ error: "topic_not_found" }, 404);
-    if (!store.canStartLesson(ownerId)) return c.json({ error: "free_limit_reached" }, 402);
     return c.json({ lesson });
   });
 
@@ -243,7 +242,6 @@ export function createKidsApp() {
     const store = await readStore(c.env.DB, ownerId, bank);
     const lesson = store.getPublicLesson(c.req.param("id"));
     if (!lesson) return c.json({ error: "lesson_not_found" }, 404);
-    if (!store.canStartLesson(ownerId)) return c.json({ error: "free_limit_reached" }, 402);
     return c.json({ lesson });
   });
 
@@ -282,6 +280,7 @@ export function createKidsApp() {
       return c.json({ error: "invalid_payload" }, 400);
     }
     const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const bypassFreeLimit = c.env.ENVIRONMENT === "development";
     const res = await writeProgress(
       c.env.DB,
       pid,
@@ -294,6 +293,7 @@ export function createKidsApp() {
           parsed.data.attemptId,
           undefined,
           true,
+          bypassFreeLimit,
         ),
       bank,
     );
