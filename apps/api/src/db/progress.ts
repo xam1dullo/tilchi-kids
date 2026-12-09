@@ -1,39 +1,44 @@
+import type { CurriculumBank } from "../data/curriculum-types";
 import { KidsStore, type ProgressSnapshot } from "../store";
 
 type Value = string | number | null;
 
-type Statement = {
-  bind(...values: Value[]): Statement;
+export type KidsPreparedStatement = {
+  bind(...values: Value[]): KidsPreparedStatement;
   first<T>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  raw<T = unknown[]>(): Promise<T[]>;
   run(): Promise<{ meta: { changes: number } }>;
 };
 
 export type KidsDatabase = {
-  prepare(sql: string): Statement;
+  prepare(sql: string): KidsPreparedStatement;
+  batch<T = unknown>(statements: KidsPreparedStatement[]): Promise<{ results: T[] }[]>;
 };
 
 type Row = { revision: number; snapshot: string };
 
 export class ProgressConflict extends Error {}
 
-async function readProgress(db: KidsDatabase, ownerId: string) {
+async function readProgress(db: KidsDatabase, ownerId: string, bank?: CurriculumBank) {
   const row = await db.prepare("SELECT revision, snapshot FROM kids_progress WHERE owner_id = ?")
     .bind(ownerId).first<Row>();
-  const store = new KidsStore(row ? JSON.parse(row.snapshot) as ProgressSnapshot : undefined);
+  const store = new KidsStore(row ? JSON.parse(row.snapshot) as ProgressSnapshot : undefined, bank);
   return { row, store };
 }
 
-export async function readStore(db: KidsDatabase, ownerId: string) {
-  return (await readProgress(db, ownerId)).store;
+export async function readStore(db: KidsDatabase, ownerId: string, bank?: CurriculumBank) {
+  return (await readProgress(db, ownerId, bank)).store;
 }
 
 export async function writeProgress<T>(
   db: KidsDatabase,
   ownerId: string,
   apply: (store: KidsStore) => T,
+  bank?: CurriculumBank,
 ): Promise<T> {
   for (let attempt = 0; attempt < 8; attempt++) {
-    const { row, store } = await readProgress(db, ownerId);
+    const { row, store } = await readProgress(db, ownerId, bank);
     const result = apply(store);
     const snapshot = JSON.stringify(store.snapshot(ownerId));
     if (row?.snapshot === snapshot) return result;

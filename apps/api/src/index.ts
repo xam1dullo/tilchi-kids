@@ -2,13 +2,22 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
+import type { GameItem, GameType } from "./data/curriculum-types";
+import {
+  createDrizzle,
+  loadCurriculumBank,
+  upsertLessonWithItems,
+  upsertTopic,
+  upsertWord,
+} from "./db/curriculum-repo";
 import { ProgressConflict, readStore, writeProgress } from "./db/progress";
+import { getTrainingCards, recordReviews } from "./db/srs-repo";
 
 const attemptId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 
 const CheckSchema = z.object({
   itemId: z.string().min(1),
-  answer: z.string().min(1).max(100),
+  answer: z.string().min(1).max(200),
   attemptId,
   phase: z.enum(["first", "helped", "reveal", "retry", "review", "review_helped"]).optional(),
 });
@@ -18,6 +27,62 @@ const CompleteSchema = z.object({ attemptId });
 const SettingsSchema = z.object({
   childName: z.string().trim().min(1).max(40).optional(),
   dailyGoalMin: z.number().int().min(5).max(60).optional(),
+});
+
+const TrainingReviewSchema = z.object({
+  reviews: z
+    .array(
+      z.object({
+        wordId: z.string().min(1).max(80),
+        rating: z.enum(["again", "hard", "easy"]),
+      }),
+    )
+    .min(1)
+    .max(30),
+});
+
+const AdminTopicSchema = z.object({
+  id: z.string().min(1).max(80),
+  order: z.number().int().min(1).max(999),
+  titleUz: z.string().min(1).max(120),
+  titleEn: z.string().min(1).max(120),
+  descriptionUz: z.string().min(1).max(300),
+  artUrl: z.string().min(1).max(300),
+  isPublished: z.boolean().optional(),
+});
+
+const AdminWordSchema = z.object({
+  id: z.string().min(1).max(80),
+  topicId: z.string().min(1).max(80),
+  en: z.string().min(1).max(80),
+  uz: z.string().min(1).max(120),
+  phoneticUz: z.string().min(1).max(120),
+  exampleEn: z.string().min(1).max(240),
+  exampleUz: z.string().min(1).max(240),
+  visual: z.string().min(1).max(32),
+  difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  tags: z.array(z.string().min(1).max(40)).optional(),
+  imageUrl: z.string().max(500).nullable().optional(),
+  audioEnUrl: z.string().max(500).nullable().optional(),
+  sentenceAudioEnUrl: z.string().max(500).nullable().optional(),
+});
+
+const AdminLessonSchema = z.object({
+  id: z.string().min(1).max(80),
+  topicId: z.string().min(1).max(80),
+  order: z.number().int().min(1).max(99),
+  titleUz: z.string().min(1).max(120),
+  gameType: z.enum([
+    "learn_card",
+    "picture_pick",
+    "listen_pick",
+    "match_pair",
+    "word_build",
+    "sentence_build",
+    "memory_match",
+  ]),
+  isPublished: z.boolean().optional(),
+  items: z.array(z.record(z.string(), z.unknown())).min(1).max(30),
 });
 
 export function createKidsApp() {
@@ -34,7 +99,7 @@ export function createKidsApp() {
     origin: (origin, c) => allowedOrigin(origin, c.env.ALLOWED_ORIGINS) ? origin : "",
     credentials: true,
     allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
-    allowHeaders: ["Content-Type"],
+    allowHeaders: ["Content-Type", "X-Admin-Key"],
   }));
   app.use("/v1/*", async (c, next) => {
     if (["POST", "PATCH"].includes(c.req.method) && !allowedOrigin(c.req.header("Origin") ?? "", c.env.ALLOWED_ORIGINS)) {
@@ -52,12 +117,56 @@ export function createKidsApp() {
     await c.env.DB.prepare("SELECT owner_id FROM kids_progress LIMIT 1").first();
     await c.env.DB.prepare("SELECT token_hash FROM kids_sessions LIMIT 1").first();
     await c.env.DB.prepare("SELECT subject FROM kids_google_identities LIMIT 1").first();
+    await c.env.DB.prepare("SELECT id FROM curriculum_topics LIMIT 1").first();
     return c.json({ ok: true, service: "tilchi-kids-api" });
   });
   app.post("/v1/auth/session", ensureSession);
   app.post("/v1/auth/logout", signOut);
   app.get("/v1/auth/google/start", startGoogle);
   app.get("/v1/auth/google/callback", finishGoogle);
+
+  // Dynamic curriculum admin endpoints (Drizzle ORM -> Cloudflare D1)
+  app.use("/v1/admin/*", async (c, next) => {
+    const key = c.env.ADMIN_API_KEY;
+    const provided = c.req.header("X-Admin-Key");
+    if (key) {
+      if (provided !== key) return c.json({ error: "admin_unauthorized" }, 403);
+    } else if (c.env.ENVIRONMENT !== "development") {
+      return c.json({ error: "admin_disabled" }, 403);
+    }
+    await next();
+  });
+
+  app.post("/v1/admin/topics", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const parsed = AdminTopicSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
+    const db = createDrizzle(c.env.DB);
+    await upsertTopic(db, parsed.data);
+    return c.json({ ok: true, id: parsed.data.id });
+  });
+
+  app.post("/v1/admin/words", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const parsed = AdminWordSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
+    const db = createDrizzle(c.env.DB);
+    await upsertWord(db, parsed.data);
+    return c.json({ ok: true, id: parsed.data.id });
+  });
+
+  app.post("/v1/admin/lessons", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const parsed = AdminLessonSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
+    const db = createDrizzle(c.env.DB);
+    await upsertLessonWithItems(db, {
+      ...parsed.data,
+      gameType: parsed.data.gameType as GameType,
+      items: parsed.data.items as unknown as GameItem[],
+    });
+    return c.json({ ok: true, id: parsed.data.id });
+  });
 
   app.use("/v1/*", async (c, next) => {
     const actor = await getActor(c);
@@ -69,19 +178,69 @@ export function createKidsApp() {
 
   app.get("/v1/path", async (c) => {
     const ownerId = c.get("ownerId");
-    const store = await readStore(c.env.DB, ownerId);
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const store = await readStore(c.env.DB, ownerId, bank);
     return c.json({ ...store.getPath(ownerId), signedIn: c.get("signedIn") });
   });
 
   app.get("/v1/vocabulary", async (c) => {
     const ownerId = c.get("ownerId");
-    const store = await readStore(c.env.DB, ownerId);
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const store = await readStore(c.env.DB, ownerId, bank);
     return c.json(store.getVocabulary(ownerId));
+  });
+
+  app.get("/v1/topics/:topicId/boss", async (c) => {
+    const ownerId = c.get("ownerId");
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const store = await readStore(c.env.DB, ownerId, bank);
+    const lesson = store.getPublicLesson(`boss:${c.req.param("topicId")}`);
+    if (!lesson) return c.json({ error: "topic_not_found" }, 404);
+    if (!store.canStartLesson(ownerId)) return c.json({ error: "free_limit_reached" }, 402);
+    return c.json({ lesson });
+  });
+
+  app.get("/v1/training/cards", async (c) => {
+    const ownerId = c.get("ownerId");
+    const db = createDrizzle(c.env.DB);
+    const bank = await loadCurriculumBank(db);
+    const store = await readStore(c.env.DB, ownerId, bank);
+    const topicId = c.req.query("topicId") || undefined;
+    const limitParam = Number(c.req.query("limit") || 12);
+    const limit = Number.isFinite(limitParam) ? limitParam : 12;
+    const { profile } = store.getPath(ownerId);
+    const deck = await getTrainingCards(db, ownerId, bank, profile.mistakeWordIds, {
+      topicId,
+      limit,
+    });
+    return c.json(deck);
+  });
+
+  app.post("/v1/training/review", async (c) => {
+    const ownerId = c.get("ownerId");
+    const body = await c.req.json().catch(() => null);
+    const parsed = TrainingReviewSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
+    const db = createDrizzle(c.env.DB);
+    const bank = await loadCurriculumBank(db);
+    const validIds = new Set(bank.vocabulary.map((w) => w.id));
+    const validReviews = parsed.data.reviews.filter((r) => validIds.has(r.wordId));
+    if (validReviews.length === 0) return c.json({ error: "word_not_found" }, 404);
+
+    const results = await recordReviews(db, ownerId, validReviews);
+    const progress = await writeProgress(
+      c.env.DB,
+      ownerId,
+      (store) => store.recordTrainingReviews(ownerId, validReviews),
+      bank,
+    );
+    return c.json({ ok: true, results, ...progress });
   });
 
   app.get("/v1/lessons/:id", async (c) => {
     const ownerId = c.get("ownerId");
-    const store = await readStore(c.env.DB, ownerId);
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const store = await readStore(c.env.DB, ownerId, bank);
     const lesson = store.getPublicLesson(c.req.param("id"));
     if (!lesson) return c.json({ error: "lesson_not_found" }, 404);
     if (!store.canStartLesson(ownerId)) return c.json({ error: "free_limit_reached" }, 402);
@@ -95,15 +254,22 @@ export function createKidsApp() {
     if (!parsed.success) {
       return c.json({ error: "invalid_payload" }, 400);
     }
-    const res = await writeProgress(c.env.DB, pid, (store) => store.checkItem(
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const res = await writeProgress(
+      c.env.DB,
       pid,
-      c.req.param("id"),
-      parsed.data.itemId,
-      parsed.data.answer,
-      undefined,
-      parsed.data.attemptId,
-      parsed.data.phase,
-    ));
+      (store) =>
+        store.checkItem(
+          pid,
+          c.req.param("id"),
+          parsed.data.itemId,
+          parsed.data.answer,
+          undefined,
+          parsed.data.attemptId,
+          parsed.data.phase,
+        ),
+      bank,
+    );
     if (!res.ok) return c.json({ error: res.error }, 404);
     return c.json(res);
   });
@@ -115,15 +281,22 @@ export function createKidsApp() {
     if (!parsed.success) {
       return c.json({ error: "invalid_payload" }, 400);
     }
-    const res = await writeProgress(c.env.DB, pid, (store) => store.completeLesson(
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const res = await writeProgress(
+      c.env.DB,
       pid,
-      c.req.param("id"),
-      0,
-      1,
-      parsed.data.attemptId,
-      undefined,
-      true,
-    ));
+      (store) =>
+        store.completeLesson(
+          pid,
+          c.req.param("id"),
+          0,
+          1,
+          parsed.data.attemptId,
+          undefined,
+          true,
+        ),
+      bank,
+    );
     if (!res.ok) {
       return c.json(
         { error: res.error },

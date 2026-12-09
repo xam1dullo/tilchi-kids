@@ -8,10 +8,12 @@ import type { Bindings } from "./auth";
 const origin = "http://localhost:5176";
 const apiOrigin = "http://localhost:8789";
 const migration = readFileSync(new URL("../migrations/0002_accounts_progress.sql", import.meta.url), "utf8");
+const curriculumMigration = readFileSync(new URL("../migrations/0003_curriculum_srs.sql", import.meta.url), "utf8");
 
 function fixture() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(migration);
+  sqlite.exec(curriculumMigration);
   const env: Bindings = {
     ENVIRONMENT: "development", APP_ORIGIN: origin, API_ORIGIN: apiOrigin, ALLOWED_ORIGINS: origin,
     DB: {
@@ -20,9 +22,23 @@ function fixture() {
         const statement = (params: (string | number | null)[]): ReturnType<Bindings["DB"]["prepare"]> => ({
           bind: (...values) => statement(values),
           first: async <T>() => (query.get(...params) ?? null) as T | null,
+          all: async <T = Record<string, unknown>>() => ({
+            results: query.all(...params) as T[],
+          }),
+          raw: async <T = unknown[]>() => {
+            const rows = query.all(...params) as Record<string, unknown>[];
+            return rows.map((row) => Object.values(row)) as T[];
+          },
           run: async () => ({ meta: { changes: Number(query.run(...params).changes) } }),
         });
         return statement([]);
+      },
+      batch: async <T = unknown>(statements: ReturnType<Bindings["DB"]["prepare"]>[]) => {
+        const out: { results: T[] }[] = [];
+        for (const stmt of statements) {
+          out.push(await stmt.all<T>());
+        }
+        return out;
       },
     },
   };
@@ -84,7 +100,7 @@ describe("D1 progress and parent sessions", () => {
     expect(boot.headers.getSetCookie()[0]).toContain("HttpOnly");
     expect(boot.headers.get("Cache-Control")).toBe("no-store");
     const path = await (await a.request("/v1/path")).json() as { topics: unknown[]; remainingFreeLessons: number };
-    expect(path.topics).toHaveLength(10);
+    expect(path.topics).toHaveLength(18);
     expect(path.remainingFreeLessons).toBe(FREE_DAILY_LIMIT);
     const b = browser();
     await startGuest(b);
@@ -191,5 +207,96 @@ describe("D1 progress and parent sessions", () => {
     expect(store.completeLesson("parent", "animals-1", 3, 3, "second", day2)).toMatchObject({
       ok: true, profile: { streakDays: 2, dailyLessonsUsed: 1 },
     });
+  });
+
+  it("serves dynamic curriculum from D1 via Drizzle and reflects live admin updates", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+
+    // First read auto-seeds 18 topics into D1
+    const initialPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
+    expect(initialPath.topics).toHaveLength(18);
+
+    // Dynamically add topic #19 + word + lesson through Drizzle admin API
+    expect((await post(a, "/v1/admin/topics", {
+      id: "topic-space",
+      order: 19,
+      titleUz: "Koinot",
+      titleEn: "Space",
+      descriptionUz: "Sayyoralar va raketalar.",
+      artUrl: "/art/nature.jpg",
+    })).status).toBe(200);
+
+    expect((await post(a, "/v1/admin/words", {
+      id: "w-rocket",
+      topicId: "topic-space",
+      en: "Rocket",
+      uz: "Raketa",
+      phoneticUz: "rokit",
+      exampleEn: "The rocket flies high.",
+      exampleUz: "Raketa baland uchadi.",
+      visual: "🚀",
+      difficulty: 2,
+      tags: ["noun", "space"],
+    })).status).toBe(200);
+
+    const updatedPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
+    expect(updatedPath.topics).toHaveLength(19);
+    expect(updatedPath.topics[18].id).toBe("topic-space");
+
+    const vocab = await (await a.request("/v1/vocabulary")).json() as { words: { id: string; difficulty?: number }[] };
+    expect(vocab.words.some((w) => w.id === "w-rocket" && w.difficulty === 2)).toBe(true);
+  });
+
+  it("runs dynamic Boss Challenge (sentence_build + memory_match) and SM-2 spaced repetition", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+
+    const bossRes = await a.request("/v1/topics/topic-colors/boss");
+    expect(bossRes.status).toBe(200);
+    const { lesson } = await bossRes.json() as {
+      lesson: { id: string; items: Array<{ id: string; type: string; words?: string[] }> };
+    };
+    expect(lesson.id).toBe("boss:topic-colors");
+    expect(lesson.items).toHaveLength(6);
+    expect(lesson.items.some((i) => i.type === "sentence_build")).toBe(true);
+    expect(lesson.items.some((i) => i.type === "memory_match")).toBe(true);
+    for (const item of lesson.items) {
+      expect(item).not.toHaveProperty("targetSentence");
+      expect(item).not.toHaveProperty("correctOptionId");
+      expect(item).not.toHaveProperty("targetWord");
+    }
+
+    // SM-2 training cards + rating persistence in Drizzle
+    const deckRes = await a.request("/v1/training/cards?topicId=topic-colors&limit=5");
+    expect(deckRes.status).toBe(200);
+    const deck = await deckRes.json() as { cards: Array<{ word: { id: string }; level: string }> };
+    expect(deck.cards).toHaveLength(5);
+
+    const firstWordId = deck.cards[0].word.id;
+    const secondWordId = deck.cards[1].word.id;
+    const reviewRes = await post(a, "/v1/training/review", {
+      reviews: [
+        { wordId: firstWordId, rating: "easy" },
+        { wordId: secondWordId, rating: "again" },
+      ],
+    });
+    expect(reviewRes.status).toBe(200);
+    const reviewed = await reviewRes.json() as {
+      xpEarned: number;
+      results: Array<{ wordId: string; level: string; lapses: number }>;
+    };
+    expect(reviewed.xpEarned).toBe(5);
+    expect(reviewed.results[0]).toMatchObject({ wordId: firstWordId, level: "learning", lapses: 0 });
+    expect(reviewed.results[1]).toMatchObject({ wordId: secondWordId, level: "learning", lapses: 1 });
+
+    // Re-fetching cards prioritizes the lapsed word first
+    const nextDeck = await (await a.request("/v1/training/cards?topicId=topic-colors&limit=5")).json() as {
+      cards: Array<{ word: { id: string }; lapses: number }>;
+    };
+    expect(nextDeck.cards[0].word.id).toBe(secondWordId);
+    expect(nextDeck.cards[0].lapses).toBe(1);
   });
 });

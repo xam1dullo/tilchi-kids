@@ -473,18 +473,29 @@ p {
   gap: 16px;
 }
 
+.lesson-stage h1:focus {
+  outline: none;
+}
+
 .icon-btn {
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   padding: 0;
   border-radius: var(--radius-control);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .combo-banner {
   background: var(--green);
   color: var(--ink);
   padding: 8px 16px;
-  border-radius: 14px;
+  border-radius: 16px;
   font-size: var(--t-sm);
   font-weight: 700;
   align-self: flex-start;
@@ -494,7 +505,7 @@ p {
 .review-banner {
   background: var(--blue);
   color: var(--ink);
-  padding: 10px 18px;
+  padding: 8px 16px;
   border-radius: var(--radius-control);
   font-size: var(--t-sm);
   font-weight: 700;
@@ -511,7 +522,7 @@ p {
 .coach-img {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
+  border-radius: 16px;
   object-fit: cover;
   flex-shrink: 0;
   box-shadow: 0 4px 0 var(--surface-lip);
@@ -519,14 +530,14 @@ p {
 
 .coach-bubble {
   background: var(--surface);
-  border-radius: 18px;
-  padding: 14px 18px;
+  border-radius: 16px;
+  padding: 12px 16px;
   flex: 1;
 }
 
 .learn-card {
   background: var(--surface);
-  border-radius: 26px;
+  border-radius: 24px;
   padding: 32px 24px;
   display: flex;
   flex-direction: column;
@@ -556,12 +567,12 @@ p {
 
 .example-box {
   background: var(--white);
-  border-radius: 18px;
-  padding: 18px 22px;
+  border-radius: 16px;
+  padding: 16px 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   box-shadow: 0 4px 0 var(--surface-lip);
 }
 
@@ -570,7 +581,7 @@ p {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .speaker-hero {
@@ -581,7 +592,7 @@ p {
 
 .choice-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -589,9 +600,9 @@ p {
   position: relative;
   background: var(--surface);
   border: none;
-  border-radius: 22px;
-  padding: 26px 18px;
-  min-height: 156px;
+  border-radius: 20px;
+  padding: 24px 16px;
+  min-height: 152px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -602,6 +613,7 @@ p {
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
+  overflow-wrap: anywhere;
   box-shadow: 0 6px 0 var(--surface-lip);
   transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 120ms ease;
@@ -631,10 +643,10 @@ p {
 .tile-key {
   position: absolute;
   top: 12px;
-  left: 14px;
+  left: 12px;
   font-size: var(--t-sm);
   font-weight: 700;
-  opacity: 0.65;
+  opacity: 0.78;
 }
 
 .visual-lg {
@@ -679,9 +691,9 @@ p {
 }
 
 .letter-tile {
-  min-width: 62px;
-  min-height: 62px;
-  border-radius: 18px;
+  min-width: 60px;
+  min-height: 60px;
+  border-radius: 16px;
   border: none;
   font-family: inherit;
   font-size: var(--t-lg);
@@ -691,6 +703,14 @@ p {
   cursor: pointer;
   box-shadow: 0 6px 0 var(--surface-lip);
   transition: transform 120ms ease;
+}
+
+.letter-slot-empty {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  border: 2px dashed var(--surface-lip);
+  background: color-mix(in srgb, var(--white) 60%, transparent);
 }
 
 .letter-tile:hover:not(:disabled) {
@@ -708,20 +728,168 @@ p {
 
 .match-columns {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .match-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .match-tile {
-  min-height: 82px;
+  min-height: 80px;
   padding: 16px;
   flex-direction: row;
+  overflow-wrap: anywhere;
+}
+
+/* Boss Challenge, Sentence Builder, Memory Match, Flashcards & Mic */
+.boss-btn {
+  background: var(--surface);
+}
+
+.boss-btn-done {
+  background: color-mix(in srgb, var(--green) 24%, var(--white));
+}
+
+.boss-marker {
+  background: var(--blue);
+  color: var(--ink);
+}
+
+.sentence-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 80px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+.sentence-placeholder {
+  font-size: var(--t-sm);
+  opacity: 0.72;
+}
+
+.sentence-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.word-chip {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--t-md);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--surface-lip);
+  transition: transform 120ms ease;
+}
+
+.word-chip-placed {
+  background: var(--blue);
+  box-shadow: 0 4px 0 var(--blue-lip);
+}
+
+.word-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.word-chip:focus-visible,
+.memory-card:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.memory-card {
+  min-height: 112px;
+  padding: 12px 8px;
+  border: none;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 0 var(--surface-lip);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.memory-card-open {
+  background: var(--blue);
+  box-shadow: 0 5px 0 var(--blue-lip);
+}
+
+.memory-card-done {
+  background: var(--green);
+  box-shadow: 0 5px 0 var(--green-lip);
+}
+
+.memory-back {
+  font-size: var(--t-xl);
+  opacity: 0.55;
+}
+
+.flashcard {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.flashcard-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mic-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-weight: 700;
+}
+
+.mic-feedback-ok {
+  background: color-mix(in srgb, var(--green) 30%, var(--white));
+}
+
+.mic-feedback-retry {
+  background: color-mix(in srgb, var(--blue) 22%, var(--white));
 }
 
 /* Bottom Action Dock */
@@ -781,17 +949,50 @@ p {
 
 
 /* Vocab & Forms */
+.topic-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.topic-pill {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--surface-lip);
+}
+
+.topic-pill[aria-pressed="true"] {
+  background: var(--blue);
+  box-shadow: 0 3px 0 var(--blue-lip);
+}
+
+.topic-pill:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .vocab-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
 }
 
 .vocab-tile {
   background: var(--white);
   border: none;
   border-radius: 20px;
-  padding: 20px 14px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1184,10 +1385,15 @@ p {
   gap: 4px;
 }
 
+.parent-form {
+  display: grid;
+  gap: 16px;
+}
+
 .cert-card {
   background: var(--white);
-  border-radius: 22px;
-  padding: 26px 22px;
+  border-radius: 20px;
+  padding: 24px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -1196,11 +1402,22 @@ p {
   box-shadow: 0 6px 0 var(--green-lip);
 }
 
+.cert-name {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .choice-tile,
   .letter-tile,
   .vocab-tile,
+  .node-btn,
+  .album-card,
+  .script-btn,
+  .word-chip,
+  .memory-card,
   .fill,
   .unit-fill {
     transition: none;
@@ -1300,6 +1517,23 @@ p {
 
 }
 
+@media (max-width: 480px) {
+  .match-tile {
+    flex-direction: column;
+    text-align: center;
+    padding: 12px 8px;
+  }
+
+  .memory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vocab-grid {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 12px;
+  }
+}
+
 @media (max-width: 400px) {
   .lesson-stage {
     gap: 12px;
@@ -1323,7 +1557,15 @@ p {
   }
 
   .helper-row .btn {
-    gap: 6px;
+    gap: 8px;
+  }
+
+  .letter-tile,
+  .letter-slot-empty {
+    min-width: 52px;
+    width: 52px;
+    min-height: 52px;
+    height: 52px;
   }
 
   .tg-report {
@@ -1340,7 +1582,6 @@ button {
   touch-action: manipulation;
 }
 
-.btn:active:not(:disabled),
 .nav-item:active,
 .node-btn:active:not(:disabled) {
   transform: translateY(2px);

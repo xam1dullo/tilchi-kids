@@ -64,6 +64,15 @@ export function IconSpeaker(props: IconProps) {
   );
 }
 
+export function IconSpeakerOff(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor" fillOpacity=".14" />
+      <path d="m16 9 5 6m0-6-5 6" />
+    </Icon>
+  );
+}
+
 export function IconClose(props: IconProps) {
   return <Icon {...props}><path d="m7 7 10 10M17 7 7 17" /></Icon>;
 }
@@ -108,6 +117,49 @@ export function IconCertificate(props: IconProps) {
     <Icon {...props}>
       <path d="m2 9 10-5 10 5-10 5z" fill="currentColor" fillOpacity=".14" />
       <path d="M6 11v5c3 3 9 3 12 0v-5m4-2v6" />
+    </Icon>
+  );
+}
+
+export function IconCrown(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z" fill="currentColor" fillOpacity=".16" />
+    </Icon>
+  );
+}
+
+export function IconMic(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fillOpacity=".14" />
+      <path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6" />
+    </Icon>
+  );
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 5v14l12-7z" fill="currentColor" fillOpacity=".16" />
+    </Icon>
+  );
+}
+
+export function IconPause(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" fillOpacity=".16" />
+      <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" fillOpacity=".16" />
+    </Icon>
+  );
+}
+
+export function IconCards(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="6" width="13" height="14" rx="2" fill="currentColor" fillOpacity=".14" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
     </Icon>
   );
 }
