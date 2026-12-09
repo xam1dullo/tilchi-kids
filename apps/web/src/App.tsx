@@ -1,28 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { kidsApi, type GameItem, type LessonDetail, type PracticePhase } from "./api";
+import {
+  kidsApi,
+  type GameItem,
+  type LessonDetail,
+  type PracticePhase,
+  type ReviewRating,
+  type TrainingCard,
+} from "./api";
+import { WordVisual } from "./components/WordVisual";
+import { LessonRoom } from "./features/lesson/LessonRoom";
+import { OnboardingView } from "./features/onboarding/OnboardingView";
+import { ParentView } from "./features/parent/ParentView";
+import { LearnPathView } from "./features/path/LearnPathView";
+import { QuestsView } from "./features/quests/QuestsView";
+import { TrainingDeck } from "./features/training/TrainingDeck";
+import { VocabView } from "./features/vocab/VocabView";
 import {
   IconBook,
-  IconCertificate,
-  IconCheck,
-  IconClose,
   IconFamily,
-  IconHelp,
-  IconHint,
-  IconLock,
-  IconNext,
   IconPath,
   IconQuest,
   IconSpeaker,
+  IconSpeakerOff,
 } from "./icons";
 import { toUzScript, type UzScript } from "./script";
 import { playTone, speakEnglish, stopSpeech } from "./sound";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
-type Mode = "onboard" | "shell" | "lesson" | "done" | "paywall";
+type Mode = "onboard" | "shell" | "lesson" | "training" | "done" | "paywall";
 
 const WELCOME_KEY = "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -30,36 +40,14 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-const fruitArtwork = new Map([
-  ["🍎", "apple"],
-  ["🫐", "blueberries"],
-  ["🍋", "lemon"],
-  ["🍓", "strawberry"],
-  ["🍒", "cherries"],
-  ["🍌", "banana"],
-  ["🍇", "grapes"],
-]);
-
-function WordVisual({ visual }: { visual: string }) {
-  const fruit = fruitArtwork.get(visual);
-  return fruit ? (
-    <img
-      className="fruit-art"
-      src={`/art/fruit/${fruit}.webp`}
-      alt=""
-      width="192"
-      height="192"
-    />
-  ) : (
-    <span aria-hidden="true">{visual}</span>
-  );
-}
-
 export function App() {
   const queryClient = useQueryClient();
   const [loginResult] = useState(() => window.location.hash);
-  const returnedToParent = loginResult === "#parent" || loginResult === "#parent-login-error";
-  const [tab, setTab] = useState<Tab>(() => returnedToParent ? "parent" : "learn");
+  const returnedToParent =
+    loginResult === "#parent" || loginResult === "#parent-login-error";
+  const [tab, setTab] = useState<Tab>(() =>
+    returnedToParent ? "parent" : "learn",
+  );
   const [mode, setMode] = useState<Mode>(() => {
     if (returnedToParent) return "shell";
     try {
@@ -75,10 +63,8 @@ export function App() {
       return "lat";
     }
   });
-  const t = useCallback(
-    (text: string) => toUzScript(text, uzScript),
-    [uzScript],
-  );
+  const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
+
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [claimedCard, setClaimedCard] = useState<{ id: string; isNew: boolean } | null>(null);
@@ -87,8 +73,9 @@ export function App() {
   const [openedCheckpoints, setOpenedCheckpoints] = useState<string[]>([]);
   const [copiedReport, setCopiedReport] = useState(false);
 
-  // Lesson state
+  // Lesson & training state
   const [lesson, setLesson] = useState<LessonDetail | null>(null);
+  const [trainingCards, setTrainingCards] = useState<TrainingCard[]>([]);
   const [attemptId, setAttemptId] = useState<string>("");
   const [step, setStep] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -97,6 +84,7 @@ export function App() {
   const [audioFallback, setAudioFallback] = useState<string | null>(null);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [builtLetters, setBuiltLetters] = useState<number[]>([]);
+  const [sentenceIndices, setSentenceIndices] = useState<number[]>([]);
   const [pairMistake, setPairMistake] = useState(false);
   const [selectedEn, setSelectedEn] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
@@ -110,18 +98,12 @@ export function App() {
     card?: { id: string; isNew: boolean };
   } | null>(null);
 
-  // Vocabulary dictionary filter & active spotlight word
-  const [vocabFilter, setVocabFilter] = useState<"all" | "learned" | "new">(
-    "all",
-  );
-  const [activeWordId, setActiveWordId] = useState<string | null>(null);
-
   // Parent state
   const [childInput, setChildInput] = useState("");
   const [goalInput, setGoalInput] = useState(15);
   const [parentNotice, setParentNotice] = useState<string | null>(null);
 
-  // GSAP refs
+  // Refs
   const lessonBodyRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const promptRequest = useRef(0);
@@ -138,11 +120,16 @@ export function App() {
     queryFn: kidsApi.getVocabulary,
   });
 
+  const trainingDueQuery = useQuery({
+    queryKey: ["kids", "training-due"],
+    queryFn: () => kidsApi.getTrainingCards(undefined, 12),
+  });
+
   const data = pathQuery.data;
   const vocab = vocabQuery.data?.words ?? [];
   const profile = data?.profile;
-  const albumIds = profile?.albumIds ?? [];
   const freeLimit = data?.freeDailyLimit ?? 3;
+  const dueCount = trainingDueQuery.data?.dueCount ?? 0;
 
   useEffect(() => {
     if (profile) {
@@ -153,34 +140,106 @@ export function App() {
 
   useEffect(() => () => stopSpeech(), []);
 
-  // TanStack Mutations
+  function rememberWelcome() {
+    try {
+      window.localStorage.setItem(WELCOME_KEY, "seen");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function resetItemState() {
+    setSelectedChoice(null);
+    setBuiltLetters([]);
+    setSentenceIndices([]);
+    setSelectedEn(null);
+    setMatchedIds([]);
+    setPairMistake(false);
+    setCheckResult(null);
+    promptRequest.current++;
+    setAudioFallback(null);
+    setHintText(null);
+    setModelAnswer(null);
+    setErrorMsg(null);
+  }
+
+  function enterLoadedLesson(loaded: LessonDetail) {
+    setLesson(loaded);
+    setAttemptId(`att-${crypto.randomUUID().slice(0, 10)}`);
+    setStep(0);
+    setOpenedCheckpoints([]);
+    setCombo(0);
+    setReviewQueue([]);
+    setInReview(false);
+    resetItemState();
+    setErrorMsg(null);
+    if (mode === "onboard") rememberWelcome();
+    setMode("lesson");
+  }
+
   const startLessonMut = useMutation({
     mutationFn: (lessonId: string) => kidsApi.getLesson(lessonId),
-    onSuccess: ({ lesson: loaded }) => {
-      setLesson(loaded);
-      setAttemptId(`att-${crypto.randomUUID().slice(0, 10)}`);
-      setStep(0);
-      setOpenedCheckpoints([]);
-      setCombo(0);
-      setReviewQueue([]);
-      setInReview(false);
-      resetItemState();
-      setErrorMsg(null);
-      if (mode === "onboard") rememberWelcome();
-      setMode("lesson");
-    },
+    onSuccess: ({ lesson: loaded }) => enterLoadedLesson(loaded),
     onError: (err: Error & { status?: number }) => {
-      if (err.status === 402) {
-        setMode("paywall");
-      } else {
-        setErrorMsg("Darsni ochib boʻlmadi. Qayta urinib koʻring.");
-      }
+      if (err.status === 402) setMode("paywall");
+      else setErrorMsg("Darsni ochib boʻlmadi. Qayta urinib koʻring.");
+    },
+  });
+
+  const startBossMut = useMutation({
+    mutationFn: (topicId: string) => kidsApi.getBossLesson(topicId),
+    onSuccess: ({ lesson: loaded }) => enterLoadedLesson(loaded),
+    onError: (err: Error & { status?: number }) => {
+      if (err.status === 402) setMode("paywall");
+      else setErrorMsg("Boss sinovini ochib boʻlmadi. Qayta urinib koʻring.");
+    },
+  });
+
+  const startTrainingMut = useMutation({
+    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, 12),
+    onSuccess: ({ cards }) => {
+      setTrainingCards(cards);
+      setErrorMsg(null);
+      setMode("training");
+    },
+    onError: () => setErrorMsg("Fleshkartalarni yuklab boʻlmadi."),
+  });
+
+  const submitTrainingMut = useMutation({
+    mutationFn: (reviews: Array<{ wordId: string; rating: ReviewRating }>) =>
+      kidsApi.submitTrainingReview(reviews),
+    onSuccess: async (res) => {
+      playTone("win", muted);
+      await queryClient.invalidateQueries({ queryKey: ["kids"] });
+      setDoneStats({ xpEarned: res.xpEarned, accuracy: 100 });
+      setClaimedCard(null);
+      setMode("done");
+    },
+    onError: () => setErrorMsg("Natijani saqlab boʻlmadi."),
+  });
+
+  const singleSpeechReviewMut = useMutation({
+    mutationFn: (vars: { wordId: string; rating: ReviewRating }) =>
+      kidsApi.submitTrainingReview([vars]),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["kids"] });
     },
   });
 
   const checkItemMut = useMutation({
-    mutationFn: (vars: { lessonId: string; itemId: string; answer: string; phase: PracticePhase }) =>
-      kidsApi.checkItem(vars.lessonId, vars.itemId, vars.answer, attemptId, vars.phase),
+    mutationFn: (vars: {
+      lessonId: string;
+      itemId: string;
+      answer: string;
+      phase: PracticePhase;
+    }) =>
+      kidsApi.checkItem(
+        vars.lessonId,
+        vars.itemId,
+        vars.answer,
+        attemptId,
+        vars.phase,
+      ),
     onSuccess: (res, vars) => {
       const item = lesson?.items.find((entry) => entry.id === vars.itemId);
       if (!item) return;
@@ -189,17 +248,18 @@ export function App() {
         setCheckResult({ correct: true, feedbackUz: "Endi birga topamiz!" });
         return;
       }
-      const independentlyCorrect = res.correct && vars.phase === "first" && res.firstStatus === "independent";
+      const independentlyCorrect =
+        res.correct && vars.phase === "first" && res.firstStatus === "independent";
       if (!inReview && !independentlyCorrect) {
-        setReviewQueue((prev) => prev.some((entry) => entry.id === item.id) ? prev : [...prev, item]);
+        setReviewQueue((prev) =>
+          prev.some((entry) => entry.id === item.id) ? prev : [...prev, item],
+        );
       }
       if (res.correct) {
-        if (independentlyCorrect) {
-          setCombo((count) => count + 1);
-        } else {
-          setCombo(0);
-        }
-        setOpenedCheckpoints((prev) => prev.includes(item.id) ? prev : [...prev, item.id]);
+        setCombo((count) => (independentlyCorrect ? count + 1 : 0));
+        setOpenedCheckpoints((prev) =>
+          prev.includes(item.id) ? prev : [...prev, item.id],
+        );
         setModelAnswer(null);
         setHintText(null);
         playTone("ok", muted);
@@ -208,39 +268,53 @@ export function App() {
       }
       setCombo(0);
       if (vars.phase !== "reveal") playTone("bad", muted);
-      if (item.type === "match_pair") {
+      if (item.type === "match_pair" || item.type === "memory_match") {
         setCheckResult({ correct: false, feedbackUz: res.feedbackUz });
         return;
       }
-      const options = item.type === "listen_pick" && inReview
-        ? item.review?.options ?? item.options
-        : "options" in item ? item.options : [];
+      const options =
+        item.type === "listen_pick" && inReview
+          ? item.review?.options ?? item.options
+          : "options" in item
+            ? item.options
+            : [];
       const model = options.find((option) => option.id === res.correctOptionId);
-      setModelAnswer(model ? { label: model.label, visual: model.visual } : { label: res.correctAnswer });
+      setModelAnswer(
+        model
+          ? { label: model.label, visual: model.visual }
+          : { label: res.correctAnswer },
+      );
       speakEnglish(model?.speakText ?? res.correctAnswer, true);
       setHintText(null);
       setSelectedChoice(null);
       setBuiltLetters([]);
+      setSentenceIndices([]);
     },
     onError: () => setErrorMsg("Javobni tekshirib boʻlmadi. Qayta urinib koʻr."),
   });
 
   const completeLessonMut = useMutation({
-    mutationFn: ({ id, attemptId }: { id: string; attemptId: string }) => kidsApi.completeLesson(id, attemptId),
+    mutationFn: ({ id, attemptId }: { id: string; attemptId: string }) =>
+      kidsApi.completeLesson(id, attemptId),
     onSuccess: async (res) => {
       playTone("win", muted);
-      setDoneStats({ xpEarned: res.xpEarned, accuracy: res.accuracy, card: res.card });
+      setDoneStats({
+        xpEarned: res.xpEarned,
+        accuracy: res.accuracy,
+        card: res.card,
+      });
       setClaimedCard(null);
       await queryClient.invalidateQueries({ queryKey: ["kids"] });
       setMode("done");
     },
     onError: (err: Error & { status?: number }) => {
-      if (err.status === 402) {
-        setMode("paywall");
-      } else {
-        setErrorMsg(err.status === 409
-          ? "Bu oʻyin sessiyasi tugadi. Chiqib, oʻyinni qayta boshlang."
-          : "Natijani saqlab boʻlmadi. Qayta urinib koʻring.");
+      if (err.status === 402) setMode("paywall");
+      else {
+        setErrorMsg(
+          err.status === 409
+            ? "Bu oʻyin sessiyasi tugadi. Chiqib, oʻyinni qayta boshlang."
+            : "Natijani saqlab boʻlmadi. Qayta urinib koʻring.",
+        );
       }
     },
   });
@@ -265,6 +339,9 @@ export function App() {
 
   const busy =
     startLessonMut.isPending ||
+    startBossMut.isPending ||
+    startTrainingMut.isPending ||
+    submitTrainingMut.isPending ||
     checkItemMut.isPending ||
     completeLessonMut.isPending ||
     logoutMut.isPending ||
@@ -279,26 +356,12 @@ export function App() {
     return activeItem;
   }, [activeItem, inReview]);
 
-  function resetItemState() {
-    setSelectedChoice(null);
-    setBuiltLetters([]);
-    setSelectedEn(null);
-    setMatchedIds([]);
-    setPairMistake(false);
-    setCheckResult(null);
-    promptRequest.current++;
-    setAudioFallback(null);
-    setHintText(null);
-    setModelAnswer(null);
-    setErrorMsg(null);
-  }
-
   function switchScript(next: UzScript) {
     setUzScript(next);
     try {
       window.localStorage.setItem(SCRIPT_KEY, next);
     } catch {
-      // ignore
+      // Ignore storage errors
     }
   }
 
@@ -312,14 +375,24 @@ export function App() {
 
   function handleHint() {
     if (!currentItem || busy || checkResult || modelAnswer) return;
-    if (currentItem.type === "picture_pick" || currentItem.type === "listen_pick") {
-      playPrompt(currentItem.type === "picture_pick" ? currentItem.targetEn : currentItem.speakText, true);
-      const text = currentItem.type === "picture_pick" ? currentItem.targetEn : currentItem.speakText;
-      setHintText(currentItem.type === "listen_pick" && currentItem.hintUz
-        ? currentItem.hintUz
-        : `Inglizcha soʻzning birinchi harfi: ${text[0]?.toUpperCase()}`);
+    if (
+      currentItem.type === "picture_pick" ||
+      currentItem.type === "listen_pick"
+    ) {
+      const text =
+        currentItem.type === "picture_pick"
+          ? currentItem.targetEn
+          : currentItem.speakText;
+      playPrompt(text, true);
+      setHintText(
+        currentItem.type === "listen_pick" && currentItem.hintUz
+          ? currentItem.hintUz
+          : `Inglizcha soʻzning birinchi harfi: ${text[0]?.toUpperCase()}`,
+      );
     } else if (currentItem.type === "word_build") {
       setHintText(`Harflar soni: ${currentItem.letters.length}`);
+    } else if (currentItem.type === "sentence_build") {
+      setHintText(`Soʻzlar soni: ${currentItem.words.length}`);
     }
   }
 
@@ -337,10 +410,9 @@ export function App() {
     if (claimedCard || !doneStats?.card) return;
     setClaimedCard(doneStats.card);
     const word = vocab.find((entry) => entry.id === doneStats.card?.id);
-    if (word) speakEnglish(word.en, false);
+    if (word) speakEnglish(word.en, false, undefined, word.audioEnUrl);
   }
 
-  // Auto-speak English on entering learn_card or listen_pick (when sound is on)
   useEffect(() => {
     if (mode !== "lesson" || !currentItem || muted) return;
     if (currentItem.type === "learn_card") {
@@ -348,7 +420,9 @@ export function App() {
     } else if (currentItem.type === "listen_pick") {
       playPrompt(currentItem.speakText);
     }
-    return () => { promptRequest.current++; };
+    return () => {
+      promptRequest.current++;
+    };
   }, [mode, currentItem, muted]);
 
   useLayoutEffect(() => {
@@ -357,7 +431,6 @@ export function App() {
     questionRef.current?.focus({ preventScroll: true });
   }, [mode, currentItem, step, inReview]);
 
-  // GSAP playful micro-motion on lesson step change (lazy-loaded, honoring prefers-reduced-motion)
   useLayoutEffect(() => {
     if (mode !== "lesson" || !lessonBodyRef.current || prefersReducedMotion()) {
       return;
@@ -383,7 +456,6 @@ export function App() {
     };
   }, [mode, step]);
 
-  // GSAP celebration pop on lesson completion (lazy-loaded)
   useLayoutEffect(() => {
     if (mode !== "done" || !trophyRef.current || prefersReducedMotion()) {
       return;
@@ -433,6 +505,9 @@ export function App() {
     } else if (currentItem.type === "word_build") {
       if (builtLetters.length !== currentItem.letters.length) return;
       answer = builtLetters.map((idx) => currentItem.letters[idx]).join("");
+    } else if (currentItem.type === "sentence_build") {
+      if (sentenceIndices.length !== currentItem.words.length) return;
+      answer = sentenceIndices.map((idx) => currentItem.words[idx]).join(" ");
     } else {
       return;
     }
@@ -442,7 +517,9 @@ export function App() {
       itemId: currentItem.id,
       answer,
       phase: inReview
-        ? (modelAnswer || hintText ? "review_helped" : "review")
+        ? modelAnswer || hintText
+          ? "review_helped"
+          : "review"
         : modelAnswer
           ? "retry"
           : hintText
@@ -456,6 +533,7 @@ export function App() {
     checkResult,
     selectedChoice,
     builtLetters,
+    sentenceIndices,
     inReview,
     modelAnswer,
     hintText,
@@ -470,17 +548,13 @@ export function App() {
       resetItemState();
       return;
     }
-    // If main lesson finished and there are missed items, run gentle mistake review
     if (!inReview && reviewQueue.length > 0) {
       setInReview(true);
       setStep(0);
       resetItemState();
       return;
     }
-    completeLessonMut.mutate({
-      id: lesson.id,
-      attemptId,
-    });
+    completeLessonMut.mutate({ id: lesson.id, attemptId });
   }, [
     lesson,
     busy,
@@ -492,28 +566,36 @@ export function App() {
     completeLessonMut,
   ]);
 
-  // Keyboard shortcuts inside Lesson Room
   useEffect(() => {
     if (mode !== "lesson" || !currentItem) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
-          (e.target instanceof Element && e.target.closest("button, input, select, textarea, a"))) return;
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        (e.target instanceof Element &&
+          e.target.closest("button, input, select, textarea, a"))
+      )
+        return;
       if (e.key === "Enter") {
-        if (checkResult) {
-          goNext();
-        } else {
-          checkCurrentAnswer();
-        }
+        if (checkResult) goNext();
+        else checkCurrentAnswer();
         return;
       }
       if (
-        !checkResult && !busy &&
+        !checkResult &&
+        !busy &&
         (currentItem?.type === "picture_pick" ||
           currentItem?.type === "listen_pick")
       ) {
         const idx = Number(e.key) - 1;
         if (idx >= 0 && idx < currentItem.options.length) {
-          const opt = currentItem.options[inReview ? currentItem.options.length - 1 - idx : idx];
+          const opt =
+            currentItem.options[
+              inReview ? currentItem.options.length - 1 - idx : idx
+            ];
           setSelectedChoice(opt.id);
           if (currentItem.type === "picture_pick") {
             speakEnglish(opt.speakText);
@@ -549,13 +631,16 @@ export function App() {
             lessonId: lesson.id,
             itemId: item.id,
             answer: "completed",
-            phase: inReview ? (pairMistake ? "review_helped" : "review") : pairMistake ? "helped" : "first",
+            phase: inReview
+              ? pairMistake
+                ? "review_helped"
+                : "review"
+              : pairMistake
+                ? "helped"
+                : "first",
           },
           {
-            onError: () => {
-              // Roll back final pair so the learner is never trapped
-              setMatchedIds(matchedIds);
-            },
+            onError: () => setMatchedIds(matchedIds),
           },
         );
       }
@@ -566,6 +651,25 @@ export function App() {
     }
   }
 
+  function handleMemorySolved(
+    item: Extract<GameItem, { type: "memory_match" }>,
+    hadMistake: boolean,
+  ) {
+    if (!lesson || busy || checkResult) return;
+    checkItemMut.mutate({
+      lessonId: lesson.id,
+      itemId: item.id,
+      answer: "completed",
+      phase: inReview
+        ? hadMistake
+          ? "review_helped"
+          : "review"
+        : hadMistake
+          ? "helped"
+          : "first",
+    });
+  }
+
   function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = childInput.trim();
@@ -574,433 +678,116 @@ export function App() {
     settingsMut.mutate({ childName: trimmed, dailyGoalMin: goalInput });
   }
 
-  function rememberWelcome() {
-    try {
-      window.localStorage.setItem(WELCOME_KEY, "seen");
-    } catch {
-      // The welcome screen can still be dismissed without storage.
-    }
-  }
-
   const scriptPicker = (
     <div className="script-switch" role="group" aria-label={t("Yozuv turi")}>
-      <button type="button" className="script-btn" aria-pressed={uzScript === "lat"} onClick={() => switchScript("lat")}>Lot</button>
-      <button type="button" className="script-btn" aria-pressed={uzScript === "cyr"} onClick={() => switchScript("cyr")}>Кир</button>
+      <button
+        type="button"
+        className="script-btn"
+        aria-pressed={uzScript === "lat"}
+        onClick={() => switchScript("lat")}
+      >
+        Lot
+      </button>
+      <button
+        type="button"
+        className="script-btn"
+        aria-pressed={uzScript === "cyr"}
+        onClick={() => switchScript("cyr")}
+      >
+        Кир
+      </button>
     </div>
   );
 
   if (mode === "onboard") {
     return (
-      <main className="onboard-stage">
-        <header className="welcome-header">
-          <strong>Tilchi Kids</strong>
-          {scriptPicker}
-        </header>
-        <section className="welcome-cover">
-          <img src="/art/orchard.webp" alt="" width="960" height="640" fetchPriority="high" className="welcome-art" />
-          <div className="welcome-copy">
-            <h1>{t("Inglizcha sarguzasht")}</h1>
-            <p>{t("Tilchi bilan ranglarni eshit, top va ayt!")}</p>
-            <button type="button" className="btn btn-green btn-full" disabled={busy} onClick={() => startLessonMut.mutate(data?.topics[0]?.lessons[0]?.id ?? "colors-1")}>
-              {t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}
-            </button>
-            <button type="button" className="btn welcome-library" disabled={busy} onClick={() => {
-              rememberWelcome();
-              setMode("shell");
-            }}>
-              {t("Barcha oʻyinlar")}
-            </button>
-            {errorMsg && <p role="alert">{t(errorMsg)}</p>}
-          </div>
-        </section>
-      </main>
+      <OnboardingView
+        t={t}
+        scriptPicker={scriptPicker}
+        busy={busy}
+        errorMsg={errorMsg}
+        onStartFirstLesson={() =>
+          startLessonMut.mutate(data?.topics[0]?.lessons[0]?.id ?? "colors-1")
+        }
+        onOpenLibrary={() => {
+          rememberWelcome();
+          setMode("shell");
+        }}
+      />
     );
   }
 
-  // FOCUS LESSON ROOM
-  if (mode === "lesson" && lesson && currentItem) {
-    const totalSteps = activeItems.length || 1;
-    const checkpoints = lesson.items.filter((item) => item.type !== "learn_card");
-    const isGarden = lesson.id === "colors-1";
-    const completedCheckpoints = openedCheckpoints.length;
-    const showModel = !checkResult && modelAnswer;
-    const canCheck =
-      currentItem.type === "learn_card"
-        ? true
-        : currentItem.type === "picture_pick" ||
-            currentItem.type === "listen_pick"
-          ? Boolean(selectedChoice)
-          : currentItem.type === "word_build"
-            ? builtLetters.length === currentItem.letters.length
-            : false;
-
-    const coachLine = checkResult
-      ? checkResult.correct
-        ? t("Zoʻr topding! Barakalla!")
-        : t("Hechqisi yoʻq, birga oʻrganamiz!")
-      : inReview
-        ? t("Xatolarni tuzatamiz! Endi aniq topasan.")
-        : currentItem.type === "learn_card"
-          ? t("Yangi soʻz! Eshit va ovoz chiqarib qaytar.")
-          : t("Diqqat bilan qara va toʻgʻri javobni tanla!");
-
-    const canHelp =
-      !checkResult && !modelAnswer &&
-      (currentItem.type === "picture_pick" ||
-        currentItem.type === "listen_pick" ||
-        currentItem.type === "word_build");
-
+  if (mode === "training") {
     return (
-      <main className={`lesson-stage${isGarden ? " lesson-garden" : ""}`}>
-        <header className="lesson-header">
-          <button
-            type="button"
-            aria-label={t("Chiqish")}
-            disabled={busy}
-            className="btn btn-surface icon-btn"
-            onClick={() => {
-              promptRequest.current++;
-              stopSpeech();
-              setMode("shell");
-            }}
-          >
-            <IconClose />
-          </button>
-          <strong>{t(lesson.titleUz)}</strong>
-          <span className="num stat-key">{inReview && t("Takrorlash ")}{step + 1}/{totalSteps}</span>
-        </header>
+      <TrainingDeck
+        t={t}
+        cards={trainingCards}
+        muted={muted}
+        busy={submitTrainingMut.isPending}
+        onToggleMute={() => setMuted((m) => !m)}
+        onFinish={(reviews) => submitTrainingMut.mutate(reviews)}
+        onExit={() => setMode("shell")}
+      />
+    );
+  }
 
-        <div className={`adventure-scene${isGarden ? " adventure-garden" : ""}`}>
-          {isGarden && <img className="garden-art" src="/art/orchard.webp" alt="" width="960" height="640" />}
-          <div className="checkpoint-board">
-            <div className="checkpoint-path" role="progressbar" aria-label={t("Oʻtilgan bekatlar")} aria-valuemin={0} aria-valuemax={checkpoints.length || 1} aria-valuenow={completedCheckpoints}>
-              {checkpoints.map((item, index) => (
-                <span key={item.id} className={`checkpoint${openedCheckpoints.includes(item.id) ? " checkpoint-open" : ""}`}>
-                  {openedCheckpoints.includes(item.id) ? <IconCheck size={20} /> : index + 1}
-                </span>
-              ))}
-            </div>
-            <span className="checkpoint-count num">{completedCheckpoints}/{checkpoints.length} {t("bekat")}</span>
-          </div>
-        </div>
-
-        {(inReview || combo >= 2) && (
-        <div className="row">
-          {inReview && (
-            <span className="review-banner">
-              {t("Yordamsiz qayta mashq")}
-            </span>
-          )}
-          {combo >= 2 && (
-            <span className="combo-banner num">
-              {t(`${combo} ketma-ket toʻgʻri!`)}
-            </span>
-          )}
-        </div>
-
-        )}
-        {!isGarden && <div className="coach-row">
-          <img
-            src="/art/tilchi-mascot.jpg"
-            alt="Tilchi ustozi"
-            className="coach-img"
-          />
-          <div className="coach-bubble">
-            <strong>{coachLine}</strong>
-          </div>
-        </div>}
-
-        <div ref={lessonBodyRef} className="lesson-body">
-          {errorMsg && (
-            <div className="card">
-              <p role="alert">{t(errorMsg)}</p>
-            </div>
-          )}
-          <h1 ref={questionRef} tabIndex={-1}>{t(currentItem.promptUz)}</h1>
-          {showModel && (
-            <div className="hint-box" role="status">
-              <p>{t("Birga koʻramiz. Endi shu javobni oʻzing tanla yoki yasab koʻr.")}</p>
-              <strong lang={currentItem.type === "word_build" ? "en" : undefined}>
-                {showModel.visual && <WordVisual visual={showModel.visual} />}
-                {" "}{currentItem.type === "word_build" ? showModel.label : t(showModel.label)}
-              </strong>
-            </div>
-          )}
-
-          {currentItem.type === "learn_card" && (
-            <div className="learn-card">
-              <div className="learn-visual-stage"><WordVisual visual={currentItem.visual} /></div>
-              <h2 lang="en">{currentItem.wordEn}</h2>
-              <span className="phonetic">[{currentItem.phoneticUz}]</span>
-              <h2>{currentItem.wordUz}</h2>
-              <div className="speaker-row">
-                <button
-                  type="button"
-                  className="btn btn-blue"
-                  onClick={() => speakEnglish(currentItem.wordEn, false)}
-                >
-                  <IconSpeaker />
-                  <span>Soʻzni eshitish</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => speakEnglish(currentItem.wordEn, true)}
-                >
-                  Sekin
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => speakEnglish(currentItem.exampleEn, true)}
-                >
-                  Gapni eshitish
-                </button>
-              </div>
-              <div className="example-box">
-                <strong lang="en">{currentItem.exampleEn}</strong>
-                <p>{currentItem.exampleUz}</p>
-              </div>
-            </div>
-          )}
-
-          {currentItem.type === "picture_pick" && (
-            <>
-              <div className="speaker-row">
-                <button
-                  type="button"
-                  className="btn btn-blue speaker-hero"
-                  onClick={() => speakEnglish(currentItem.targetEn, false)}
-                >
-                  <IconSpeaker />
-                  <span lang="en">{currentItem.targetEn}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-surface"
-                  onClick={() => speakEnglish(currentItem.targetEn, true)}
-                >
-                  Sekin
-                </button>
-              </div>
-              <div className="choice-grid">
-                {(inReview ? currentItem.options.slice().reverse() : currentItem.options).map((opt, idx) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={busy || Boolean(checkResult)}
-                    aria-pressed={selectedChoice === opt.id}
-                    className={`choice-tile ${selectedChoice === opt.id ? "choice-tile-selected" : ""}`}
-                    onClick={() => {
-                      setSelectedChoice(opt.id);
-                      speakEnglish(opt.speakText);
-                    }}
-                  >
-                    <span className="tile-key num">{idx + 1}</span>
-                    <span className="visual-lg"><WordVisual visual={opt.visual} /></span>
-                    <span>{opt.label}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {currentItem.type === "listen_pick" && (
-            <>
-              <div className="speaker-row">
-                <button
-                  type="button"
-                  className="btn btn-blue speaker-hero"
-                  onClick={() => playPrompt(currentItem.speakText)}
-                >
-                  <IconSpeaker />
-                  <span>{t("Tinglash")}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-surface"
-                  onClick={() => playPrompt(currentItem.speakText, true)}
-                >
-                  {t("Sekinroq")}
-                </button>
-              </div>
-              {audioFallback && (
-                <p className="prompt-transcript" role="status">
-                  <strong lang="en">{audioFallback}</strong>
-                </p>
-              )}
-              <div className={`choice-grid${isGarden ? " garden-choices" : ""}`}>
-                {(inReview ? currentItem.options.slice().reverse() : currentItem.options).map((opt, idx) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={busy || Boolean(checkResult)}
-                    aria-pressed={selectedChoice === opt.id}
-                    className={`choice-tile ${selectedChoice === opt.id ? "choice-tile-selected" : ""}`}
-                    onClick={() => setSelectedChoice(opt.id)}
-                  >
-                    {!isGarden && <span className="tile-key num">{idx + 1}</span>}
-                    <span className="visual-lg" aria-hidden="true"><WordVisual visual={opt.visual} /></span>
-                    {isGarden ? <span>{t(opt.label)}</span> : <span lang="en">{opt.label}</span>}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {currentItem.type === "word_build" && (
-            <>
-              <div className="card">
-                <div className="row">
-                  <span className="visual-lg"><WordVisual visual={currentItem.visual} /></span>
-                  <h2>{currentItem.hintUz}</h2>
-                </div>
-              </div>
-              <div className="word-tray">
-                {builtLetters.map((letterIdx, pos) => (
-                  <button
-                    key={`slot-${pos}`}
-                    type="button"
-                    disabled={busy || Boolean(checkResult)}
-                    className="letter-tile"
-                    onClick={() =>
-                      setBuiltLetters((prev) => prev.filter((_, i) => i !== pos))
-                    }
-                  >
-                    {currentItem.letters[letterIdx]}
-                  </button>
-                ))}
-              </div>
-              <div className="letter-bank">
-                {currentItem.letters.map((ch, idx) => {
-                  const used = builtLetters.includes(idx);
-                  return (
-                    <button
-                      key={`bank-${idx}`}
-                      type="button"
-                      disabled={used || Boolean(checkResult)}
-                      className="letter-tile letter-tile-bank"
-                      onClick={() => setBuiltLetters((prev) => [...prev, idx])}
-                    >
-                      {ch}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {currentItem.type === "match_pair" && (
-            <div className="match-columns">
-              <div className="match-col">
-                {currentItem.pairs.map((pair) => {
-                  const done = matchedIds.includes(pair.id);
-                  const selected = selectedEn === pair.id;
-                  return (
-                    <button
-                      key={`en-${pair.id}`}
-                      type="button"
-                      disabled={done || Boolean(checkResult)}
-                      className={`choice-tile match-tile ${done ? "choice-tile-done" : selected ? "choice-tile-selected" : ""}`}
-                      onClick={() => handlePairPick(currentItem, "en", pair.id)}
-                    >
-                      <span className="visual-lg"><WordVisual visual={pair.visual} /></span>
-                      <span lang="en">{pair.en}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="match-col">
-                {currentItem.pairs
-                  .slice()
-                  .reverse()
-                  .map((pair) => {
-                    const done = matchedIds.includes(pair.id);
-                    return (
-                      <button
-                        key={`uz-${pair.id}`}
-                        type="button"
-                        disabled={done || Boolean(checkResult)}
-                        className={`choice-tile match-tile ${done ? "choice-tile-done" : ""}`}
-                        onClick={() =>
-                          handlePairPick(currentItem, "uz", pair.id)
-                        }
-                      >
-                        <span>{pair.uz}</span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-          {canHelp && (
-            <div className="helper-row">
-              <button
-                type="button"
-                className="btn btn-surface"
-                disabled={busy}
-                onClick={handleHint}
-              >
-                <IconHint size={20} />
-                {t("Eslatma")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-surface"
-                disabled={busy}
-                onClick={handleDontKnow}
-              >
-                <IconHelp size={20} />
-                {t("Bilmayman")}
-              </button>
-            </div>
-          )}
-
-          {hintText && (
-            <div className="hint-box">
-              <strong>{t(hintText)}</strong>
-            </div>
-          )}
-        </div>
-
-        <footer
-          className={`dock ${checkResult ? (checkResult.correct ? "dock-ok" : "dock-hint") : ""}`}
-        >
-          <div className="dock-inner">
-            <h2 role="status">{checkResult ? t(checkResult.feedbackUz) : ""}</h2>
-            {!checkResult && currentItem.type !== "match_pair" && (
-              <button
-                type="button"
-                disabled={!canCheck || busy}
-                className="btn btn-green"
-                onClick={checkCurrentAnswer}
-              >
-                {t(
-                  currentItem.type === "learn_card"
-                    ? "Tushundim"
-                    : "Tekshirish",
-                )}
-              </button>
-            )}
-            {checkResult && (
-              <button
-                type="button"
-                disabled={busy}
-                className="btn"
-                onClick={goNext}
-              >
-                {t("Davom etish")}
-              </button>
-            )}
-          </div>
-        </footer>
-      </main>
+  if (mode === "lesson" && lesson && currentItem) {
+    return (
+      <LessonRoom
+        t={t}
+        lesson={lesson}
+        currentItem={currentItem}
+        step={step}
+        totalSteps={activeItems.length || 1}
+        inReview={inReview}
+        combo={combo}
+        openedCheckpoints={openedCheckpoints}
+        busy={busy}
+        muted={muted}
+        errorMsg={errorMsg}
+        audioFallback={audioFallback}
+        hintText={hintText}
+        modelAnswer={modelAnswer}
+        checkResult={checkResult}
+        selectedChoice={selectedChoice}
+        builtLetters={builtLetters}
+        sentenceIndices={sentenceIndices}
+        selectedEn={selectedEn}
+        matchedIds={matchedIds}
+        lessonBodyRef={lessonBodyRef}
+        questionRef={questionRef}
+        onExit={() => {
+          promptRequest.current++;
+          stopSpeech();
+          setMode("shell");
+        }}
+        onToggleMute={() => setMuted((m) => !m)}
+        onPlayPrompt={playPrompt}
+        onSelectChoice={setSelectedChoice}
+        onAddLetter={(idx) => setBuiltLetters((prev) => [...prev, idx])}
+        onRemoveLetterAt={(pos) =>
+          setBuiltLetters((prev) => prev.filter((_, i) => i !== pos))
+        }
+        onAddSentenceWord={(idx) =>
+          setSentenceIndices((prev) => [...prev, idx])
+        }
+        onRemoveSentenceWordAt={(pos) =>
+          setSentenceIndices((prev) => prev.filter((_, i) => i !== pos))
+        }
+        onClearSentenceWords={() => setSentenceIndices([])}
+        onPairPick={handlePairPick}
+        onMemorySolved={handleMemorySolved}
+        onHint={handleHint}
+        onDontKnow={handleDontKnow}
+        onCheck={checkCurrentAnswer}
+        onNext={goNext}
+      />
     );
   }
 
   return (
     <div className="shell">
-      <nav className="rail" aria-label="Asosiy navigatsiya">
+      <nav className="rail" aria-label={t("Asosiy navigatsiya")}>
         <button
           type="button"
           className="brand"
@@ -1009,11 +796,7 @@ export function App() {
             setTab("learn");
           }}
         >
-          <img
-            src="/art/tilchi-mascot.jpg"
-            alt=""
-            className="brand-mark"
-          />
+          <img src="/art/tilchi-mascot.jpg" alt="" className="brand-mark" />
           <span>Tilchi Kids</span>
         </button>
         <button
@@ -1071,19 +854,33 @@ export function App() {
       <main className="stage">
         <header className="game-header">
           <strong>Tilchi Kids</strong>
-          {scriptPicker}
+          <div className="header-actions">
+            <button
+              type="button"
+              aria-label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
+              aria-pressed={muted}
+              className="btn btn-surface icon-btn"
+              onClick={() => setMuted((m) => !m)}
+            >
+              {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
+            </button>
+            {scriptPicker}
+          </div>
         </header>
+
         {profile && tab !== "learn" && (
           <div className="card mobile-hud">
             <div className="row-between mobile-hud-row num">
               <strong className="mobile-name">{profile.childName}</strong>
               <div className="row">
                 <strong>{profile.xp} XP</strong>
-                <strong>{profile.streakDays} kun</strong>
+                <strong>
+                  {profile.streakDays} {t("kun")}
+                </strong>
                 <strong>
                   {profile.plan === "premium"
                     ? "Premium"
-                    : `${data.remainingFreeLessons}/${freeLimit}`}
+                    : `${data?.remainingFreeLessons}/${freeLimit}`}
                 </strong>
               </div>
             </div>
@@ -1092,7 +889,9 @@ export function App() {
 
         {(errorMsg || pathQuery.isError) && (
           <div className="card">
-            <p role="alert">{t(errorMsg || "Server bilan bogʻlanib boʻlmadi.")}</p>
+            <p role="alert">
+              {t(errorMsg || "Server bilan bogʻlanib boʻlmadi.")}
+            </p>
             <div className="row">
               <button
                 type="button"
@@ -1103,47 +902,75 @@ export function App() {
                   vocabQuery.refetch();
                 }}
               >
-                Qayta yuklash
+                {t("Qayta yuklash")}
               </button>
             </div>
           </div>
         )}
 
-        {pathQuery.isLoading && <p>Yuklanmoqda...</p>}
+        {pathQuery.isLoading && <p>{t("Yuklanmoqda...")}</p>}
 
-        {mode === "done" && doneStats && (() => {
-          const card = claimedCard && vocab.find((word) => word.id === claimedCard.id);
-          const hasReward = Boolean(doneStats.card);
-          return (
-            <section className="card confetti-stage">
-              <img
-                ref={trophyRef}
-                src="/art/trophy-win.jpg"
-                alt=""
-                className="trophy-img"
-                width="144"
-                height="144"
-              />
-              <h1>{t("Sarguzasht yakunlandi!")}</h1>
-              <p className="num">{t(`+${doneStats.xpEarned} XP · Mustaqil javoblar: ${doneStats.accuracy}%`)}</p>
+        {mode === "done" &&
+          doneStats &&
+          (() => {
+            const card =
+              claimedCard && vocab.find((word) => word.id === claimedCard.id);
+            const hasReward = Boolean(doneStats.card);
+            return (
+              <section className="card confetti-stage">
+                <img
+                  ref={trophyRef}
+                  src="/art/trophy-win.jpg"
+                  alt=""
+                  className="trophy-img"
+                  width="144"
+                  height="144"
+                />
+                <h1>{t("Sarguzasht yakunlandi!")}</h1>
+                <p className="num">
+                  +{doneStats.xpEarned} XP ·{" "}
+                  {t(`Mustaqil javoblar: ${doneStats.accuracy}%`)}
+                </p>
 
-              {card && (
-                <div className="chest-box" role="status">
-                  <span className="visual-lg" aria-hidden="true"><WordVisual visual={card.visual} /></span>
-                  <h2 lang="en">{card.en}</h2>
-                  <p>{t(claimedCard?.isNew ? "Yangi kartochka albomingga qoʻshildi!" : "Bu kartochka albomingda bor.")}</p>
-                </div>
-              )}
-              <button
-                type="button"
-                className="btn btn-green btn-full"
-                onClick={hasReward && !claimedCard ? handleOpenChest : () => { setMode("shell"); setTab("learn"); }}
-              >
-                {t(hasReward && !claimedCard ? "Sandiqni ochish" : "Davom etish")}
-              </button>
-            </section>
-          );
-        })()}
+                {card && (
+                  <div className="chest-box" role="status">
+                    <span className="visual-lg" aria-hidden="true">
+                      <WordVisual
+                        visual={card.visual}
+                        imageUrl={card.imageUrl}
+                      />
+                    </span>
+                    <h2 lang="en">{card.en}</h2>
+                    <p>
+                      {t(
+                        claimedCard?.isNew
+                          ? "Yangi kartochka albomingga qoʻshildi!"
+                          : "Bu kartochka albomingda bor.",
+                      )}
+                    </p>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-green btn-full"
+                  onClick={
+                    hasReward && !claimedCard
+                      ? handleOpenChest
+                      : () => {
+                          setMode("shell");
+                          setTab("learn");
+                        }
+                  }
+                >
+                  {t(
+                    hasReward && !claimedCard
+                      ? "Sandiqni ochish"
+                      : "Davom etish",
+                  )}
+                </button>
+              </section>
+            );
+          })()}
 
         {mode === "paywall" && (
           <section className="card">
@@ -1168,443 +995,59 @@ export function App() {
           </section>
         )}
 
-        {mode === "shell" && tab === "learn" && data && (() => {
-          const allLessons = data.topics.flatMap((t) => t.lessons);
-          const nextLesson =
-            allLessons.find((l) => !l.completed) ?? allLessons[0];
-          const featuredTopic = data.topics.find((topic) => topic.lessons.some((entry) => entry.id === nextLesson?.id));
-
-          return (
-            <>
-              {profile && nextLesson && (
-                <section className="hero-companion">
-                  <img
-                    src={featuredTopic?.id === "topic-colors" ? "/art/orchard.webp" : featuredTopic?.artUrl}
-                    alt=""
-                    width="960"
-                    height="640"
-                    className="hero-art"
-                  />
-                  <div className="hero-speech">
-                    <h1>{t(nextLesson.titleUz)}</h1>
-                    <p>{t(featuredTopic?.descriptionUz ?? "Eshit, top va ovoz chiqarib ayt.")}</p>
-                    <div className="row">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="btn btn-green"
-                        onClick={() => startLessonMut.mutate(nextLesson.id)}
-                      >
-                        {t(nextLesson.completed ? "Qayta mashq qilish" : "Oʻynash")}
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              )}
-
-              <div className="world-library">
-              {data.topics.map((topic) => {
-                const doneInUnit = topic.lessons.filter(
-                  (l) => l.completed,
-                ).length;
-                const unitPct = Math.round(
-                  (doneInUnit / Math.max(1, topic.lessons.length)) * 100,
-                );
-                return (
-                  <section key={topic.id} className="unit">
-                    <div
-                      className="unit-banner"
-                    >
-                      <div className="unit-banner-text">
-                        <h2>{t(topic.titleUz)}</h2>
-                        <span className="unit-kicker" lang="en">{topic.titleEn}</span>
-                        <div className="unit-progress">
-                          <div className="unit-track">
-                            <div
-                              className="unit-fill"
-                              style={{ width: `${unitPct}%` }}
-                            />
-                          </div>
-                          <span className="unit-kicker num">
-                            {doneInUnit}/{topic.lessons.length}
-                          </span>
-                        </div>
-                      </div>
-                      <img
-                        src={topic.artUrl}
-                        alt=""
-                        loading="lazy"
-                        width="96"
-                        height="96"
-                        className="unit-art"
-                      />
-                    </div>
-                    <div className="path-column">
-                      {topic.lessons.map((lesson) => (
-                        <button
-                          key={lesson.id}
-                          type="button"
-                          disabled={busy}
-                          aria-current={lesson.id === nextLesson?.id && !lesson.completed ? "step" : undefined}
-                          className="node-btn"
-                          onClick={() => startLessonMut.mutate(lesson.id)}
-                        >
-                          <span className="node-marker" aria-hidden="true">
-                            {lesson.completed ? <IconCheck size={20} /> : lesson.order}
-                          </span>
-                          <span>{t(lesson.titleUz)}</span>
-                          <IconNext size={20} />
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
-              </div>
-            </>
-          );
-        })()}
-
-        {mode === "shell" && tab === "quests" && data && (
-          <>
-            <section className="card">
-              <h1>{t("Takrorlash")}</h1>
-              <p>{t("Ranglarni yana bir bor eshitib, topib koʻr.")}</p>
-              <div className="row">
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="btn btn-blue"
-                  onClick={() =>
-                    startLessonMut.mutate(
-                      data.topics[0]?.lessons[0]?.id ?? "colors-1",
-                    )
-                  }
-                >
-                  {t("Mashq qilish")}
-                </button>
-              </div>
-            </section>
-
-            <section className="card">
-              <h1>{t("Kunlik vazifalar")}</h1>
-              {data.quests.map((q) => (
-                <div key={q.id} className="quest-row">
-                  <div className="row-between">
-                    <p>{t(q.titleUz)}</p>
-                    <strong className="num">
-                      {q.current}/{q.target}
-                    </strong>
-                  </div>
-                  <div className="track">
-                    <div
-                      className="fill"
-                      style={{
-                        width: `${Math.round((q.current / q.target) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </section>
-
-            <section className="card">
-              <div className="row-between">
-                <h2>{t("Mening kartochkalar albomim")}</h2>
-                <strong className="num">
-                  {albumIds.length}/{vocab.length}
-                </strong>
-              </div>
-              <p>
-                {t(
-                  "Har bir dars oxirida sandiq ochib yangi inglizcha kartochkalar yigʻ!",
-                )}
-              </p>
-              <div className="album-grid">
-                {vocab.map((w) => {
-                  const unlocked = albumIds.includes(w.id) || w.learned;
-                  return (
-                    <button
-                      key={`alb-${w.id}`}
-                      type="button"
-                      disabled={!unlocked}
-                      className={`album-card ${unlocked ? "album-card-unlocked" : "album-card-locked"}`}
-                      onClick={() => unlocked && speakEnglish(w.en, false)}
-                    >
-                      <span className="visual-lg">
-                        {unlocked ? <WordVisual visual={w.visual} /> : <IconLock size={32} />}
-                      </span>
-                      <span lang="en">{unlocked ? w.en : "???"}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="card">
-              <h2>{t("Yutuqlar")}</h2>
-              <div className="choice-grid">
-                {data.achievements.map((a) => (
-                  <div
-                    key={a.id}
-                    className={`choice-tile ${a.unlocked ? "choice-tile-done" : ""}`}
-                  >
-                    <span>{t(a.titleUz)}</span>
-                    <span>{t(a.unlocked ? "Ochildi" : "Yopiq")}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
+        {mode === "shell" && tab === "learn" && data && (
+          <LearnPathView
+            t={t}
+            data={data}
+            busy={busy}
+            onStartLesson={(id) => startLessonMut.mutate(id)}
+            onStartBoss={(topicId) => startBossMut.mutate(topicId)}
+          />
         )}
 
-        {mode === "shell" && tab === "vocab" && (() => {
-          const filtered = vocab.filter((w) =>
-            vocabFilter === "learned"
-              ? w.learned
-              : vocabFilter === "new"
-                ? !w.learned
-                : true,
-          );
-          const spotlight = vocab.find((w) => w.id === activeWordId) ?? null;
+        {mode === "shell" && tab === "quests" && data && (
+          <QuestsView
+            t={t}
+            data={data}
+            vocab={vocab}
+            busy={busy}
+            dueCount={dueCount}
+            onStartLesson={(id) => startLessonMut.mutate(id)}
+            onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
+          />
+        )}
 
-          return (
-            <section className="card">
-              <h1>Mening lugʻatim</h1>
-              <p>
-                Soʻzni bosing va inglizcha talaffuzini hamda misol gapni
-                eshiting.
-              </p>
-              <div className="row">
-                <button
-                  type="button"
-                  className={`btn ${vocabFilter === "all" ? "btn-blue" : ""}`}
-                  onClick={() => setVocabFilter("all")}
-                >
-                  Hammasi ({vocab.length})
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${vocabFilter === "learned" ? "btn-green" : ""}`}
-                  onClick={() => setVocabFilter("learned")}
-                >
-                  Oʻrganganlarim ({vocab.filter((w) => w.learned).length})
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${vocabFilter === "new" ? "btn-blue" : ""}`}
-                  onClick={() => setVocabFilter("new")}
-                >
-                  Yangi ({vocab.filter((w) => !w.learned).length})
-                </button>
-              </div>
+        {mode === "shell" && tab === "vocab" && (
+          <VocabView
+            t={t}
+            topics={data?.topics ?? []}
+            vocab={vocab}
+            muted={muted}
+            onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
+            onRecordSpeechResult={(wordId, rating) =>
+              singleSpeechReviewMut.mutate({ wordId, rating })
+            }
+          />
+        )}
 
-              {spotlight && (
-                <div className="example-box">
-                  <div className="row-between">
-                    <strong lang="en">
-                      <WordVisual visual={spotlight.visual} /> {spotlight.en} [{spotlight.phoneticUz}]
-                    </strong>
-                    <button
-                      type="button"
-                      className="btn btn-blue"
-                      onClick={() => speakEnglish(spotlight.exampleEn, true)}
-                    >
-                      <IconSpeaker />
-                      <span>Gapni eshitish</span>
-                    </button>
-                  </div>
-                  <strong lang="en">{spotlight.exampleEn}</strong>
-                  <p>{spotlight.exampleUz}</p>
-                </div>
-              )}
-
-              <div className="vocab-grid">
-                {filtered.map((w) => {
-                  const isActive = activeWordId === w.id;
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      className={`vocab-tile ${isActive ? "vocab-tile-active" : w.learned ? "vocab-tile-learned" : ""}`}
-                      onClick={() => {
-                        setActiveWordId(w.id);
-                        speakEnglish(w.en, false);
-                      }}
-                    >
-                      <span className="visual-lg"><WordVisual visual={w.visual} /></span>
-                      <span lang="en">{w.en}</span>
-                      <span className="vocab-uz">[{w.phoneticUz}]</span>
-                      <span className="vocab-uz">{w.uz}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })()}
-
-        {mode === "shell" && tab === "parent" && profile && (
-          <section className="card">
-            {!data?.signedIn ? (
-              <>
-                <h1>{t("Ota-ona uchun kirish")}</h1>
-                <p>{t("Bolaning natijalarini saqlash va sozlamalarni boshqarish uchun kiring.")}</p>
-                {loginResult === "#parent-login-error" && <p role="alert">{t("Google orqali kirib boʻlmadi. Qayta urinib koʻring.")}</p>}
-                {data?.googleEnabled ? (
-                  <a className="btn btn-blue" href={kidsApi.googleLogin}>{t("Google orqali kirish")}</a>
-                ) : (
-                  <p role="status">{t("Google orqali kirish hozircha sozlanmagan.")}</p>
-                )}
-              </>
-            ) : (
-              <>
-                <h1>Ota-ona paneli</h1>
-                <div className="stat-grid num">
-                  <div className="stat-cell">
-                    <span className="stat-value">{profile.xp}</span>
-                    <span className="stat-key">Jami XP</span>
-                  </div>
-                  <div className="stat-cell">
-                    <span className="stat-value">
-                      {profile.completedLessonIds.length}
-                    </span>
-                    <span className="stat-key">Darslar</span>
-                  </div>
-                  <div className="stat-cell">
-                    <span className="stat-value">{profile.streakDays}</span>
-                    <span className="stat-key">Kun</span>
-                  </div>
-                </div>
-                <form
-                  onSubmit={handleSaveSettings}
-                  style={{ display: "grid", gap: 14 }}
-                >
-                  <label className="parent-field">
-                    {t("Bolaning ismi")}
-                    <input
-                      className="input"
-                      value={childInput}
-                      maxLength={40}
-                      required
-                      onChange={(e) => setChildInput(e.target.value)}
-                    />
-                  </label>
-                  <label className="parent-field">
-                    {t("Kunlik mashq maqsadi")}
-                    <select
-                      className="input"
-                      value={goalInput}
-                      onChange={(e) => setGoalInput(Number(e.target.value))}
-                    >
-                      <option value={10}>{t("10 daqiqa")}</option>
-                      <option value={15}>{t("15 daqiqa")}</option>
-                      <option value={20}>{t("20 daqiqa")}</option>
-                    </select>
-                  </label>
-                  <button type="submit" disabled={busy} className="btn btn-blue">
-                    {t("Saqlash")}
-                  </button>
-                </form>
-                {parentNotice && <p>{t(parentNotice)}</p>}
-
-                {(() => {
-                  const learnedWords = vocab.filter((word) => word.learned);
-                  const practice = profile.lastPractice;
-                  const reviewLines = (practice?.reviewWordIds ?? []).flatMap((id) => {
-                    const word = vocab.find((entry) => entry.id === id);
-                    return word ? [word] : [];
-                  });
-                  const reportText = practice ? [
-                    `Tilchi Kids · ${profile.childName}`,
-                    `Oxirgi oʻyin: ${practice.lessonTitleUz}`,
-                    `Mustaqil: ${practice.independent}. Yordam bilan: ${practice.assisted}. Topilmagan: ${practice.missed}.`,
-                    `Qayta mashqda yordamsiz: ${practice.recalled}.`,
-                    ...reviewLines.map((word) => `Takrorlash: ${word.en}. Birga ayting: ${word.exampleEn}`),
-                  ].join("\n") : "";
-
-                  const rank =
-                    profile.completedLessonIds.length >= 6
-                      ? "Oltin daraja"
-                      : profile.completedLessonIds.length >= 2
-                        ? "Kumush daraja"
-                        : "Bronza daraja";
-
-                  return (
-                    <>
-                      <div className="tg-report">
-                        <h2>{t("Oxirgi oʻyin natijasi")}</h2>
-                        {practice ? (
-                          <>
-                            <strong>{t(practice.lessonTitleUz)}</strong>
-                            <dl className="practice-results num">
-                              <div><dt>{t("Mustaqil")}</dt><dd>{practice.independent}</dd></div>
-                              <div><dt>{t("Yordam bilan")}</dt><dd>{practice.assisted}</dd></div>
-                              <div><dt>{t("Topilmagan")}</dt><dd>{practice.missed}</dd></div>
-                            </dl>
-                            <p>{t(`Qayta mashqda yordamsiz: ${practice.recalled}.`)}</p>
-                            {reviewLines.length > 0 && (
-                              <>
-                                <h3>{t("Keyingi mashq")}</h3>
-                                <ul className="practice-review">
-                                  {reviewLines.map((word) => (
-                                    <li key={word.id}>
-                                      <button type="button" className="btn btn-surface" onClick={() => speakEnglish(word.exampleEn)}>
-                                        <IconSpeaker />
-                                        <span lang="en">{word.exampleEn}</span>
-                                      </button>
-                                      <span>{t(word.exampleUz)}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                                <p>{t("Gapni birga ayting, keyin boladan soʻzni boshqa rasmda topishini soʻrang.")}</p>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-blue"
-                              onClick={async () => {
-                                try {
-                                  await navigator.clipboard.writeText(reportText);
-                                  setCopiedReport(true);
-                                } catch {
-                                  setParentNotice("Hisobotdan nusxa olib boʻlmadi.");
-                                }
-                              }}
-                            >
-                              {t(copiedReport ? "Nusxalandi!" : "Telegram uchun nusxalash")}
-                            </button>
-                          </>
-                        ) : <p>{t("Birinchi oʻyin tugagach, javoblar shu yerda koʻrinadi.")}</p>}
-                      </div>
-
-                      <div className="cert-card">
-                        <IconCertificate size={36} />
-                        <h2>{t("Tilchi Kids Sertifikati")}</h2>
-                        <h1>{profile.childName}</h1>
-                        <p>
-                          {t(
-                            `${rank} · ${learnedWords.length} ta inglizcha soʻz · ${profile.xp} XP`,
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          className="btn btn-green"
-                          onClick={() => window.print()}
-                        >
-                          {t("Sertifikatni chop etish")}
-                        </button>
-                      </div>
-                    </>
-                  );
-                })()}
-
-                <button type="button" disabled={busy} className="btn btn-surface" onClick={() => logoutMut.mutate()}>
-                  {t("Akkauntdan chiqish")}
-                </button>
-              </>
-            )}
-          </section>
+        {mode === "shell" && tab === "parent" && data && (
+          <ParentView
+            t={t}
+            data={data}
+            vocab={vocab}
+            loginResult={loginResult}
+            childInput={childInput}
+            goalInput={goalInput}
+            parentNotice={parentNotice}
+            copiedReport={copiedReport}
+            busy={busy}
+            onChangeChildInput={setChildInput}
+            onChangeGoalInput={setGoalInput}
+            onSaveSettings={handleSaveSettings}
+            onSetCopiedReport={setCopiedReport}
+            onSetParentNotice={setParentNotice}
+            onLogout={() => logoutMut.mutate()}
+          />
         )}
       </main>
 
@@ -1622,10 +1065,11 @@ export function App() {
                   <h2>{profile.childName}</h2>
                   <button
                     type="button"
+                    aria-pressed={muted}
                     className="btn"
                     onClick={() => setMuted((m) => !m)}
                   >
-                    {muted ? "Ovoz oʻchiq" : "Ovoz yoqiq"}
+                    {t(muted ? "Ovoz oʻchiq" : "Ovoz yoqiq")}
                   </button>
                 </div>
               </div>
@@ -1635,29 +1079,27 @@ export function App() {
                   <span className="stat-key">XP</span>
                 </div>
                 <div className="stat-cell">
-                  <span className="stat-value">
-                    {profile.streakDays}
-                  </span>
-                  <span className="stat-key">Kun</span>
+                  <span className="stat-value">{profile.streakDays}</span>
+                  <span className="stat-key">{t("Kun")}</span>
                 </div>
                 <div className="stat-cell">
                   <span className="stat-value">
                     {profile.plan === "premium"
                       ? "∞"
-                      : data.remainingFreeLessons}
+                      : data?.remainingFreeLessons}
                   </span>
-                  <span className="stat-key">Bepul</span>
+                  <span className="stat-key">{t("Bepul")}</span>
                 </div>
               </div>
             </section>
 
             {data && (
               <section className="card">
-                <h2>Bugungi vazifalar</h2>
+                <h2>{t("Bugungi vazifalar")}</h2>
                 {data.quests.map((q) => (
                   <div key={q.id} className="quest-row">
                     <div className="row-between">
-                      <span className="stat-key">{q.titleUz}</span>
+                      <span className="stat-key">{t(q.titleUz)}</span>
                       <span className="stat-key num">
                         {q.current}/{q.target}
                       </span>
@@ -1674,7 +1116,6 @@ export function App() {
                 ))}
               </section>
             )}
-
           </>
         )}
       </aside>

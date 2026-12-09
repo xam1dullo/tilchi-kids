@@ -4,6 +4,18 @@ const API_URL =
 
 export type PracticePhase = "first" | "helped" | "reveal" | "retry" | "review" | "review_helped";
 
+export type GameType =
+  | "learn_card"
+  | "picture_pick"
+  | "listen_pick"
+  | "match_pair"
+  | "word_build"
+  | "sentence_build"
+  | "memory_match";
+
+export type ReviewRating = "again" | "hard" | "easy";
+export type MasteryLevel = "new" | "learning" | "familiar" | "mastered";
+
 export type ParentProfile = {
   id: string;
   parentName: string;
@@ -50,16 +62,12 @@ export type PathTopic = {
   titleEn: string;
   descriptionUz: string;
   artUrl: string;
+  bossCompleted?: boolean;
   lessons: {
     id: string;
     order: number;
     titleUz: string;
-    gameType:
-      | "learn_card"
-      | "picture_pick"
-      | "listen_pick"
-      | "match_pair"
-      | "word_build";
+    gameType: GameType;
     itemCount: number;
     completed: boolean;
   }[];
@@ -85,8 +93,22 @@ export type VocabEntry = {
   exampleUz: string;
   visual: string;
   topicId: string;
+  difficulty?: 1 | 2 | 3;
+  tags?: string[];
+  imageUrl?: string | null;
+  audioEnUrl?: string | null;
+  sentenceAudioEnUrl?: string | null;
   learned: boolean;
   needsReview: boolean;
+};
+
+export type TrainingCard = {
+  word: VocabEntry;
+  level: MasteryLevel;
+  reviewCount: number;
+  correctCount: number;
+  lapses: number;
+  due: boolean;
 };
 
 export type ChoiceOption = {
@@ -149,18 +171,29 @@ export type GameItem =
       hintUz: string;
       visual: string;
       letters: string[];
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "sentence_build";
+      promptUz: string;
+      hintUz: string;
+      visual: string;
+      words: string[];
+    }
+  | {
+      id: string;
+      wordId: string;
+      type: "memory_match";
+      promptUz: string;
+      pairs: MatchPair[];
     };
 
 export type LessonDetail = {
   id: string;
   topicId: string;
   titleUz: string;
-  gameType:
-    | "learn_card"
-    | "picture_pick"
-    | "listen_pick"
-    | "match_pair"
-    | "word_build";
+  gameType: GameType;
   items: GameItem[];
 };
 
@@ -210,6 +243,24 @@ export const kidsApi = {
   getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
   getLesson: (id: string) =>
     req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
+  getBossLesson: (topicId: string) =>
+    req<{ lesson: LessonDetail }>(`/v1/topics/${encodeURIComponent(topicId)}/boss`),
+  getTrainingCards: (topicId?: string, limit = 12) => {
+    const params = new URLSearchParams();
+    if (topicId && topicId !== "all") params.set("topicId", topicId);
+    params.set("limit", String(limit));
+    return req<{ cards: TrainingCard[]; dueCount: number }>(`/v1/training/cards?${params.toString()}`);
+  },
+  submitTrainingReview: (reviews: Array<{ wordId: string; rating: ReviewRating }>) =>
+    req<{
+      ok: true;
+      xpEarned: number;
+      profile: ParentProfile;
+      results: Array<{ wordId: string; level: MasteryLevel; nextReviewAt: number }>;
+    }>("/v1/training/review", {
+      method: "POST",
+      body: JSON.stringify({ reviews }),
+    }),
   checkItem: (
     lessonId: string,
     itemId: string,

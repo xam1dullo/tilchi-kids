@@ -11,6 +11,7 @@ export type Bindings = {
   ALLOWED_ORIGINS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  ADMIN_API_KEY?: string;
 };
 
 export type KidsEnv = { Bindings: Bindings; Variables: { ownerId: string; signedIn: boolean } };

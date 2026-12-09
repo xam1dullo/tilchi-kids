@@ -1,9 +1,11 @@
 import {
   CURRICULUM,
   VOCABULARY,
+  type CurriculumBank,
   type GameItem,
   type Lesson,
 } from "./data/curriculum";
+import { buildBossLesson, tokenizeSentence } from "./db/curriculum-repo";
 import type { Plan } from "./db/schema";
 
 export const FREE_DAILY_LIMIT = 3;
@@ -50,7 +52,9 @@ export type PublicGameItem =
   | Omit<Extract<GameItem, { type: "picture_pick" }>, "correctOptionId">
   | Omit<Extract<GameItem, { type: "listen_pick" }>, "correctOptionId">
   | Extract<GameItem, { type: "match_pair" }>
-  | Omit<Extract<GameItem, { type: "word_build" }>, "targetWord">;
+  | Omit<Extract<GameItem, { type: "word_build" }>, "targetWord">
+  | Omit<Extract<GameItem, { type: "sentence_build" }>, "targetSentence">
+  | Extract<GameItem, { type: "memory_match" }>;
 
 export type PublicLesson = Omit<Lesson, "items"> & {
   items: PublicGameItem[];
@@ -102,10 +106,15 @@ function sanitizeItem(item: GameItem): PublicGameItem {
     const { targetWord: _, ...rest } = item;
     return rest;
   }
+  if (item.type === "sentence_build") {
+    const { targetSentence: _, ...rest } = item;
+    return rest;
+  }
   return item;
 }
 
 export class KidsStore {
+  private bank: CurriculumBank;
   private profiles = new Map<string, ParentProfile>();
   private completedAttempts = new Map<string, CompletedAttemptCache>();
   private practiceAttempts = new Map<string, { expiresAt: number; items: Map<string, ItemEvidence> }>();
@@ -113,7 +122,11 @@ export class KidsStore {
   private legacyTopics = new Map<string, Set<string>>();
   private observedWords = new Map<string, Set<string>>();
 
-  constructor(snapshot?: ProgressSnapshot) {
+  constructor(
+    snapshot?: ProgressSnapshot,
+    bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY },
+  ) {
+    this.bank = bank;
     if (!snapshot) return;
     const { profile } = snapshot;
     this.profiles.set(profile.id, profile);
@@ -229,6 +242,21 @@ export class KidsStore {
         titleUz: "5 ta dars ustasi",
         unlocked: profile.completedLessonIds.length >= 5,
       },
+      {
+        id: "ach-master15",
+        titleUz: "15 ta dars qahramoni",
+        unlocked: profile.completedLessonIds.length >= 15,
+      },
+      {
+        id: "ach-xp500",
+        titleUz: "500 XP bilimdon",
+        unlocked: profile.xp >= 500,
+      },
+      {
+        id: "ach-boss",
+        titleUz: "Boss gʻolibi",
+        unlocked: profile.completedLessonIds.some((id) => id.startsWith("boss:")),
+      },
     ];
 
     return {
@@ -242,13 +270,14 @@ export class KidsStore {
       remainingFreeLessons,
       quests,
       achievements,
-      topics: CURRICULUM.map((topic) => ({
+      topics: this.bank.topics.map((topic) => ({
         id: topic.id,
         order: topic.order,
         titleUz: topic.titleUz,
         titleEn: topic.titleEn,
         descriptionUz: topic.descriptionUz,
         artUrl: topic.artUrl,
+        bossCompleted: profile.completedLessonIds.includes(`boss:${topic.id}`),
         lessons: topic.lessons.map((lesson) => ({
           id: lesson.id,
           order: lesson.order,
@@ -266,7 +295,7 @@ export class KidsStore {
     const legacyTopics = this.legacyTopics.get(parentId);
     const observed = this.observedWords.get(parentId);
     return {
-      words: VOCABULARY.map((w) => ({
+      words: this.bank.vocabulary.map((w) => ({
         ...w,
         learned: Boolean(observed?.has(w.id) || legacyTopics?.has(w.topicId)),
         needsReview: profile.mistakeWordIds.includes(w.id),
@@ -275,7 +304,10 @@ export class KidsStore {
   }
 
   findLesson(lessonId: string): Lesson | null {
-    for (const topic of CURRICULUM) {
+    if (lessonId.startsWith("boss:")) {
+      return buildBossLesson(this.bank, lessonId.slice(5));
+    }
+    for (const topic of this.bank.topics) {
       const found = topic.lessons.find((l) => l.id === lessonId);
       if (found) return found;
     }
@@ -330,6 +362,11 @@ export class KidsStore {
     } else if (item.type === "word_build") {
       correct = answer.trim().toUpperCase() === item.targetWord.toUpperCase();
       correctAnswer = item.targetWord;
+    } else if (item.type === "sentence_build") {
+      const normalizedAnswer = tokenizeSentence(answer).join(" ").toLowerCase();
+      const normalizedTarget = tokenizeSentence(item.targetSentence).join(" ").toLowerCase();
+      correct = normalizedAnswer === normalizedTarget;
+      correctAnswer = item.targetSentence;
     } else if (item.type === "learn_card") {
       correct = true;
       correctAnswer = item.wordEn;
@@ -432,7 +469,8 @@ export class KidsStore {
       ? [...evidence.values()].filter((item) => item.first === "independent").length
       : Math.max(0, Math.min(safeTotal, correctCount));
     const alreadyCompleted = profile.completedLessonIds.includes(lessonId);
-    const xpEarned = alreadyCompleted ? 10 : 20 + safeCorrect * 10;
+    const isBoss = lessonId.startsWith("boss:");
+    const xpEarned = alreadyCompleted ? 10 : (isBoss ? 30 : 20) + safeCorrect * 10;
 
     profile.xp += xpEarned;
     if (profile.lastLessonDay !== snap.today) {
@@ -475,7 +513,7 @@ export class KidsStore {
         if (result.first === "assisted") summary.assisted++;
         if (result.first === "missed") summary.missed++;
         if (result.recalled) summary.recalled++;
-        if (item.type === "match_pair") continue;
+        if (item.type === "match_pair" || item.type === "memory_match") continue;
         if (result.first !== "missed" || result.recalled) words.add(item.wordId);
         if (result.neededHelp) reviewWords.add(item.wordId);
         else if (result.first === "independent") independentWords.add(item.wordId);
@@ -496,7 +534,7 @@ export class KidsStore {
     }
 
     const album = profile.albumIds ??= [];
-    const practiced = VOCABULARY.filter((entry) => lesson.items.some((item) => item.wordId === entry.id));
+    const practiced = this.bank.vocabulary.filter((entry) => lesson.items.some((item) => item.wordId === entry.id));
     const cardWord = practiced.find((entry) => !album.includes(entry.id)) ?? practiced[0];
     const card = cardWord ? { id: cardWord.id, isNew: !album.includes(cardWord.id) } : undefined;
     if (card?.isNew) album.push(card.id);
@@ -518,6 +556,43 @@ export class KidsStore {
       ...outcome,
       profile: cloneProfile(profile),
     };
+  }
+
+  recordTrainingReviews(
+    parentId: string,
+    reviews: Array<{ wordId: string; rating: "again" | "hard" | "easy" }>,
+    nowMs: number = Date.now(),
+  ) {
+    const profile = this.getOrCreate(parentId);
+    const snap = this.dailySnapshot(profile, nowMs);
+    const words = this.observedWords.get(parentId) ?? new Set<string>();
+    let xpEarned = 0;
+    let goodCount = 0;
+
+    for (const review of reviews) {
+      if (review.rating === "again") {
+        if (!profile.mistakeWordIds.includes(review.wordId)) {
+          profile.mistakeWordIds.push(review.wordId);
+        }
+      } else {
+        goodCount++;
+        xpEarned += review.rating === "easy" ? 5 : 3;
+        words.add(review.wordId);
+        profile.mistakeWordIds = profile.mistakeWordIds.filter((id) => id !== review.wordId);
+      }
+    }
+
+    this.observedWords.set(parentId, words);
+    if (xpEarned > 0) {
+      profile.xp += xpEarned;
+      profile.dailyXp = snap.dailyXp + xpEarned;
+      profile.lastLessonDay = profile.lastLessonDay || snap.today;
+    }
+    if (goodCount > 0) {
+      profile.dailyCorrect = snap.dailyCorrect + goodCount;
+      profile.lastCorrectDay = snap.today;
+    }
+    return { xpEarned, profile: cloneProfile(profile) };
   }
 
   updateSettings(
