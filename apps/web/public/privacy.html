@@ -4,13 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Maxfiylik siyosati | Tilchi Kids</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet" />
     <style>
       :root { color-scheme: light dark; --bg: #fffdf7; --fg: #1f2a37; --muted: #5b6472; --accent: #2f7d32; }
       @media (prefers-color-scheme: dark) { :root { --bg: #111827; --fg: #f3f4f6; --muted: #aeb6c2; --accent: #7bd37f; } }
-      body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      /* Same font stack and --t-* sizes as src/styles.css (ui-policy.json). */
+      html { background: var(--bg); }
+      body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Nunito", "Arial Rounded MT Bold", sans-serif; font-size: 18px; line-height: 1.6; }
       main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
-      h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
-      h2 { font-size: 20px; margin: 32px 0 8px; }
+      h1 { font-size: 32px; line-height: 1.25; margin: 0 0 4px; }
+      h2 { font-size: 24px; margin: 32px 0 8px; }
       .meta { color: var(--muted); margin: 0 0 24px; }
       a { color: var(--accent); }
     </style>
