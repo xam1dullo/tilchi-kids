@@ -36,11 +36,11 @@ function assertValidOptions(options: ChoiceOption[], correctOptionId: string, ct
 }
 
 describe("Curriculum bank integrity (deterministic audit)", () => {
-  it("meets expanded bank size targets (18 topics, 54 lessons, >=180 unique words)", () => {
-    expect(CURRICULUM).toHaveLength(18);
-    expect(VOCABULARY.length).toBeGreaterThanOrEqual(180);
+  it("meets expanded bank size targets (24 topics, 72 lessons, >=240 unique words)", () => {
+    expect(CURRICULUM).toHaveLength(24);
+    expect(VOCABULARY.length).toBeGreaterThanOrEqual(240);
     const totalLessons = CURRICULUM.reduce((sum, topic) => sum + topic.lessons.length, 0);
-    expect(totalLessons).toBe(54);
+    expect(totalLessons).toBe(72);
   });
 
   it("enforces unique IDs, sequential order, valid references, and existing art assets", () => {
@@ -149,6 +149,17 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
                 ).toBe(false);
               }
             }
+            if (item.hintUz) {
+              const hint = item.hintUz.toLowerCase();
+              const hintWords = hint.split(/[^\p{L}]+/u).filter(Boolean);
+              for (const opt of [...item.options, ...(item.review?.options ?? [])]) {
+                expect(hint.includes(opt.label.toLowerCase()), `${ctx}: hintUz "${item.hintUz}" contains option label "${opt.label}"`).toBe(false);
+                for (const part of opt.label.toLowerCase().split(/[\s/]+/).filter((p) => p.length >= 3)) {
+                  const leak = hintWords.find((w) => w.startsWith(part));
+                  expect(leak, `${ctx}: hintUz word "${leak}" starts with option label part "${part}"`).toBeUndefined();
+                }
+              }
+            }
             assertValidOptions(item.options, item.correctOptionId, ctx);
             expect(item.review, `${ctx}: listen_pick must include a review transfer set`).toBeDefined();
             if (item.review) {
@@ -164,7 +175,12 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
             if (item.targetWord.length >= 3 && new Set(item.letters).size > 1) {
               expect(item.letters.join(""), `${ctx}: letters should be scrambled`).not.toBe(item.targetWord);
             }
-          } else if (item.type === "match_pair") {
+          } else if (item.type === "sentence_build") {
+            expect(STRAY_APOSTROPHE.test(item.hintUz), `${ctx}: stray apostrophe in hintUz`).toBe(false);
+            const norm = (tokens: string[]) => tokens.map((t) => t.toLowerCase()).sort().join(" ");
+            expect(norm(item.words), `${ctx}: words multiset mismatch`).toBe(norm(item.targetSentence.split(" ")));
+            expect(item.words.join(" ").toLowerCase(), `${ctx}: words should be scrambled`).not.toBe(item.targetSentence.toLowerCase());
+          } else if (item.type === "match_pair" || item.type === "memory_match") {
             expect(item.pairs.length, `${ctx}: match_pair should have 3-4 pairs`).toBeGreaterThanOrEqual(3);
             expect(item.pairs.length, `${ctx}: match_pair should have 3-4 pairs`).toBeLessThanOrEqual(4);
             const pIds = new Set<string>();
@@ -197,6 +213,7 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
         for (const pubItem of pub!.items) {
           expect(pubItem).not.toHaveProperty("correctOptionId");
           expect(pubItem).not.toHaveProperty("targetWord");
+          expect(pubItem).not.toHaveProperty("targetSentence");
         }
 
         for (const item of lesson.items) {
@@ -205,9 +222,11 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
               ? item.correctOptionId
               : item.type === "word_build"
                 ? item.targetWord
-                : item.type === "learn_card"
-                  ? "learned"
-                  : "completed";
+                : item.type === "sentence_build"
+                  ? item.targetSentence
+                  : item.type === "learn_card"
+                    ? "learned"
+                    : "completed";
           const res = store.checkItem("integrity-parent", lesson.id, item.id, canonicalAnswer, Date.now(), `att-${lesson.id}`, "first");
           expect(res.ok, `${lesson.id}/${item.id}: checkItem failed`).toBe(true);
           if (res.ok) {
