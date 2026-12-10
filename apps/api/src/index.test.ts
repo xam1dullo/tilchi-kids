@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createKidsApp } from "./index";
 import { FREE_DAILY_LIMIT, KidsStore } from "./store";
 import { CURRICULUM } from "./data/curriculum";
-import type { Bindings } from "./auth";
+import { clientKey, type Bindings } from "./auth";
 
 const origin = "http://localhost:5176";
 const apiOrigin = "http://localhost:8789";
@@ -279,6 +279,13 @@ describe("D1 progress and parent sessions", () => {
     expect(await blocked.json()).toEqual({ error: "rate_limited" });
     expect(seen).toEqual(["2001:db8:1:2", "2001:db8:1:2"]);
     expect((await first.request("/v1/path")).status).toBe(200);
+  });
+
+  it("buckets IPv6 by normalized /64 and IPv4-mapped by IPv4", () => {
+    expect(clientKey("2001:db8::1")).toBe("2001:db8:0:0");
+    expect(clientKey("2001:0db8:0000:0000:abcd::9")).toBe("2001:db8:0:0");
+    expect(clientKey("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(clientKey("203.0.113.7")).toBe("203.0.113.7");
   });
 
   it("deletes all of the owner's data and only theirs", async () => {
