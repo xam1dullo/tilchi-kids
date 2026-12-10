@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createKidsApp } from "./index";
 import { FREE_DAILY_LIMIT, KidsStore } from "./store";
+import { CURRICULUM } from "./data/curriculum";
 import type { Bindings } from "./auth";
 
 const origin = "http://localhost:5176";
@@ -118,7 +119,7 @@ describe("D1 progress and parent sessions", () => {
     expect(boot.headers.getSetCookie()[0]).toContain("HttpOnly");
     expect(boot.headers.get("Cache-Control")).toBe("no-store");
     const path = await (await a.request("/v1/path")).json() as { topics: unknown[]; remainingFreeLessons: number };
-    expect(path.topics).toHaveLength(18);
+    expect(path.topics).toHaveLength(24);
     expect(path.remainingFreeLessons).toBe(FREE_DAILY_LIMIT);
     const b = browser();
     await startGuest(b);
@@ -274,14 +275,14 @@ describe("D1 progress and parent sessions", () => {
     const a = browser();
     await startGuest(a);
 
-    // First read auto-seeds 18 topics into D1
+    // First read auto-seeds 24 topics into D1
     const initialPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
-    expect(initialPath.topics).toHaveLength(18);
+    expect(initialPath.topics).toHaveLength(24);
 
-    // Dynamically add topic #19 + word + lesson through Drizzle admin API
+    // Dynamically add topic #25 + word + lesson through Drizzle admin API
     expect((await post(a, "/v1/admin/topics", {
       id: "topic-space",
-      order: 19,
+      order: 25,
       titleUz: "Koinot",
       titleEn: "Space",
       descriptionUz: "Sayyoralar va raketalar.",
@@ -302,11 +303,49 @@ describe("D1 progress and parent sessions", () => {
     })).status).toBe(200);
 
     const updatedPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
-    expect(updatedPath.topics).toHaveLength(19);
-    expect(updatedPath.topics[18].id).toBe("topic-space");
+    expect(updatedPath.topics).toHaveLength(25);
+    expect(updatedPath.topics[24].id).toBe("topic-space");
 
     const vocab = await (await a.request("/v1/vocabulary")).json() as { words: { id: string; difficulty?: number }[] };
     expect(vocab.words.some((w) => w.id === "w-rocket" && w.difficulty === 2)).toBe(true);
+  });
+
+  it("adds new bundled topics to an already-seeded D1 without overwriting admin edits", async () => {
+    const { browser, env, sqlite } = fixture();
+    const a = browser();
+    await startGuest(a);
+    expect(((await (await a.request("/v1/path")).json()) as { topics: unknown[] }).topics).toHaveLength(24);
+
+    // Simulate a DB seeded before the explorer topics shipped, plus an admin edit on a seed row.
+    const newTopics = "('topic-weather','topic-sea','topic-jobs','topic-sports','topic-city','topic-kitchen')";
+    sqlite.exec(`
+      DELETE FROM curriculum_lesson_items WHERE lesson_id IN (SELECT id FROM curriculum_lessons WHERE topic_id IN ${newTopics});
+      DELETE FROM curriculum_lessons WHERE topic_id IN ${newTopics};
+      DELETE FROM curriculum_words WHERE topic_id IN ${newTopics};
+      DELETE FROM curriculum_topics WHERE id IN ${newTopics};
+      UPDATE curriculum_topics SET title_uz = 'Ranglar (admin)' WHERE id = 'topic-colors';
+    `);
+
+    const path = await (await a.request("/v1/path")).json() as { topics: { id: string; titleUz: string; lessons: unknown[] }[] };
+    expect(path.topics).toHaveLength(24);
+    expect(path.topics[23]).toMatchObject({ id: "topic-kitchen" });
+    expect(path.topics[23].lessons).toHaveLength(3);
+    expect(path.topics[0].titleUz).toBe("Ranglar (admin)");
+    expect((await a.request("/v1/lessons/weather-1")).status).toBe(200);
+
+    // Steady state: nothing missing, so no seed batch runs again.
+    const batch = vi.spyOn(env.DB, "batch");
+    expect((await a.request("/v1/path")).status).toBe(200);
+    expect(batch).not.toHaveBeenCalled();
+
+    // Admin trims a seed lesson's items; the next read must keep the trim (no item-level re-seed).
+    const intro = CURRICULUM.find((t) => t.id === "topic-weather")!.lessons[0].items[0];
+    expect((await post(a, "/v1/admin/lessons", {
+      id: "weather-1", topicId: "topic-weather", order: 1, titleUz: "Issiq va sovuq", gameType: "picture_pick", items: [intro],
+    })).status).toBe(200);
+    expect((await a.request("/v1/path")).status).toBe(200);
+    const trimmed = await (await a.request("/v1/lessons/weather-1")).json() as { lesson: { items: { id: string }[] } };
+    expect(trimmed.lesson.items.map((i) => i.id)).toEqual(["we1-intro"]);
   });
 
   it("runs dynamic Boss Challenge (sentence_build + memory_match) and SM-2 spaced repetition", async () => {

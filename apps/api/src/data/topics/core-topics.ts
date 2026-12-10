@@ -123,7 +123,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va mevalardan top",
             speakText: "Find the red fruit.",
-            hintUz: "Olmaning rangini esla.",
+            hintUz: "Pomidor va gilos shu rangda.",
             options: [
               { id: "red", label: "Qizil olma", visual: "🍎", speakText: "Red apple" },
               { id: "blue", label: "Koʻk rezavor", visual: "🫐", speakText: "Blueberries" },
@@ -988,7 +988,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va oila aʼzosini top",
             speakText: "Grandma",
-            hintUz: "Otamiz yoki onamizning onasi.",
+            hintUz: "Dadamning yoki oyimning oyisi.",
             options: [
               { id: "grandma", label: "Buvi", visual: "👵", speakText: "Grandma" },
               { id: "grandpa", label: "Bobo", visual: "👴", speakText: "Grandpa" },
@@ -1065,7 +1065,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va oila aʼzosini top",
             speakText: "Aunt",
-            hintUz: "Ona yoki otaning opa-singlisi.",
+            hintUz: "Dadam yoki oyimning ayol tugʻishgani.",
             options: [
               { id: "aunt", label: "Xola / Amma", visual: "👩‍🦱", speakText: "Aunt" },
               { id: "uncle", label: "Togʻa / Amaki", visual: "🧔", speakText: "Uncle" },
@@ -1248,7 +1248,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va mevani top",
             speakText: "Strawberry",
-            hintUz: "Mayda urugʻli qizil va shirin rezavor.",
+            hintUz: "Mayda urugʻli qizil va shirin meva.",
             options: [
               { id: "strawberry", label: "Qulupnay", visual: "🍓", speakText: "Strawberry" },
               { id: "cherry", label: "Gilos", visual: "🍒", speakText: "Cherry" },
@@ -1283,7 +1283,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va mevani top",
             speakText: "Blueberry",
-            hintUz: "Toʻq koʻk rangli mayda va foydali meva.",
+            hintUz: "Toʻq siyohrang, mayda va foydali meva.",
             options: [
               { id: "grape", label: "Uzum", visual: "🍇", speakText: "Grape" },
               { id: "blueberry", label: "Koʻk rezavor", visual: "🫐", speakText: "Blueberry" },
@@ -1583,7 +1583,7 @@ export const CORE_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va buyumni top",
             speakText: "Eraser",
-            hintUz: "Qalam xatosini oʻchiradi.",
+            hintUz: "Daftardagi xatoni oʻchiradi.",
             options: [
               { id: "pencil", label: "Qalam", visual: "✏️", speakText: "Pencil" },
               { id: "eraser", label: "Oʻchirgʻich", visual: "🧼", speakText: "Eraser" },

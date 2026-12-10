@@ -31,19 +31,23 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-export async function seedCurriculumIfEmpty(db: KidsDrizzleDb, nowMs: number = Date.now()): Promise<boolean> {
-  const existing = await db
-    .select({ id: curriculumTopics.id })
-    .from(curriculumTopics)
-    .limit(1);
-  if (existing.length > 0) return false;
-  await syncSeedCurriculum(db, nowMs);
-  return true;
+// Inserts bundled seed rows (all topics, or only `topicIds`). Never updates existing rows.
+// One D1 batch (= one transaction) per topic: a failure leaves that topic missing, so the next load retries it.
+// Topic rows can't go last instead: D1 enforces the words/lessons -> topic foreign keys.
+export async function syncSeedCurriculum(
+  db: KidsDrizzleDb,
+  nowMs: number = Date.now(),
+  topicIds?: Set<string>,
+): Promise<void> {
+  for (const topic of CURRICULUM) {
+    if (!topicIds || topicIds.has(topic.id)) await syncSeedTopic(db, nowMs, topic);
+  }
 }
 
-export async function syncSeedCurriculum(db: KidsDrizzleDb, nowMs: number = Date.now()): Promise<void> {
+async function syncSeedTopic(db: KidsDrizzleDb, nowMs: number, seedTopic: Topic): Promise<void> {
+  const topics = [seedTopic];
   const statements = [
-    ...chunk(CURRICULUM, 6).map((batch) =>
+    ...chunk(topics, 6).map((batch) =>
       db
         .insert(curriculumTopics)
         .values(
@@ -62,7 +66,7 @@ export async function syncSeedCurriculum(db: KidsDrizzleDb, nowMs: number = Date
         .onConflictDoNothing(),
     ),
     ...chunk(
-      VOCABULARY.map((word, idx) => ({ word, idx: idx + 1 })),
+      VOCABULARY.map((word, idx) => ({ word, idx: idx + 1 })).filter(({ word }) => word.topicId === seedTopic.id),
       6,
     ).map((batch) =>
       db
@@ -90,7 +94,7 @@ export async function syncSeedCurriculum(db: KidsDrizzleDb, nowMs: number = Date
         .onConflictDoNothing(),
     ),
     ...chunk(
-      CURRICULUM.flatMap((topic) => topic.lessons),
+      topics.flatMap((topic) => topic.lessons),
       10,
     ).map((batch) =>
       db
@@ -110,7 +114,7 @@ export async function syncSeedCurriculum(db: KidsDrizzleDb, nowMs: number = Date
         .onConflictDoNothing(),
     ),
     ...chunk(
-      CURRICULUM.flatMap((topic) => topic.lessons).flatMap((lesson) =>
+      topics.flatMap((topic) => topic.lessons).flatMap((lesson) =>
         lesson.items.map((item, idx) => ({
           id: item.id,
           lessonId: lesson.id,
@@ -128,23 +132,16 @@ export async function syncSeedCurriculum(db: KidsDrizzleDb, nowMs: number = Date
     ),
   ];
 
-  for (const group of chunk(statements, 25)) {
-    const [first, ...rest] = group;
-    if (first) {
-      await db.batch([first, ...rest]);
-    }
-  }
+  const [first, ...rest] = statements;
+  await db.batch([first, ...rest]);
 }
 
-export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumBank> {
-  await seedCurriculumIfEmpty(db);
-
-  const [topicRows, wordRows, lessonRows, itemRows] = await Promise.all([
+function selectCurriculumRows(db: KidsDrizzleDb) {
+  return Promise.all([
     db
       .select()
       .from(curriculumTopics)
-      .where(eq(curriculumTopics.isPublished, 1))
-      .orderBy(asc(curriculumTopics.orderIndex)),
+      .orderBy(asc(curriculumTopics.orderIndex), asc(curriculumTopics.id)),
     db
       .select()
       .from(curriculumWords)
@@ -152,13 +149,32 @@ export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumB
     db
       .select()
       .from(curriculumLessons)
-      .where(eq(curriculumLessons.isPublished, 1))
-      .orderBy(asc(curriculumLessons.orderIndex)),
+      .orderBy(asc(curriculumLessons.orderIndex), asc(curriculumLessons.id)),
     db
       .select()
       .from(curriculumLessonItems)
-      .orderBy(asc(curriculumLessonItems.orderIndex)),
+      .orderBy(asc(curriculumLessonItems.orderIndex), asc(curriculumLessonItems.id)),
   ]);
+}
+
+// ponytail: gaps are detected per topic; new words/lessons inside an existing topic need an admin upsert.
+// Item-level gap filling would undo admin lesson edits (those replace a lesson's items).
+function missingSeedTopicIds(topicRows: { id: string }[]): Set<string> {
+  const present = new Set(topicRows.map((row) => row.id));
+  return new Set(CURRICULUM.filter((topic) => !present.has(topic.id)).map((topic) => topic.id));
+}
+
+export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumBank> {
+  let rows = await selectCurriculumRows(db);
+  // Inserts are onConflictDoNothing, so admin-edited rows stay untouched; steady state adds no queries.
+  const missingTopicIds = missingSeedTopicIds(rows[0]);
+  if (missingTopicIds.size > 0) {
+    await syncSeedCurriculum(db, Date.now(), missingTopicIds);
+    rows = await selectCurriculumRows(db);
+  }
+  const [allTopicRows, wordRows, allLessonRows, itemRows] = rows;
+  const topicRows = allTopicRows.filter((row) => row.isPublished === 1);
+  const lessonRows = allLessonRows.filter((row) => row.isPublished === 1);
 
   const itemsByLesson = new Map<string, GameItem[]>();
   for (const row of itemRows) {

@@ -337,7 +337,7 @@ export const WORLD_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va transportni top",
             speakText: "Truck",
-            hintUz: "Katta yuk tashiydigan mashina.",
+            hintUz: "Katta kuzovida qum va gʻisht tashiydi.",
             options: [
               { id: "bus", label: "Avtobus", visual: "🚌", speakText: "Bus" },
               { id: "truck", label: "Yuk mashinasi", visual: "🚚", speakText: "Truck" },
@@ -669,7 +669,7 @@ export const WORLD_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va soʻzni top",
             speakText: "Today",
-            hintUz: "Hozirgi kun.",
+            hintUz: "Aynan hozirgi sana.",
             options: [
               { id: "today", label: "Bugun", visual: "📅", speakText: "Today" },
               { id: "tomorrow", label: "Ertaga", visual: "⏭️", speakText: "Tomorrow" },
@@ -762,7 +762,7 @@ export const WORLD_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va tuygʻuni top",
             speakText: "Angry",
-            hintUz: "Jahl chiqqan holat.",
+            hintUz: "Qoshlarini chimirib, qattiq baqiradi.",
             options: [
               { id: "happy", label: "Xursand", visual: "😊", speakText: "Happy" },
               { id: "angry", label: "Jahli chiqqan", visual: "😠", speakText: "Angry" },
@@ -1084,7 +1084,7 @@ export const WORLD_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va oʻlchamni top",
             speakText: "Short",
-            hintUz: "Uzun emas, qisqa yoki past.",
+            hintUz: "Jirafa unday emas, nihol esa shunday.",
             options: [
               { id: "tall", label: "Baland", visual: "🦒", speakText: "Tall" },
               { id: "short", label: "Past / Qisqa", visual: "🌱", speakText: "Short" },

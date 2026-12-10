@@ -536,7 +536,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va tabiat hodisasini top",
             speakText: "Moon",
-            hintUz: "Tunda osmonda yulduzlardan katta boʻlib koʻrinadi.",
+            hintUz: "Tunda osmonda yorugʻ va dumaloq boʻlib koʻrinadi.",
             options: [
               { id: "sun", label: "Quyosh", visual: "☀️", speakText: "Sun" },
               { id: "moon", label: "Oy", visual: "🌙", speakText: "Moon" },
@@ -962,7 +962,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va kiyimni top",
             speakText: "Dress",
-            hintUz: "Qizlar bayramda kiyadigan chiroyli libos.",
+            hintUz: "Bayramda kiyiladigan chiroyli uzun libos.",
             options: [
               { id: "dress", label: "Qizlar koʻylagi", visual: "👗", speakText: "Dress" },
               { id: "shirt", label: "Koʻylak", visual: "👕", speakText: "Shirt" },
@@ -994,7 +994,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va kiyimni top",
             speakText: "Shoes",
-            hintUz: "Koʻchaga chiqqanda paypoq ustidan kiyiladi.",
+            hintUz: "Bogʻichi bor, koʻchaga chiqishdan oldin kiyamiz.",
             options: [
               { id: "socks", label: "Paypoq", visual: "🧦", speakText: "Socks" },
               { id: "shoes", label: "Oyoq kiyim", visual: "👟", speakText: "Shoes" },
@@ -1039,7 +1039,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va kiyimni top",
             speakText: "Pants",
-            hintUz: "Kundalik kiyiladigan koʻk kiyim.",
+            hintUz: "Ikki pochasi bor, beldan pastga kiyiladi.",
             options: [
               { id: "shirt", label: "Koʻylak", visual: "👕", speakText: "Shirt" },
               { id: "pants", label: "Shim", visual: "👖", speakText: "Pants" },
@@ -1175,7 +1175,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va buyumni top",
             speakText: "Window",
-            hintUz: "Uydan tashqariga qarash va havo kiritish uchun.",
+            hintUz: "Undan koʻchaga qaraymiz va havo kiritamiz.",
             options: [
               { id: "door", label: "Eshik", visual: "🚪", speakText: "Door" },
               { id: "window", label: "Deraza", visual: "🪟", speakText: "Window" },
@@ -1240,7 +1240,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             type: "listen_pick",
             promptUz: "Eshit va buyumni top",
             speakText: "Chair",
-            hintUz: "Stol yonida oʻtirish uchun jihoz.",
+            hintUz: "Ustida oʻtiriladigan jihoz.",
             options: [
               { id: "table", label: "Stol", visual: "🍽️", speakText: "Table" },
               { id: "chair", label: "Stul", visual: "🪑", speakText: "Chair" },
