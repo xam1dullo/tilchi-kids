@@ -417,7 +417,6 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
     type: "listen_pick",
     promptUz: "Boss sinovi: tinglang va tanlang!",
     speakText: listenWord.en,
-    hintUz: listenWord.exampleUz,
     options: makeOptions(listenWord),
     correctOptionId: listenWord.id,
   });

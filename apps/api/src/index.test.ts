@@ -412,9 +412,17 @@ describe("D1 progress and parent sessions", () => {
     const bossRes = await a.request("/v1/topics/topic-colors/boss");
     expect(bossRes.status).toBe(200);
     const { lesson } = await bossRes.json() as {
-      lesson: { id: string; items: Array<{ id: string; type: string; words?: string[] }> };
+      lesson: {
+        id: string;
+        items: Array<{ id: string; type: string; words?: string[]; hintUz?: string; options?: Array<{ label: string }> }>;
+      };
     };
     expect(lesson.id).toBe("boss:topic-colors");
+    // A listen hint must not name any answer option.
+    for (const item of lesson.items.filter((i) => i.type === "listen_pick")) {
+      for (const option of item.options ?? [])
+        expect((item.hintUz ?? "").toLowerCase()).not.toContain(option.label.toLowerCase());
+    }
     expect(lesson.items).toHaveLength(6);
     expect(lesson.items.some((i) => i.type === "sentence_build")).toBe(true);
     expect(lesson.items.some((i) => i.type === "memory_match")).toBe(true);
