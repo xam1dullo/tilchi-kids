@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { expectUI } from "lintapple/playwright";
 
 // expectUI checks only the current page, so viewports × themes come from ui-policy.json and run here.
-const policy = JSON.parse(readFileSync("ui-policy.json", "utf8")) as {
+const policy = JSON.parse(readFileSync(join(import.meta.dirname, "../ui-policy.json"), "utf8")) as {
   viewports: { width: number; height: number }[];
   colorSchemes: ("light" | "dark")[];
 };
@@ -38,6 +39,7 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   privacy: async (page) => {
     // Vite dev falls back to the SPA for /privacy; Workers assets serve this file there in production.
     await page.goto("/privacy.html");
+    await expect(page).toHaveTitle("Maxfiylik siyosati | Tilchi Kids");
     await expect(page.locator("h1")).toBeVisible();
   },
 };

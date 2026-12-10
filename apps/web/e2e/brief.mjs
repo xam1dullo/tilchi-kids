@@ -1,6 +1,6 @@
 // Builds the sticky PR brief from the Playwright JSON report of e2e/ui-lint.spec.ts.
 // Writes ui-lint-report/lintapple.json (all findings + lintapple summary) and ui-lint-report/brief.md.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { summarizeFindings } from "lintapple";
 
 const DIR = "ui-lint-report";
@@ -40,12 +40,14 @@ for (const suite of results.suites) walk(suite);
 const harnessErrors = (results.errors?.length ?? 0) || (checks ? 0 : 1);
 
 const summary = summarizeFindings(findings);
+mkdirSync(DIR, { recursive: true });
 writeFileSync(`${DIR}/lintapple.json`, `${JSON.stringify({ checks, unfinished, findings, summary }, null, 2)}\n`);
 
-const cell = (value, max = 80) => {
-  const text = String(value ?? "").replace(/\s+/g, " ").replace(/\|/g, "\\|");
+const clip = (value, max) => {
+  const text = String(value ?? "").replace(/\s+/g, " ");
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 };
+const cell = (value, max = 80) => clip(value, max).replace(/\|/g, "\\|");
 const code = (value) => (value ? `\`${cell(value).replace(/`/g, "'")}\`` : "");
 // Positional selectors are long; the end names the element.
 const tail = (value, max = 70) => (value.length > max ? `…${value.slice(-(max - 1))}` : value);
@@ -76,7 +78,7 @@ if (!summary.occurrences && !incomplete) {
     for (const { finding: f, occurrences: o } of groups.slice(0, MAX_ROWS)) {
       const screens = unique(o.map((x) => x.viewport && `${x.viewport.width}×${x.viewport.height}`));
       lines.push(
-        `| ${o.length} | ${cell(f.rule)} | ${code(tail(f.elementKey ?? f.selector))} | ${cell(unique(o.map((x) => x.state)))} | ${cell(`${screens} · ${unique(o.map((x) => x.colorScheme))}`)} | ${code(unique(o.map((x) => cell(show(x.actual), 40))))} | ${cell(`${show(f.expected)}. ${f.fix ?? ""}`, 120)} |`,
+        `| ${o.length} | ${cell(f.rule)} | ${code(tail(f.elementKey ?? f.selector))} | ${cell(unique(o.map((x) => x.state)))} | ${cell(`${screens} · ${unique(o.map((x) => x.colorScheme))}`)} | ${code(unique(o.map((x) => clip(show(x.actual), 40))))} | ${cell(`${show(f.expected)}. ${f.fix ?? ""}`, 120)} |`,
       );
     }
   }

@@ -4,6 +4,7 @@
   "typeRules": [
     { "selector": "h1", "sizes": [24, 32] },
     { "selector": "h2", "sizes": [18, 24] },
+    { "selector": "h3", "sizes": [18, 20, 24] },
     { "selector": "button, [role=button]", "sizes": [14, 18, 24] }
   ],
   "minControlSize": 15,
