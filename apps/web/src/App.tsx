@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { IconButton } from "./components/IconButton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   kidsApi,
@@ -862,15 +863,13 @@ export function App() {
         <header className="game-header">
           <strong>Tilchi Kids</strong>
           <div className="header-actions">
-            <button
-              type="button"
-              aria-label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
+            <IconButton
+              label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
               aria-pressed={muted}
-              className="btn btn-surface icon-btn"
               onClick={() => setMuted((m) => !m)}
             >
               {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
-            </button>
+            </IconButton>
             {scriptPicker}
           </div>
         </header>

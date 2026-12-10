@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { IconButton } from "../../components/IconButton";
 import type { GameItem, LessonDetail } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import {
@@ -137,25 +138,17 @@ export function LessonRoom({
   return (
     <main className={`lesson-stage${isGarden ? " lesson-garden" : ""}`}>
       <header className="lesson-header">
-        <button
-          type="button"
-          aria-label={t("Chiqish")}
-          disabled={busy}
-          className="btn btn-surface icon-btn"
-          onClick={onExit}
-        >
+        <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
           <IconClose />
-        </button>
+        </IconButton>
         <strong>{t(lesson.titleUz)}</strong>
-        <button
-          type="button"
-          aria-label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
+        <IconButton
+          label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
           aria-pressed={muted}
-          className="btn btn-surface icon-btn"
           onClick={onToggleMute}
         >
           {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
-        </button>
+        </IconButton>
         <span className="num stat-key">
           {inReview && t("Takrorlash ")}
           {step + 1}/{totalSteps}
