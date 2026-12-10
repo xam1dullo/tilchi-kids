@@ -1,0 +1,26 @@
+{
+  "fonts": ["Nunito", "Arial Rounded MT Bold", "sans-serif"],
+  "fontSizes": [14, 18, 24, 32, 44, 56],
+  "typeRules": [
+    { "selector": "h1", "sizes": [24, 32] },
+    { "selector": "h2", "sizes": [18, 24] },
+    { "selector": "h3", "sizes": [18, 20, 24] },
+    { "selector": "button, [role=button]", "sizes": [14, 18, 24] }
+  ],
+  "minControlSize": 15,
+  "controlSizeRules": [],
+  "minControlGap": 8,
+  "minControlInset": 8,
+  "controlContainers": ["[data-ui-container]"],
+  "contentInsetRules": [],
+  "iconSizeRules": [],
+  "minLayoutGap": 8,
+  "bannedCopy": ["unlock your potential", "seamlessly", "game-changing"],
+  "viewports": [
+    { "width": 320, "height": 700 },
+    { "width": 390, "height": 844 },
+    { "width": 1440, "height": 900 }
+  ],
+  "colorSchemes": ["light", "dark"],
+  "exceptions": []
+}
