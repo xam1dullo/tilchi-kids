@@ -45,8 +45,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @tilchi-kids/web exec playwright install --with-deps chromium
       - name: lint:ui (local stack, 24 checks)
-        # Rollout step 1 (baseline). Remove once the brief reads 0 findings.
-        continue-on-error: true
         run: pnpm --filter @tilchi-kids/web lint:ui
       - name: Build brief
         if: always()
