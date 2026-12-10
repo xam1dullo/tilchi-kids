@@ -71,7 +71,16 @@ function oauthConfig(env: Bindings) {
 }
 
 // IPv6 clients rotate within their /64, so bucket by prefix.
-const clientKey = (ip: string) => ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+export function clientKey(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return mapped[1];
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const full = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+  return full.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":");
+}
 
 export async function ensureSession(c: AuthContext) {
   const actor = await getActor(c);
