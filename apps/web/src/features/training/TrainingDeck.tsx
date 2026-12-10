@@ -139,8 +139,15 @@ export function TrainingDeck({
         </span>
       </header>
 
-      <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <div className="fill fill-blue" style={{ width: `${pct}%` }} />
+      <div
+        className="track"
+        role="progressbar"
+        aria-label={t("Takrorlash jarayoni")}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div className="fill" style={{ width: `${pct}%` }} />
       </div>
 
       <section className="flashcard">

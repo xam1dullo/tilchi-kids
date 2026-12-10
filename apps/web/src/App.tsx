@@ -34,13 +34,6 @@ type Mode = "onboard" | "shell" | "lesson" | "training" | "done" | "paywall";
 const WELCOME_KEY = "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 export function App() {
   const queryClient = useQueryClient();
   const [loginResult] = useState(() => window.location.hash);
@@ -105,10 +98,8 @@ export function App() {
   const [parentNotice, setParentNotice] = useState<string | null>(null);
 
   // Refs
-  const lessonBodyRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const promptRequest = useRef(0);
-  const trophyRef = useRef<HTMLImageElement>(null);
 
   // TanStack Queries
   const pathQuery = useQuery({
@@ -439,57 +430,6 @@ export function App() {
     questionRef.current?.focus({ preventScroll: true });
   }, [mode, currentItem, step, inReview]);
 
-  useLayoutEffect(() => {
-    if (mode !== "lesson" || !lessonBodyRef.current || prefersReducedMotion()) {
-      return;
-    }
-    let active = true;
-    let revert: (() => void) | undefined;
-    import("gsap").then(({ default: gsap }) => {
-      if (!active || !lessonBodyRef.current) return;
-      const ctx = gsap.context(() => {
-        gsap.from(lessonBodyRef.current, {
-          y: 14,
-          opacity: 0,
-          duration: 0.28,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-        });
-      }, lessonBodyRef);
-      revert = () => ctx.revert();
-    });
-    return () => {
-      active = false;
-      revert?.();
-    };
-  }, [mode, step]);
-
-  useLayoutEffect(() => {
-    if (mode !== "done" || !trophyRef.current || prefersReducedMotion()) {
-      return;
-    }
-    let active = true;
-    let revert: (() => void) | undefined;
-    import("gsap").then(({ default: gsap }) => {
-      if (!active || !trophyRef.current) return;
-      const ctx = gsap.context(() => {
-        gsap.from(trophyRef.current, {
-          scale: 0.65,
-          rotation: -6,
-          opacity: 0,
-          duration: 0.45,
-          ease: "back.out(1.7)",
-          clearProps: "transform,opacity",
-        });
-      });
-      revert = () => ctx.revert();
-    });
-    return () => {
-      active = false;
-      revert?.();
-    };
-  }, [mode]);
-
   const checkCurrentAnswer = useCallback(() => {
     if (!lesson || !currentItem || busy || checkResult) return;
 
@@ -686,6 +626,12 @@ export function App() {
     settingsMut.mutate({ childName: trimmed, dailyGoalMin: goalInput });
   }
 
+  function openTab(nextTab: Tab) {
+    setTab(nextTab);
+    setMode("shell");
+    window.scrollTo(0, 0);
+  }
+
   const scriptPicker = (
     <div className="script-switch" role="group" aria-label={t("Yozuv turi")}>
       <button
@@ -719,8 +665,9 @@ export function App() {
         }
         onOpenLibrary={() => {
           rememberWelcome();
-          setMode("shell");
+          openTab("learn");
         }}
+        onOpenParent={() => openTab("parent")}
       />
     );
   }
@@ -762,7 +709,6 @@ export function App() {
         sentenceIndices={sentenceIndices}
         selectedEn={selectedEn}
         matchedIds={matchedIds}
-        lessonBodyRef={lessonBodyRef}
         questionRef={questionRef}
         onExit={() => {
           promptRequest.current++;
@@ -799,10 +745,7 @@ export function App() {
         <button
           type="button"
           className="brand"
-          onClick={() => {
-            setMode("shell");
-            setTab("learn");
-          }}
+          onClick={() => openTab("learn")}
         >
           <img src="/art/tilchi-mascot.jpg" alt="" className="brand-mark" />
           <span>Tilchi Kids</span>
@@ -811,22 +754,16 @@ export function App() {
           type="button"
           aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
           className={`nav-item ${tab === "learn" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => {
-            setMode("shell");
-            setTab("learn");
-          }}
+          onClick={() => openTab("learn")}
         >
           <IconPath />
-          <span>{t("Oʻrganish")}</span>
+          <span>{t("Darslar")}</span>
         </button>
         <button
           type="button"
           aria-current={tab === "quests" && mode === "shell" ? "page" : undefined}
           className={`nav-item ${tab === "quests" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => {
-            setMode("shell");
-            setTab("quests");
-          }}
+          onClick={() => openTab("quests")}
         >
           <IconQuest />
           <span>{t("Vazifalar")}</span>
@@ -835,10 +772,7 @@ export function App() {
           type="button"
           aria-current={tab === "vocab" && mode === "shell" ? "page" : undefined}
           className={`nav-item ${tab === "vocab" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => {
-            setMode("shell");
-            setTab("vocab");
-          }}
+          onClick={() => openTab("vocab")}
         >
           <IconBook />
           <span>{t("Lugʻat")}</span>
@@ -850,8 +784,7 @@ export function App() {
           onClick={() => {
             setParentNotice(null);
             setCopiedReport(false);
-            setMode("shell");
-            setTab("parent");
+            openTab("parent");
           }}
         >
           <IconFamily />
@@ -925,7 +858,6 @@ export function App() {
             return (
               <section className="card confetti-stage">
                 <img
-                  ref={trophyRef}
                   src="/art/trophy-win.jpg"
                   alt=""
                   className="trophy-img"
@@ -1070,14 +1002,7 @@ export function App() {
                 />
                 <div style={{ flex: 1, display: "grid", gap: 8 }}>
                   <h2>{profile.childName}</h2>
-                  <button
-                    type="button"
-                    aria-pressed={muted}
-                    className="btn"
-                    onClick={() => setMuted((m) => !m)}
-                  >
-                    {t(muted ? "Ovoz oʻchiq" : "Ovoz yoqiq")}
-                  </button>
+                  <small>{t(profile.completedLessonIds.length + " ta dars tugatildi")}</small>
                 </div>
               </div>
               <div className="stat-grid num">
@@ -1113,7 +1038,7 @@ export function App() {
                     </div>
                     <div className="track">
                       <div
-                        className="fill fill-blue"
+                        className="fill"
                         style={{
                           width: `${Math.round((q.current / q.target) * 100)}%`,
                         }}

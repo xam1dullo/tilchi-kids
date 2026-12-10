@@ -35,7 +35,6 @@ type Props = {
   sentenceIndices: number[];
   selectedEn: string | null;
   matchedIds: string[];
-  lessonBodyRef: RefObject<HTMLDivElement | null>;
   questionRef: RefObject<HTMLHeadingElement | null>;
   onExit: () => void;
   onToggleMute: () => void;
@@ -79,7 +78,6 @@ export function LessonRoom({
   sentenceIndices,
   selectedEn,
   matchedIds,
-  lessonBodyRef,
   questionRef,
   onExit,
   onToggleMute,
@@ -159,10 +157,10 @@ export function LessonRoom({
         {isGarden && (
           <img
             className="garden-art"
-            src="/art/orchard.webp"
+            src="/art/orchard-story.webp"
             alt=""
-            width="960"
-            height="640"
+            width="1200"
+            height="800"
           />
         )}
         <div className="checkpoint-board">
@@ -219,7 +217,7 @@ export function LessonRoom({
         </div>
       )}
 
-      <div ref={lessonBodyRef} className="lesson-body">
+      <div className="lesson-body">
         {errorMsg && (
           <div className="card">
             <p role="alert">{t(errorMsg)}</p>

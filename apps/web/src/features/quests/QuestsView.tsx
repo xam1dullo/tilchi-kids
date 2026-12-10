@@ -136,26 +136,19 @@ export function QuestsView({
             "Har bir dars oxirida sandiq ochib yangi inglizcha kartochkalar yigʻ!",
           )}
         </p>
-        <div className="topic-pills" role="group" aria-label={t("Albom mavzulari")}>
-          <button
-            type="button"
-            aria-pressed={albumTopicId === "all"}
-            className="topic-pill"
-            onClick={() => setAlbumTopicId("all")}
+        <div className="topic-filter">
+          <label htmlFor="album-topic">{t("Albom mavzusi")}</label>
+          <select
+            id="album-topic"
+            className="input"
+            value={albumTopicId}
+            onChange={(event) => setAlbumTopicId(event.target.value)}
           >
-            {t("Hammasi")}
-          </button>
-          {data.topics.map((topic) => (
-            <button
-              key={`alb-t-${topic.id}`}
-              type="button"
-              aria-pressed={albumTopicId === topic.id}
-              className="topic-pill"
-              onClick={() => setAlbumTopicId(topic.id)}
-            >
-              {t(topic.titleUz)}
-            </button>
-          ))}
+            <option value="all">{t("Barcha mavzular")}</option>
+            {data.topics.map((topic) => (
+              <option key={topic.id} value={topic.id}>{t(topic.titleUz)}</option>
+            ))}
+          </select>
         </div>
         <div className="album-grid">
           {filteredAlbum.map((w) => {

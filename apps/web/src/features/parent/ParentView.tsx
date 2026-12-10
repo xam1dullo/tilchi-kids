@@ -76,7 +76,7 @@ export function ParentView({
           <h1>{t("Ota-ona uchun kirish")}</h1>
           <p>
             {t(
-              "Bolaning natijalarini saqlash va sozlamalarni boshqarish uchun kiring.",
+              "Natijalarni boshqa qurilmada davom ettirish va sozlamalarni boshqarish uchun kiring.",
             )}
           </p>
           {loginResult === "#parent-login-error" && (

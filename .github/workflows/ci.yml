@@ -44,7 +44,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @tilchi-kids/web exec playwright install --with-deps chromium
-      - name: lint:ui (local stack, 24 checks)
+      - name: lint:ui (local stack)
         run: pnpm --filter @tilchi-kids/web lint:ui
       - name: Build brief
         if: always()

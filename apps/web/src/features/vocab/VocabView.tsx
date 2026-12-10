@@ -18,6 +18,8 @@ import {
   stopSpeech,
 } from "../../sound";
 
+type VocabFilter = "all" | "learned" | "new" | "review";
+
 type Props = {
   t: (text: string) => string;
   topics: PathTopic[];
@@ -35,7 +37,7 @@ export function VocabView({
   onStartTraining,
   onRecordSpeechResult,
 }: Props) {
-  const [vocabFilter, setVocabFilter] = useState<"all" | "learned" | "new" | "review">("all");
+  const [vocabFilter, setVocabFilter] = useState<VocabFilter>("all");
   const [vocabTopicId, setVocabTopicId] = useState<string>("all");
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [autoPlaying, setAutoPlaying] = useState(false);
@@ -153,10 +155,10 @@ export function VocabView({
   const reviewCount = byTopic.filter((w) => w.needsReview).length;
 
   return (
-    <section className="card">
+    <section className="card vocab-page">
       <div className="row-between">
         <h1>{t("Mening lugʻatim")}</h1>
-        <div className="row">
+        <div className="row vocab-actions">
           <button
             type="button"
             aria-pressed={autoPlaying}
@@ -164,7 +166,7 @@ export function VocabView({
             onClick={() => setAutoPlaying((v) => !v)}
           >
             {autoPlaying ? <IconPause size={18} /> : <IconPlay size={18} />}
-            <span>{t(autoPlaying ? "Toʻxtatish" : "Ketma-ket oʻqish")}</span>
+            <span>{t(autoPlaying ? "Toʻxtatish" : "Hammasini eshit")}</span>
           </button>
           <button
             type="button"
@@ -172,7 +174,7 @@ export function VocabView({
             onClick={() => onStartTraining(vocabTopicId)}
           >
             <IconCards size={18} />
-            <span>{t("Fleshkartalar")}</span>
+            <span>{t("Kartochkalar")}</span>
           </button>
         </div>
       </div>
@@ -183,72 +185,54 @@ export function VocabView({
         )}
       </p>
 
-      {topics.length > 0 && (
-        <div className="topic-pills" role="group" aria-label={t("Lugʻat mavzulari")}>
-          <button
-            type="button"
-            aria-pressed={vocabTopicId === "all"}
-            className="topic-pill"
-            onClick={() => {
-              setAutoPlaying(false);
-              setVocabTopicId("all");
-            }}
-          >
-            {t("Hammasi")} ({vocab.length})
-          </button>
-          {topics.map((topic) => (
-            <button
-              key={`voc-t-${topic.id}`}
-              type="button"
-              aria-pressed={vocabTopicId === topic.id}
-              className="topic-pill"
-              onClick={() => {
+      <div className="vocab-filters">
+        {topics.length > 0 && (
+          <div className="topic-filter">
+            <label htmlFor="vocab-topic">{t("Mavzu")}</label>
+            <select
+              id="vocab-topic"
+              className="input"
+              value={vocabTopicId}
+              onChange={(event) => {
                 setAutoPlaying(false);
-                setVocabTopicId(topic.id);
+                setActiveWordId(null);
+                setSpeechMsg(null);
+                setVocabTopicId(event.target.value);
+                if (vocabFilter === "review") setVocabFilter("all");
               }}
             >
-              {t(topic.titleUz)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="row" role="group" aria-label={t("Holat boʻyicha saralash")}>
-        <button
-          type="button"
-          aria-pressed={vocabFilter === "all"}
-          className={`btn ${vocabFilter === "all" ? "btn-blue" : ""}`}
-          onClick={() => setVocabFilter("all")}
-        >
-          {t("Hammasi")} ({byTopic.length})
-        </button>
-        <button
-          type="button"
-          aria-pressed={vocabFilter === "learned"}
-          className={`btn ${vocabFilter === "learned" ? "btn-green" : ""}`}
-          onClick={() => setVocabFilter("learned")}
-        >
-          {t("Oʻrganganlarim")} ({byTopic.filter((w) => w.learned).length})
-        </button>
-        <button
-          type="button"
-          aria-pressed={vocabFilter === "new"}
-          className={`btn ${vocabFilter === "new" ? "btn-blue" : ""}`}
-          onClick={() => setVocabFilter("new")}
-        >
-          {t("Yangi")} ({byTopic.filter((w) => !w.learned).length})
-        </button>
-        {reviewCount > 0 && (
-          <button
-            type="button"
-            aria-pressed={vocabFilter === "review"}
-            className={`btn ${vocabFilter === "review" ? "btn-blue" : ""}`}
-            onClick={() => setVocabFilter("review")}
-          >
-            {t("Takrorlash")} ({reviewCount})
-          </button>
+              <option value="all">{t("Barcha mavzular")}</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.id}>{t(topic.titleUz)}</option>
+              ))}
+            </select>
+          </div>
         )}
+
+        <div className="topic-filter">
+          <label htmlFor="vocab-status">{t("Soʻzlar")}</label>
+          <select
+            id="vocab-status"
+            className="input"
+            value={vocabFilter}
+            onChange={(event) => {
+              setAutoPlaying(false);
+              setActiveWordId(null);
+              setSpeechMsg(null);
+              setVocabFilter(event.target.value as VocabFilter);
+            }}
+          >
+            <option value="all">{t("Hammasi")} ({byTopic.length})</option>
+            <option value="learned">{t("Oʻrganganlarim")} ({byTopic.filter((w) => w.learned).length})</option>
+            <option value="new">{t("Yangi")} ({byTopic.filter((w) => !w.learned).length})</option>
+            {(reviewCount > 0 || vocabFilter === "review") && (
+              <option value="review">{t("Takrorlash")} ({reviewCount})</option>
+            )}
+          </select>
+        </div>
       </div>
+
+      {filtered.length === 0 && <p role="status">{t("Bu tanlovda soʻz yoʻq. Boshqa mavzu yoki holatni tanla.")}</p>}
 
       {spotlight && (
         <div className="example-box">

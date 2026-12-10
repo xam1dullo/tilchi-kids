@@ -30,4 +30,4 @@ Open `http://localhost:5176`. Use the same hostname for the app and API in local
 
 The `tilchi-kids-api` and `tilchi-kids-web` Workers are deployed with their configured custom domains. Production D1 has both `0001_init.sql` and `0002_accounts_progress.sql` recorded. HTTPS, the web build and image assets, API health, credentialed CORS and a synthetic guest lesson were verified through the Cloudflare edge. The guest received 60 XP and one card. Repeating the completion returned the same award.
 
-Google login still requires a Google OAuth Web client. Production returned `googleEnabled: false` and HTTP 503 from the Google start endpoint while credentials were absent. Test a real account after setting both Worker secrets.
+During the original release, production returned `googleEnabled: false` and HTTP 503 while Google credentials were absent. On 2026-12-10, the live web and API health endpoints responded successfully and Google start returned HTTP 302. A real account still needs to complete the callback and verify progress on another device. See [the current launch audit](UI_AND_RELEASE_AUDIT.md).

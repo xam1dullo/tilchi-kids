@@ -1,25 +1,15 @@
 # Tilchi Kids
 
-## Bolalar o‘yinidagi yo‘nalish
+Tilchi Kids 6–10 yoshli ingliz tili o‘rganuvchilari va ularning ota-onalari uchun. Muqova ochiq olma bog‘idan boshlanadi. Birinchi darsda bola aynan shu bog‘da ranglarni inglizcha eshitadi, topadi va aytadi.
 
-Tilchi Kids 6–10 yoshda ingliz tilini o‘rganayotgan bolalar va ularning ota-onalari uchun. Hikoya va topshiriq bir mavzuda davom etadi. Masalan, bosh ekrandagi olma bog‘i birinchi tinglash mashqida ham ko‘rinadi. Inglizcha topshiriq ovozda beriladi, bolaning yordam va nazorat tugmalari o‘zbekcha yoziladi.
+## Rang va yozuv
 
-## Rang va shakl
+Qog‘oz ranglari `#FFFAF0`, `#F5EBD5` va `#E6D8B8`. Yashil oilasi `#C8D88F`, `#47683B` va `#243B29`. Qorong‘i rejimda fon chuqur yashil, yozuv och qog‘oz rangida. Darsni boshlash va mustaqil javob och yashil bilan ajratiladi. Illyustratsiyadagi ranglar darsdagi predmetlarga tegishli.
 
-| Token | Yorug‘ | Qorong‘i | Vazifasi |
-| --- | --- | --- | --- |
-| `--green` | #B5E986 | #365E3C | Boshlash va bajarilgan qadam |
-| `--blue` | #BDE3FA | #30556A | Tinglash, tanlov va yordam |
-| `--white` | #FFFEFA | #20332D | Kartochka va boshqaruv yuzasi |
-| `--surface` | #EFF5EA | #162822 | Sahifa foni |
-| `--ink` | #21382E | #F4F9EE | Matn va fokus chizig‘i |
+Nunito Regular va Bold. O‘lchamlar 14, 18, 24 va 44 px. O‘zbekcha ko‘rsatma lotin yoki kirill yozuvida, inglizcha so‘zlar ingliz tilida. Qisqa izoh tugma vazifasini aniqlashtiradi.
 
-Asosiy yumaloqliklar boshqaruvda 16 px, panelda 24 px va muqovada 32 px. Telefon navigatsiyasiga veb shaffoflik qo‘llanadi. Kam shaffoflik sozlamasida yuzasi yaxlit rangda qoladi.
+## Oqim va ko‘rinish
 
-## Matn va harakat
+Bosh ekranning asosiy amali «O‘yinni boshlash». Rasmli kutubxona pastroqda, ota-ona kirishi yuqorida. Qaytgan bola navbatdagi darsni birinchi ko‘radi. Ochiladigan mavzu ichida darslar va yakuniy sinov joylashadi. Holatlar fon, belgi va matn yordamida darhol ko‘rinadi.
 
-Nunito 400 va 700. Asosiy o‘lchamlar 0.875, 1.125, 1.5 va 2 rem. Bosishda javob darhol seziladi. Dars qadamidagi o‘tishlar reduced-motion sozlamasini hisobga oladi. Asosiy harakat, masalan «Tekshirish», ekranning quyi qismida va ikkilamchi amallardan ajralib turadi.
-
-## Rasm
-
-Olma bog‘i uchun ImageGen’da mavjud Tilchi qahramoni namuna qilindi. Keng formatdagi guash uslubida, ko‘k ryukzakli yashil boyqush, yog‘och darvoza va olma daraxtlari tasvirlandi. Muqova mobil ekranda qahramonni saqlaydigan kesim bilan, darsda bekatlar yonida ko‘rsatiladi. [Muqova rasmi](apps/web/public/art/orchard.webp)
+[Olma bog‘i muqovasi](apps/web/public/art/orchard-story.webp) ImageGen yordamida tayyorlangan. Mavjud Tilchi qahramoni asosida iliq qog‘oz, guash va rangli qalam uslubida Farg‘ona vodiysi etagidagi olma bog‘i, darvoza va olma ushlagan Tilchi tasvirlangan.

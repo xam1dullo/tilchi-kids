@@ -18,6 +18,11 @@ async function openPath(page: Page) {
 }
 
 const states: Record<string, (page: Page) => Promise<void>> = {
+  welcome: async (page) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Tilchi bilan inglizcha oʻyna!" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Oʻyinni boshlash" })).toBeVisible();
+  },
   path: openPath,
   lesson: async (page) => {
     await openPath(page);
