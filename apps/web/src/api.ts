@@ -240,6 +240,7 @@ export const kidsApi = {
   },
   googleLogin: `${API_URL}/v1/auth/google/start`,
   logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
+  deleteAccount: () => req<{ ok: boolean }>("/v1/account/delete", { method: "POST" }),
   getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
   getLesson: (id: string) =>
     req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),

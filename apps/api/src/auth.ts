@@ -12,6 +12,8 @@ export type Bindings = {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   ADMIN_API_KEY?: string;
+  // ponytail: optional so tests/dev run without the binding
+  AUTH_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 };
 
 export type KidsEnv = { Bindings: Bindings; Variables: { ownerId: string; signedIn: boolean } };
@@ -68,10 +70,35 @@ function oauthConfig(env: Bindings) {
   };
 }
 
+// IPv6 clients rotate within their /64, so bucket by prefix.
+const clientKey = (ip: string) => ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+
 export async function ensureSession(c: AuthContext) {
   const actor = await getActor(c);
-  if (!actor) await issueSession(c, crypto.randomUUID(), "guest");
+  if (!actor) {
+    // Only new guest sessions write rows; returning visitors and OAuth are never limited.
+    const limiter = c.env.AUTH_LIMITER;
+    if (limiter) {
+      const { success } = await limiter.limit({ key: clientKey(c.req.header("CF-Connecting-IP") ?? "unknown") });
+      if (!success) return c.json({ error: "rate_limited" }, 429);
+    }
+    await issueSession(c, crypto.randomUUID(), "guest");
+  }
   return c.json({ signedIn: actor?.kind === "parent", googleEnabled: Boolean(oauthConfig(c.env)) });
+}
+
+export async function deleteAccount(c: AuthContext) {
+  const ownerId = c.get("ownerId");
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare("DELETE FROM child_word_mastery WHERE owner_id = ?").bind(ownerId),
+    db.prepare("DELETE FROM kids_progress WHERE owner_id = ?").bind(ownerId),
+    db.prepare("DELETE FROM kids_google_identities WHERE owner_id = ?").bind(ownerId),
+    db.prepare("DELETE FROM kids_sessions WHERE owner_id = ?").bind(ownerId),
+  ]);
+  deleteCookie(c, cookie(c, "parent"), options(c));
+  deleteCookie(c, cookie(c, "guest"), options(c));
+  return c.json({ ok: true });
 }
 
 export async function signOut(c: AuthContext) {

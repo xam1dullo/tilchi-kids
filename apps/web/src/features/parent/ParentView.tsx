@@ -19,6 +19,7 @@ type Props = {
   onSetCopiedReport: (value: boolean) => void;
   onSetParentNotice: (value: string | null) => void;
   onLogout: () => void;
+  onDeleteData: () => void;
 };
 
 export function ParentView({
@@ -37,6 +38,7 @@ export function ParentView({
   onSetCopiedReport,
   onSetParentNotice,
   onLogout,
+  onDeleteData,
 }: Props) {
   const { profile } = data;
   const learnedWords = vocab.filter((word) => word.learned);
@@ -237,6 +239,20 @@ export function ParentView({
           </button>
         </>
       )}
+
+      <p>
+        <a href="/privacy">{t("Maxfiylik siyosati")}</a>
+      </p>
+      <button
+        type="button"
+        disabled={busy}
+        className="btn btn-surface"
+        onClick={() => {
+          if (window.confirm(t("Bolaning barcha natijalari butunlay oʻchiriladi. Davom etasizmi?"))) onDeleteData();
+        }}
+      >
+        {t("Maʼlumotlarni oʻchirish")}
+      </button>
     </section>
   );
 }
