@@ -33,6 +33,7 @@
 }
 
 html {
+  background: var(--surface);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -1240,6 +1241,7 @@ p {
   border-radius: 12px;
   background: var(--surface);
   font-weight: 700;
+  line-height: 1;
 }
 
 .checkpoint-open {
@@ -1587,13 +1589,43 @@ button {
   transform: translateY(2px);
 }
 
-@supports (backdrop-filter: blur(12px)) {
-  @media (max-width: 720px) and (prefers-reduced-transparency: no-preference) {
-    .rail {
-      --chrome: color-mix(in srgb, var(--white) 94%, transparent);
-      backdrop-filter: blur(12px);
-    }
+@media (max-width: 400px) {
+  .rail {
+    left: 0;
+    right: 0;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-evenly;
+    padding-inline: 0;
   }
+
+  .nav-item {
+    padding: 6px 8px;
+  }
+}
+
+.icon-btn-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltip[hidden] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
