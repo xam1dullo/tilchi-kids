@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
-import { ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
+import { deleteAccount, ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
 import type { GameItem, GameType } from "./data/curriculum-types";
 import {
   createDrizzle,
@@ -109,7 +109,7 @@ export function createKidsApp() {
   });
   app.onError((error, c) => {
     if (error instanceof ProgressConflict) return c.json({ error: "progress_busy" }, 409);
-    console.error("Tilchi Kids API request failed", error.name);
+    console.error("Tilchi Kids API request failed", { name: error.name, message: error.message, method: c.req.method, path: c.req.path });
     return c.json({ error: "service_unavailable" }, 503);
   });
 
@@ -175,6 +175,8 @@ export function createKidsApp() {
     c.set("signedIn", actor.kind === "parent");
     await next();
   });
+
+  app.post("/v1/account/delete", deleteAccount);
 
   app.get("/v1/path", async (c) => {
     const ownerId = c.get("ownerId");

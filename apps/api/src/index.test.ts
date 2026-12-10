@@ -259,6 +259,55 @@ describe("D1 progress and parent sessions", () => {
     expect(await (await b.request("/v1/path")).json()).toMatchObject({ signedIn: true, profile: { childName: "Ali", xp: 60 } });
   });
 
+  it("rate limits only new guest sessions per client IP (IPv6 by /64)", async () => {
+    const { browser, env } = fixture();
+    const seen: string[] = [];
+    let allowed = 1;
+    env.AUTH_LIMITER = {
+      limit: async ({ key }) => {
+        seen.push(key);
+        return { success: allowed-- > 0 };
+      },
+    };
+    const first = browser();
+    const ip = (n: number) => ({ "CF-Connecting-IP": `2001:db8:1:2::${n}` });
+    expect((await first.request("/v1/auth/session", { method: "POST", headers: ip(1) })).status).toBe(200);
+    // Returning visitor with a valid cookie is never limited.
+    expect((await first.request("/v1/auth/session", { method: "POST", headers: ip(1) })).status).toBe(200);
+    const blocked = await browser().request("/v1/auth/session", { method: "POST", headers: ip(2) });
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({ error: "rate_limited" });
+    expect(seen).toEqual(["2001:db8:1:2", "2001:db8:1:2"]);
+    expect((await first.request("/v1/path")).status).toBe(200);
+  });
+
+  it("deletes all of the owner's data and only theirs", async () => {
+    const { browser, sqlite } = fixture();
+    const owned = (ownerId: string) =>
+      ["kids_progress", "child_word_mastery", "kids_sessions", "kids_google_identities"].reduce(
+        (sum, table) => sum + Number((sqlite.prepare(`SELECT count(*) AS n FROM ${table} WHERE owner_id = ?`).get(ownerId) as { n: number }).n),
+        0,
+      );
+    const [a, b] = [browser(), browser()];
+    for (const guest of [a, b]) {
+      await startGuest(guest);
+      await guest.request("/v1/path");
+      await answerRound(guest, `del-${guest === a ? "a" : "b"}`);
+    }
+    const owners = (sqlite.prepare("SELECT owner_id FROM kids_sessions").all() as { owner_id: string }[]).map((r) => r.owner_id);
+    expect(owners).toHaveLength(2);
+    const before = owners.map(owned);
+    expect(before.every((n) => n >= 1)).toBe(true);
+    const res = await post(a, "/v1/account/delete");
+    expect(res.status).toBe(200);
+    expect(a.cookies.size).toBe(0);
+    const after = owners.map(owned);
+    expect(after.filter((n) => n === 0)).toHaveLength(1);
+    expect(after.some((n, i) => n === before[i])).toBe(true);
+    expect((await a.request("/v1/path")).status).toBe(401);
+    expect((await b.request("/v1/path")).status).toBe(200);
+  });
+
   it("advances streak across Tashkent days after an answer", () => {
     const store = new KidsStore();
     const day1 = Date.UTC(2026, 11, 8, 10);

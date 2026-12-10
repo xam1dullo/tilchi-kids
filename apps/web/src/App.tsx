@@ -328,6 +328,12 @@ export function App() {
     onError: () => setParentNotice("Chiqib boʻlmadi. Qayta urinib koʻring."),
   });
 
+  const deleteMut = useMutation({
+    mutationFn: kidsApi.deleteAccount,
+    onSuccess: () => window.location.assign("/"),
+    onError: () => setParentNotice("Maʼlumotlarni oʻchirib boʻlmadi. Qayta urinib koʻring."),
+  });
+
   const settingsMut = useMutation({
     mutationFn: kidsApi.updateSettings,
     onSuccess: async () => {
@@ -345,6 +351,7 @@ export function App() {
     checkItemMut.isPending ||
     completeLessonMut.isPending ||
     logoutMut.isPending ||
+    deleteMut.isPending ||
     settingsMut.isPending;
 
   const activeItems = inReview ? reviewQueue : (lesson?.items ?? []);
@@ -1047,6 +1054,7 @@ export function App() {
             onSetCopiedReport={setCopiedReport}
             onSetParentNotice={setParentNotice}
             onLogout={() => logoutMut.mutate()}
+            onDeleteData={() => deleteMut.mutate()}
           />
         )}
       </main>
