@@ -314,7 +314,8 @@
   background: var(--white) url("/art/orchard-story.webp") center / cover no-repeat;
 }
 
-.harvest-round > h1 {
+.harvest-round > h1,
+.harvest-round > .prompt-transcript {
   justify-self: center;
   padding: 12px;
   border-radius: var(--radius-control);

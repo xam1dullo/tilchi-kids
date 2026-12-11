@@ -25,6 +25,12 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   },
   path: openPath,
   lesson: async (page) => {
+    await page.addInitScript(() => {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.speak = (utterance) => {
+        utterance.dispatchEvent(new SpeechSynthesisErrorEvent("error", { utterance, error: "voice-unavailable" }));
+      };
+    });
     await openPath(page);
     const lesson = page.waitForResponse(
       (r) => r.url().endsWith("/v1/lessons/colors-1") && r.ok(),
@@ -35,6 +41,7 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole("button", { name: "Tushundim" }).click();
     await expect(page.locator(".lesson-body h1")).toBeVisible();
     await expect(page.getByRole("button", { name: "Qizil olma", exact: true })).toBeVisible();
+    await expect(page.getByText("Find the red fruit.", { exact: true })).toBeVisible();
   },
   parent: async (page) => {
     await page.goto("/#parent");
