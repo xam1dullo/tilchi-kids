@@ -1,0 +1,724 @@
+.game-opening {
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 5vw, 72px) max(24px, env(safe-area-inset-bottom));
+  background: var(--forest) url("/art/orchard-story.webp") 64% center / cover no-repeat;
+}
+
+.game-opening-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.game-opening-header > strong {
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--t-lg);
+}
+
+.game-start {
+  align-self: center;
+  display: grid;
+  justify-items: stretch;
+  width: min(100%, 380px);
+  gap: 12px;
+  padding: clamp(20px, 4vw, 36px);
+  background: var(--white);
+  border-radius: var(--radius-cover);
+  box-shadow: 0 8px 0 var(--surface-lip);
+}
+
+.game-start .btn-green {
+  margin-block-start: 8px;
+}
+
+.play-shell {
+  max-width: 1024px;
+  margin-inline: auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
+}
+
+.game-header,
+.welcome-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.game-header > strong {
+  font-size: var(--t-lg);
+}
+
+.play-shell .rail {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  max-width: 620px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-evenly;
+  gap: 0;
+  background: var(--chrome);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  box-shadow: 0 -3px 0 var(--surface-lip);
+}
+
+.play-shell .nav-item {
+  min-width: 64px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  font-size: var(--t-sm);
+}
+
+.game-meters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.game-meters span {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--white);
+  border-radius: var(--radius-control);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.streak-return {
+  font-size: var(--t-sm);
+  text-align: end;
+}
+
+.game-island {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  gap: 20px;
+  min-height: 480px;
+  border-radius: var(--radius-cover);
+  padding: clamp(12px, 3vw, 28px);
+  background: var(--forest) 64% center / cover no-repeat;
+}
+
+.island-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.island-heading > div {
+  background: var(--white);
+  border-radius: var(--radius-control);
+  padding: 12px 16px;
+}
+
+.island-heading h1 {
+  text-wrap: pretty;
+}
+
+.island-heading p {
+  font-size: var(--t-sm);
+  margin-block-start: 4px;
+}
+
+.island-mission {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-sm);
+}
+
+.island-trail {
+  position: relative;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  background: linear-gradient(var(--paper-deep), var(--paper-deep)) center 36px / 75% 5px no-repeat;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+.island-trail li {
+  position: relative;
+}
+
+.island-trail li:nth-child(even) {
+  margin-block-start: 14px;
+}
+
+.island-node {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  min-height: 104px;
+  padding: 8px;
+  gap: 8px;
+  border-radius: var(--radius-control);
+  text-align: center;
+  font-size: var(--t-sm);
+  background: transparent;
+}
+
+.island-node:hover:not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+.island-marker {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--forest);
+  background: var(--paper);
+  box-shadow: 0 5px 0 var(--forest);
+}
+
+.island-node > strong {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+
+.island-node[aria-current="step"] {
+  background: transparent;
+}
+
+.island-node[aria-current="step"] .island-marker {
+  background: var(--green);
+}
+
+.island-node[aria-disabled="true"],
+.world-stop[aria-disabled="true"] {
+  cursor: default;
+}
+
+.island-node .round-stars {
+  padding: 4px;
+  background: var(--white);
+  border-radius: 8px;
+}
+
+.island-node .round-stars svg {
+  width: 14px;
+  height: 14px;
+}
+
+.world-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+
+.world-stop {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  text-align: start;
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--ink);
+  background: var(--white);
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.world-stop img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.world-stop[aria-pressed="true"] {
+  background: var(--blue);
+}
+
+.round-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.play-arena {
+  min-height: 100svh;
+  background: var(--surface);
+  gap: 12px;
+}
+
+.arena-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.arena-drops,
+.reward-meter strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arena-drops {
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.arena-combo {
+  font-size: var(--t-sm);
+}
+
+.arena-body {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-cover);
+  padding: clamp(12px, 3vw, 24px);
+  background: var(--white);
+}
+
+.arena-body > h1 {
+  text-align: center;
+}
+
+.harvest-round {
+  background: var(--white) url("/art/orchard-story.webp") center / cover no-repeat;
+}
+
+.harvest-round > h1 {
+  justify-self: center;
+  padding: 12px;
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.play-arena .choice-tile-selected {
+  box-shadow: inset 0 0 0 2px currentColor, 0 4px 0 var(--blue-lip);
+}
+
+.play-arena .choice-won {
+  background: var(--green);
+  color: var(--action-ink);
+}
+
+.play-arena .choice-retry {
+  outline: 2px dashed currentColor;
+  outline-offset: -6px;
+}
+
+.arena-dock {
+  margin-top: 0;
+  padding-inline: 12px;
+}
+
+.arena-feedback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.arena-feedback img {
+  border-radius: var(--radius-control);
+}
+
+.round-reward {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.reward-room {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 490px);
+  text-align: center;
+  background: var(--white);
+  padding: 20px;
+  border-radius: var(--radius-cover);
+}
+
+.reward-room > .round-stars {
+  gap: 12px;
+}
+
+.reward-room > .round-stars svg {
+  width: 40px;
+  height: 40px;
+}
+
+.reward-meter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.reward-room > .btn {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .choice-won .visual-lg,
+  .arena-win .arena-feedback img,
+  .reward-room > .round-stars {
+    animation: game-pop 180ms ease-out;
+  }
+
+  @keyframes game-pop {
+    40% { transform: scale(1.10); }
+  }
+}
+
+@media (max-width: 600px) {
+  .stage h1 {
+    font-size: var(--t-lg);
+  }
+
+  .arena-dock .btn {
+    width: 100%;
+  }
+
+  .game-opening {
+    background-position: 68% center;
+  }
+
+  .game-start {
+    align-self: end;
+    justify-self: center;
+  }
+
+  .game-opening-header {
+    justify-content: flex-end;
+  }
+
+  .game-opening-header > strong {
+    margin-inline-end: auto;
+    font-size: var(--t-sm);
+  }
+
+  .game-opening-header .btn {
+    padding-inline: 12px;
+    font-size: var(--t-sm);
+  }
+
+  .game-opening-header .script-switch {
+    gap: 8px;
+    padding: 4px;
+  }
+
+  .game-island {
+    min-height: 510px;
+  }
+
+  .island-heading h1,
+  .play-arena h1,
+  .round-reward h1 {
+    font-size: var(--t-lg);
+  }
+
+  .island-trail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .island-node {
+    min-height: 104px;
+    padding-inline: 8px;
+  }
+
+  .island-marker {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 389px) {
+  .game-opening-header > strong {
+    padding-inline: 8px;
+  }
+
+  .game-opening-header .script-btn {
+    min-width: 44px;
+  }
+}
+
+.island-tree {
+  justify-self: start;
+  align-self: center;
+  background: var(--white);
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: var(--t-sm);
+}
+
+.island-tree > :first-child {
+  grid-row: span 2;
+  font-size: var(--t-lg);
+}
+
+.echo-practice {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.echo-practice audio {
+  width: 100%;
+  min-width: 0;
+}
+
+.play-arena .garden-choices .choice-tile {
+  padding-inline: 8px;
+}
+
+.orchard-island {
+  min-height: 528px;
+  background-position: center 54%;
+}
+
+.landmarks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pavilion-entry {
+  font-size: var(--t-sm);
+  min-height: 48px;
+  padding-inline: 12px;
+  justify-self: end;
+}
+
+.tilchi-dialogue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--white);
+  border-radius: var(--radius-panel);
+}
+
+.game-island .tilchi-dialogue {
+  justify-self: start;
+  max-width: 380px;
+}
+
+.tilchi-dialogue img {
+  border-radius: var(--radius-control);
+  flex: 0 0 auto;
+}
+
+.tilchi-dialogue p {
+  font-size: var(--t-md);
+}
+
+.fruit-field {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr));
+  gap: 8px;
+}
+
+.fruit-lane {
+  display: grid;
+  grid-template-rows: minmax(120px, auto) 62px;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+}
+
+.fruit-pick {
+  width: 100%;
+  min-height: 116px;
+  padding: 8px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: center;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fruit-pick-visual {
+  display: grid;
+  place-items: center;
+  width: min(100%, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 4px 0 var(--surface-lip);
+  font-size: var(--t-xl);
+}
+
+.fruit-pick .fruit-art {
+  width: 72%;
+  height: auto;
+}
+
+.fruit-pick[aria-pressed="true"] .fruit-pick-visual {
+  box-shadow: inset 0 0 0 3px var(--ink), 0 4px 0 var(--surface-lip);
+}
+
+.fruit-pick[data-retry="true"] .fruit-pick-visual {
+  outline: 2px dashed var(--ink);
+  outline-offset: -7px;
+}
+
+.fruit-name {
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--white);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.fruit-basket {
+  min-height: 60px;
+  display: grid;
+  place-items: end center;
+  border-radius: var(--radius-control);
+  width: 100%;
+}
+
+.fruit-basket > span {
+  position: relative;
+  font-size: var(--t-xl);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  padding-block-start: 10px;
+}
+
+.basket-fruit {
+  position: absolute;
+  inset-block-start: 0;
+  font-size: var(--t-lg);
+}
+
+.basket-fruit .fruit-art {
+  width: 30px;
+  height: 30px;
+}
+
+.fruit-lane[data-caught="true"] .fruit-pick-visual {
+  background: var(--green);
+}
+
+.fruit-lane[data-caught="true"] .fruit-pick-visual > * {
+  opacity: 0;
+}
+
+.pavilion-table {
+  background: var(--surface-lip) url("/art/orchard-map.webp") center 38% / cover;
+  display: grid;
+  gap: 16px;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: var(--radius-cover);
+}
+
+.pavilion-table h1 {
+  justify-self: start;
+  padding: 12px 16px;
+  background: var(--white);
+  border-radius: var(--radius-control);
+}
+
+.memory-board {
+  display: grid;
+  gap: 12px;
+}
+
+.memory-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  background: var(--white);
+  font-size: var(--t-sm);
+}
+
+.memory-pavilion .memory-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+}
+
+.memory-pavilion .memory-card {
+  min-height: 92px;
+  padding-inline: 8px;
+  box-shadow: 0 6px 0 var(--forest);
+}
+
+.memory-pavilion .memory-card[aria-pressed="false"] {
+  background: var(--forest);
+  color: var(--paper-light);
+}
+
+.pavilion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fruit-basket .basket-fruit {
+    animation: fruit-in-basket 220ms ease-in both;
+  }
+
+  @keyframes fruit-in-basket {
+    from { transform: translateY(-42px); opacity: 0; }
+    35% { opacity: 1; }
+  }
+}
+
+@media (max-width: 600px) {
+  .orchard-island {
+    min-height: 478px;
+  }
+
+  .pavilion-table h1 {
+    font-size: var(--t-lg);
+  }
+}

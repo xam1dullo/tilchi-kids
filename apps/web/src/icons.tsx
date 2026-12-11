@@ -163,3 +163,28 @@ export function IconCards(props: IconProps) {
     </Icon>
   );
 }
+
+export function IconDrop(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3c-2 4-7 7.6-7 12a7 7 0 0 0 14 0c0-4.4-5-8-7-12Z" fill="currentColor" fillOpacity=".16" />
+      <path d="M8.5 15.5a3.5 3.5 0 0 0 3.5 3.5" />
+    </Icon>
+  );
+}
+
+export function IconFlame(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3c1 4.5 6.5 5.5 6.5 11.5a6.5 6.5 0 1 1-13 0c0-2.2 1.1-4 2.5-5.5.4 1.6 1.4 2.4 2 2.5C11.2 8.9 12 5.7 12 3Z" fill="currentColor" fillOpacity=".16" />
+    </Icon>
+  );
+}
+
+export function IconStar({ filled, ...props }: IconProps & { filled: boolean }) {
+  return (
+    <Icon {...props}>
+      <path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill={filled ? "currentColor" : "none"} />
+    </Icon>
+  );
+}

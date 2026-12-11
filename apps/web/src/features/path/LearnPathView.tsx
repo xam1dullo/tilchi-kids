@@ -1,148 +1,168 @@
-import type { PathResponse } from "../../api";
-import { IconCheck, IconCrown, IconNext, IconPlay } from "../../icons";
+import type { PathResponse, VocabEntry } from "../../api";
+import { IconCards, IconCheck, IconCrown, IconDrop, IconFlame, IconLock, IconNext, IconPlay } from "../../icons";
+import { RoundStars } from "../lesson/RoundStars";
 
 type Props = {
   t: (text: string) => string;
   data: PathResponse;
   busy: boolean;
+  vocab: VocabEntry[];
+  selectedTopicId?: string;
+  onSelectTopic: (topicId: string) => void;
+  onStartMemory: (topicId: string, words: VocabEntry[]) => void;
   onStartLesson: (lessonId: string) => void;
   onStartBoss: (topicId: string) => void;
 };
 
 export function LearnPathView({
-  t,
-  data,
-  busy,
-  onStartLesson,
-  onStartBoss,
+  t, data, busy, vocab, selectedTopicId, onSelectTopic, onStartMemory, onStartLesson, onStartBoss,
 }: Props) {
-  const { profile } = data;
-  const allLessons = data.topics.flatMap((topic) => topic.lessons);
-  const nextLesson = allLessons.find((l) => !l.completed) ?? allLessons[0];
-  const featuredTopic = data.topics.find((topic) =>
-    topic.lessons.some((entry) => entry.id === nextLesson?.id),
-  );
+  const { profile, topics } = data;
+  const activeIndex = topics.findIndex((topic) => topic.lessons.some((lesson) => !lesson.completed));
+  const activeTopic = topics[activeIndex] ?? topics.at(-1);
+  const topic = topics.find((entry) => entry.id === selectedTopicId) ?? activeTopic;
+  if (!topic) return null;
+
+  const nextLesson = topic.lessons.find((lesson) => !lesson.completed);
+  const finished = topic.lessons.filter((lesson) => lesson.completed).length;
+  const playable = topic.id === activeTopic?.id || finished > 0;
+  const scores = profile.roundScores ?? {};
+  const drops = Object.values(scores).reduce((total, score) => total + score.drops, 0);
+  const treeDrops = topic.lessons.reduce((sum, lesson) => sum + (scores[lesson.id]?.drops ?? 0), 0);
+  const tree = treeDrops >= 8 ? "Daraxt" : treeDrops >= 4 ? "Koʻchat" : "Nihol";
+  const mission = data.quests.find((quest) => quest.id === "q-lessons");
+  const isOrchard = topic.id === "topic-colors";
+  const art = isOrchard ? "/art/orchard-map.webp" : topic.artUrl;
+  const words = vocab.filter((word) => word.topicId === topic.id);
+  const tip = isOrchard && finished === 0
+    ? "Bogʻimga xush kelibsan! Avval ranglarni topib, niholga tomchi yigʻamiz."
+    : nextLesson
+      ? `Keyingi bekat «${nextLesson.titleUz}». Ketdik!`
+      : "Barcha bekatlardan oʻtding. Endi yakuniy sinovni och!";
 
   return (
     <>
-      {profile && nextLesson && (
-        <section className="hero-companion">
-          <img
-            src={
-              featuredTopic?.artUrl === "/art/orchard.webp" || featuredTopic?.id === "topic-colors"
-                ? "/art/orchard-story.webp"
-                : featuredTopic?.artUrl
-            }
-            alt=""
-            width="1200"
-            height="800"
-            fetchPriority="high"
-            className="hero-art"
-          />
-          <div className="hero-speech">
-            {featuredTopic && <small>{t(featuredTopic.titleUz)}</small>}
-            <h1>{t(nextLesson.titleUz)}</h1>
-            <p>
-              {t(
-                featuredTopic?.descriptionUz ??
-                  "Eshit, top va ovoz chiqarib ayt.",
-              )}
-            </p>
-            <div className="row">
-              <button
-                type="button"
-                disabled={busy}
-                className="btn btn-green"
-                onClick={() => onStartLesson(nextLesson.id)}
-              >
-                <IconPlay size={20} />
-                {t(nextLesson.completed ? "Qayta mashq qilish" : "Oʻynash")}
-              </button>
-            </div>
-          </div>
-        </section>
+      <div className="game-meters">
+        <span><IconDrop size={20} /> {drops} {t("tomchi")}</span>
+        <span><IconFlame size={20} /> {profile.streakDays} {t("kun")}</span>
+        <span>{profile.xp} XP</span>
+      </div>
+      {data.streakCanRecover && (
+        <p className="streak-return">{t("Xush kelibsan! Bir oʻyin oʻyna, kunlar seriyang davom etadi.")}</p>
       )}
 
-      <section aria-labelledby="world-library-title" className="library-section">
-        <h2 id="world-library-title">{t("Oʻyin olamlari")}</h2>
-        <div className="world-library">
-          {data.topics.map((topic) => {
-            const doneInUnit = topic.lessons.filter((l) => l.completed).length;
-            const unitPct = Math.round(
-              (doneInUnit / Math.max(1, topic.lessons.length)) * 100,
-            );
+      <section
+        className={`game-island${isOrchard ? " orchard-island" : ""}`}
+        style={{ backgroundImage: `url("${art}")` }}
+        aria-label={t(topic.titleUz)}
+      >
+        <div className="island-heading">
+          <div>
+            <h1>{t(topic.id === "topic-colors" ? "Olma bogʻi" : topic.titleUz)}</h1>
+            <p>{finished}/{topic.lessons.length} {t("bekat")}</p>
+          </div>
+          {mission && topic.id === activeTopic?.id && (
+            <div className="island-mission">
+              {mission.done ? <IconCheck size={20} /> : <IconDrop size={20} />}
+              <strong>{t(mission.done ? "Bogʻ sugʻorildi" : "Bogʻni sugʻor")} {mission.current}/{mission.target}</strong>
+            </div>
+          )}
+        </div>
+
+        <div className="tilchi-dialogue">
+          <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
+          <p>{t(tip)}</p>
+        </div>
+
+        <div className="landmarks">
+          <div className="island-tree">
+            <span aria-hidden="true">{treeDrops >= 8 ? "🌳" : treeDrops >= 4 ? "🌿" : "🌱"}</span>
+            <strong>{t(tree)}</strong>
+            <span>{Math.min(treeDrops, 8)}/8 {t("tomchi")}</span>
+          </div>
+          {words.length >= 2 && (
+            <button
+              type="button"
+              className="btn pavilion-entry"
+              disabled={busy}
+              onClick={() => onStartMemory(topic.id, words)}
+            >
+              <IconCards size={20} />
+              {t("Juftini top")}
+            </button>
+          )}
+        </div>
+
+        <ol className="island-trail">
+          {topic.lessons.map((lesson) => {
+            const current = playable && lesson.id === nextLesson?.id;
+            const locked = !lesson.completed && !current;
+            const score = scores[lesson.id];
             return (
-              <details key={topic.id} className="unit" open={topic.id === featuredTopic?.id}>
-                <summary className="unit-banner">
-                  <img
-                    src={topic.artUrl}
-                    alt=""
-                    loading="lazy"
-                    width="64"
-                    height="64"
-                    className="unit-art"
-                  />
-                  <div className="unit-banner-text">
-                    <strong>{t(topic.titleUz)}</strong>
-                    <span className="unit-kicker" lang="en">
-                      {topic.titleEn}
-                    </span>
-                    <div className="unit-progress">
-                      <div className="unit-track">
-                        <div
-                          className="unit-fill"
-                          style={{ width: `${unitPct}%` }}
-                        />
-                      </div>
-                      <span className="unit-kicker num">
-                        {doneInUnit}/{topic.lessons.length}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="unit-chevron"><IconNext size={20} /></span>
-                </summary>
-                <div className="path-column">
-                  {topic.lessons.map((lesson) => (
-                    <button
-                      key={lesson.id}
-                      type="button"
-                      disabled={busy}
-                      aria-current={
-                        lesson.id === nextLesson?.id && !lesson.completed
-                          ? "step"
-                          : undefined
-                      }
-                      className="node-btn"
-                      onClick={() => onStartLesson(lesson.id)}
-                    >
-                      <span className="node-marker" aria-hidden="true">
-                        {lesson.completed ? <IconCheck size={20} /> : lesson.order}
-                      </span>
-                      <span>{t(lesson.titleUz)}</span>
-                      <IconNext size={20} />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={`node-btn boss-btn${topic.bossCompleted ? " boss-btn-done" : ""}`}
-                    onClick={() => onStartBoss(topic.id)}
-                  >
-                    <span className="node-marker boss-marker" aria-hidden="true">
-                      {topic.bossCompleted ? (
-                        <IconCheck size={20} />
-                      ) : (
-                        <IconCrown size={20} />
-                      )}
-                    </span>
-                    <span>{t("Boss sinovi")}</span>
-                    <IconNext size={20} />
-                  </button>
-                </div>
-              </details>
+              <li key={lesson.id}>
+                <button
+                  type="button"
+                  className="node-btn island-node"
+                  disabled={busy}
+                  aria-disabled={locked || undefined}
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => {
+                    if (!locked) onStartLesson(lesson.id);
+                  }}
+                >
+                  <span className="island-marker">
+                    {locked ? <IconLock /> : lesson.completed ? <IconCheck /> : <IconPlay />}
+                  </span>
+                  <strong>{t(lesson.titleUz)}</strong>
+                  {score && <RoundStars t={t} stars={score.stars} />}
+                </button>
+              </li>
             );
           })}
-        </div>
+          <li>
+            <button
+              type="button"
+              className="node-btn island-node island-boss"
+              disabled={busy}
+              aria-disabled={Boolean(nextLesson) || undefined}
+              onClick={() => {
+                if (!nextLesson) onStartBoss(topic.id);
+              }}
+            >
+              <span className="island-marker">{nextLesson ? <IconLock /> : <IconCrown />}</span>
+              <strong>{t("Yakuniy sinov")}</strong>
+              {topic.bossCompleted && scores[`boss:${topic.id}`] && (
+                <RoundStars t={t} stars={scores[`boss:${topic.id}`].stars} />
+              )}
+            </button>
+          </li>
+        </ol>
+      </section>
+
+      <section className="world-library" aria-label={t("Olamlar")}>
+        {topics.map((world, index) => {
+          const started = world.lessons.some((lesson) => lesson.completed);
+          const locked = activeIndex >= 0 && index > activeIndex && !started;
+          return (
+            <button
+              key={world.id}
+              type="button"
+              className="world-stop"
+              aria-pressed={world.id === topic.id}
+              aria-disabled={locked || undefined}
+              onClick={() => {
+                if (!locked) {
+                  onSelectTopic(world.id);
+                  window.scrollTo({ top: 0 });
+                }
+              }}
+            >
+              <img src={world.artUrl} alt="" width="48" height="48" loading="lazy" />
+              <strong>{t(world.titleUz)}</strong>
+              {locked ? <IconLock size={20} /> : <IconNext size={20} />}
+            </button>
+          );
+        })}
       </section>
     </>
   );

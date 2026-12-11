@@ -147,7 +147,7 @@ describe("D1 progress and parent sessions", () => {
     const both = await Promise.all([complete(a, "colors-1", "round-a"), complete(a, "colors-1", "round-a")]);
     const [first, second] = await Promise.all(both.map((response) => response.json()));
     expect(first).toEqual(second);
-    expect(first).toMatchObject({ accuracy: 50, profile: {
+    expect(first).toMatchObject({ accuracy: 50, stars: 1, dropsEarned: 2, profile: {
       xp: 40, dailyLessonsUsed: 1, albumIds: ["w-red"], lastPractice: { independent: 2, assisted: 2, recalled: 1 },
     } });
     await answerRound(a, "round-b");
@@ -157,8 +157,10 @@ describe("D1 progress and parent sessions", () => {
       ["round-b", "round-c", "round-d"].map((id) => complete(a, "colors-1", id)),
     );
     expect(replayOutcomes.every((res) => res.status === 200)).toBe(true);
+    const replayScores = await Promise.all(replayOutcomes.map((res) => res.json() as Promise<{ dropsEarned: number }>));
+    expect(replayScores.map((outcome) => outcome.dropsEarned).sort()).toEqual([0, 0, 2]);
     expect(await (await a.request("/v1/path")).json()).toMatchObject({
-      profile: { dailyLessonsUsed: 1 },
+      profile: { dailyLessonsUsed: 1, roundScores: { "colors-1": { stars: 3, drops: 4 } } },
     });
   });
 
@@ -197,6 +199,27 @@ describe("D1 progress and parent sessions", () => {
     expect(store.completeLesson("parent", "colors-1", 4, 4, "colors-1-replay", now)).toMatchObject({
       ok: true,
     });
+  });
+
+  it("keeps the best memory deck per guest without awarding lesson progress", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    const b = browser();
+    await startGuest(a);
+    await startGuest(b);
+    const route = "/v1/mini-games/memory";
+    expect((await post(a, route, { topicId: "unknown", pairs: 3 })).status).toBe(404);
+    expect((await post(a, route, { topicId: "topic-colors", pairs: 6 })).status).toBe(400);
+    expect(await (await post(a, route, { topicId: "topic-colors", pairs: 4 })).json()).toEqual({ best: 4 });
+    expect(await (await post(a, route, { topicId: "topic-colors", pairs: 3 })).json()).toEqual({ best: 4 });
+
+    const restored = browser();
+    for (const [key, value] of a.cookies) restored.cookies.set(key, value);
+    expect(await (await restored.request("/v1/path")).json()).toMatchObject({
+      profile: { xp: 0, dailyLessonsUsed: 0, bestMemoryPairs: { "topic-colors": 4 } },
+    });
+    const other = await (await b.request("/v1/path")).json() as { profile: { bestMemoryPairs?: unknown } };
+    expect(other.profile.bestMemoryPairs).toBeUndefined();
   });
 
   it("validates Google state and signature, links guest progress, revokes logout, and restores the account", async () => {
@@ -256,7 +279,16 @@ describe("D1 progress and parent sessions", () => {
     const b = browser();
     await startGuest(b);
     expect((await callback(b, await begin(b))).headers.get("Location")).toBe(`${origin}/#parent`);
-    expect(await (await b.request("/v1/path")).json()).toMatchObject({ signedIn: true, profile: { childName: "Ali", xp: 60 } });
+    expect(await (await b.request("/v1/path")).json()).toMatchObject({
+      signedIn: true,
+      profile: {
+        childName: "Ali",
+        xp: 60,
+        albumIds: ["w-red"],
+        lastPractice: { lessonId: "colors-1", independent: 4 },
+        roundScores: { "colors-1": { stars: 3, drops: 4 } },
+      },
+    });
   });
 
   it("rate limits only new guest sessions per client IP (IPv6 by /64)", async () => {
@@ -324,6 +356,19 @@ describe("D1 progress and parent sessions", () => {
     expect(store.completeLesson("parent", "animals-1", 3, 3, "second", day2)).toMatchObject({
       ok: true, profile: { streakDays: 2, dailyLessonsUsed: 1 },
     });
+  });
+
+  it("recovers one missed streak day without consuming a replay's free lesson quota", () => {
+    const store = new KidsStore();
+    const day = (date: number) => Date.UTC(2026, 11, date, 9);
+    store.completeLesson("parent", "colors-1", 4, 4, "first", day(8));
+    store.completeLesson("parent", "colors-1", 4, 4, "replay", day(9));
+    expect(store.getPath("parent", day(11))).toMatchObject({ streakCanRecover: true, profile: { streakDays: 2 } });
+    expect(store.completeLesson("parent", "colors-1", 4, 4, "recovery", day(11))).toMatchObject({
+      streakRecovered: true,
+      profile: { streakDays: 3, dailyLessonsUsed: 0 },
+    });
+    expect(store.getPath("parent", day(13))).toMatchObject({ streakCanRecover: false, profile: { streakDays: 0 } });
   });
 
   it("serves dynamic curriculum from D1 via Drizzle and reflects live admin updates", async () => {

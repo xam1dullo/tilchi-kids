@@ -29,6 +29,11 @@ const SettingsSchema = z.object({
   dailyGoalMin: z.number().int().min(5).max(60).optional(),
 });
 
+const MemoryRoundSchema = z.object({
+  topicId: z.string().min(1).max(80),
+  pairs: z.number().int().min(2).max(5),
+});
+
 const TrainingReviewSchema = z.object({
   reviews: z
     .array(
@@ -199,6 +204,27 @@ export function createKidsApp() {
     const lesson = store.getPublicLesson(`boss:${c.req.param("topicId")}`);
     if (!lesson) return c.json({ error: "topic_not_found" }, 404);
     return c.json({ lesson });
+  });
+
+  app.post("/v1/mini-games/memory", async (c) => {
+    const parsed = MemoryRoundSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
+    const { topicId, pairs } = parsed.data;
+    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    if (!bank.topics.some((topic) => topic.id === topicId)) {
+      return c.json({ error: "topic_not_found" }, 404);
+    }
+    if (bank.vocabulary.filter((word) => word.topicId === topicId).length < pairs) {
+      return c.json({ error: "not_enough_words" }, 400);
+    }
+    const ownerId = c.get("ownerId");
+    const result = await writeProgress(
+      c.env.DB,
+      ownerId,
+      (store) => store.recordMemoryRound(ownerId, topicId, pairs),
+      bank,
+    );
+    return c.json(result);
   });
 
   app.get("/v1/training/cards", async (c) => {

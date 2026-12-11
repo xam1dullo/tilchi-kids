@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PathResponse, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
-import { IconCards, IconLock } from "../../icons";
+import { IconCards, IconCrown, IconLock } from "../../icons";
 import { speakEnglish } from "../../sound";
 
 type Props = {
@@ -110,13 +110,14 @@ export function QuestsView({
       </section>
 
       <section className="card">
-        <h2>{t("Yutuqlar")}</h2>
+        <h2>{t("Nishonlarim")}</h2>
         <div className="choice-grid">
           {data.achievements.map((a) => (
             <div
               key={a.id}
               className={`choice-tile ${a.unlocked ? "choice-tile-done" : ""}`}
             >
+              <span>{a.unlocked ? <IconCrown size={24} /> : <IconLock size={24} />}</span>
               <span>{t(a.titleUz)}</span>
               <span>{t(a.unlocked ? "Ochildi" : "Yopiq")}</span>
             </div>

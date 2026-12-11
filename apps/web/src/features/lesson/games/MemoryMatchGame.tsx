@@ -62,6 +62,7 @@ export function MemoryMatchGame({
   const [locked, setLocked] = useState(false);
   const hadMistakeRef = useRef(false);
   const solvedRef = useRef(false);
+  const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setFlippedIds([]);
@@ -69,6 +70,10 @@ export function MemoryMatchGame({
     setLocked(false);
     hadMistakeRef.current = false;
     solvedRef.current = false;
+    return () => {
+      if (flipTimer.current) clearTimeout(flipTimer.current);
+      flipTimer.current = null;
+    };
   }, [item.id]);
 
   function handleFlip(card: MemoryCard) {
@@ -101,44 +106,53 @@ export function MemoryMatchGame({
       hadMistakeRef.current = true;
       playTone("bad", muted);
       setLocked(true);
-      setTimeout(() => {
+      flipTimer.current = setTimeout(() => {
         setFlippedIds([]);
         setLocked(false);
+        flipTimer.current = null;
       }, 750);
     }
   }
 
   return (
-    <div className="memory-grid" role="group" aria-label={t("Xotira kartochkalari")}>
-      {cards.map((card) => {
-        const isMatched = matchedPairIds.includes(card.pairId);
-        const isOpen = isMatched || flippedIds.includes(card.cardId);
-        return (
-          <button
-            key={card.cardId}
-            type="button"
-            disabled={disabled || isMatched}
-            aria-pressed={isOpen}
-            className={`memory-card ${isMatched ? "memory-card-done" : isOpen ? "memory-card-open" : ""}`}
-            onClick={() => handleFlip(card)}
-          >
-            {isOpen ? (
-              <>
-                {card.visual && (
-                  <span className="visual-lg">
-                    <WordVisual visual={card.visual} />
+    <div className="memory-board">
+      <div className="memory-score" role="status">
+        <strong>{matchedPairIds.length}/{item.pairs.length} {t("juftlik")}</strong>
+        {locked && <span>{t("Boshqa juftlikni sinab koʻr.")}</span>}
+      </div>
+      <div className="memory-grid" role="group" aria-label={t("Xotira kartochkalari")}>
+        {cards.map((card, index) => {
+          const isMatched = matchedPairIds.includes(card.pairId);
+          const isOpen = isMatched || flippedIds.includes(card.cardId);
+          return (
+            <button
+              key={card.cardId}
+              type="button"
+              disabled={disabled || isMatched}
+              aria-disabled={locked || undefined}
+              aria-label={!isOpen ? t(`Yopiq karta ${index + 1}`) : undefined}
+              aria-pressed={isOpen}
+              className={`memory-card ${isMatched ? "memory-card-done" : isOpen ? "memory-card-open" : ""}`}
+              onClick={() => handleFlip(card)}
+            >
+              {isOpen ? (
+                <>
+                  {card.visual && (
+                    <span className="visual-lg">
+                      <WordVisual visual={card.visual} />
+                    </span>
+                  )}
+                  <span lang={card.side === "en" ? "en" : undefined}>
+                    {card.side === "en" ? card.label : t(card.label)}
                   </span>
-                )}
-                <span lang={card.side === "en" ? "en" : undefined}>
-                  {card.side === "en" ? card.label : t(card.label)}
-                </span>
-              </>
-            ) : (
-              <span className="memory-back" aria-hidden="true">?</span>
-            )}
-          </button>
-        );
-      })}
+                </>
+              ) : (
+                <span className="memory-back" aria-hidden="true">?</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

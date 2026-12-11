@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PathTopic, ReviewRating, VocabEntry } from "../../api";
+import { LocalEcho } from "./LocalEcho";
 import { WordVisual } from "../../components/WordVisual";
 import {
   IconCards,
@@ -42,12 +43,13 @@ export function VocabView({
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [autoPlaying, setAutoPlaying] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speechUnavailable, setSpeechUnavailable] = useState(false);
   const [speechMsg, setSpeechMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const missCountRef = useRef<Record<string, number>>({});
   const stopListenRef = useRef<(() => void) | null>(null);
   const autoPlayRunId = useRef(0);
 
-  const speechSupported = isSpeechRecognitionSupported();
+  const speechSupported = !speechUnavailable && isSpeechRecognitionSupported();
 
   const byTopic =
     vocabTopicId === "all"
@@ -138,7 +140,8 @@ export function VocabView({
           }
         }
       },
-      onError: () => {
+      onError: (code) => {
+        if (code !== "no-speech" && code !== "aborted") setSpeechUnavailable(true);
         setSpeechMsg({
           ok: false,
           text: t("Ovoz eshitilmadi. Mikrofon ruxsatini tekshiring."),
@@ -257,23 +260,19 @@ export function VocabView({
                 <IconSpeaker />
                 <span>{t("Gapni eshitish")}</span>
               </button>
-              <button
-                type="button"
-                disabled={!speechSupported}
-                aria-pressed={listening}
-                title={
-                  speechSupported
-                    ? t("Inglizcha talaffuzni sinash")
-                    : t("Brauzer mikrofon tanishni qoʻllamaydi")
-                }
-                className={`btn ${listening ? "btn-green" : "btn-surface"}`}
-                onClick={() => handleMicPractice(spotlight)}
-              >
-                <IconMic size={18} />
-                <span>
-                  {t(listening ? "Tinglanmoqda..." : "Aytib koʻr")}
-                </span>
-              </button>
+              {speechSupported ? (
+                <button
+                  type="button"
+                  aria-pressed={listening}
+                  className={`btn ${listening ? "btn-green" : "btn-surface"}`}
+                  onClick={() => handleMicPractice(spotlight)}
+                >
+                  <IconMic size={18} />
+                  <span>{t(listening ? "Tinglanmoqda..." : "Aytib koʻr")}</span>
+                </button>
+              ) : (
+                <LocalEcho key={spotlight.id} t={t} />
+              )}
             </div>
           </div>
           <strong lang="en">{spotlight.exampleEn}</strong>

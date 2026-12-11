@@ -26,6 +26,8 @@ export type ParentProfile = {
   dailyXp: number;
   dailyCorrect: number;
   streakDays: number;
+  roundScores?: Record<string, { stars: 1 | 2 | 3; drops: number }>;
+  bestMemoryPairs?: Record<string, number>;
   dailyLessonsUsed: number;
   completedLessonIds: string[];
   mistakeWordIds: string[];
@@ -77,6 +79,7 @@ export type PathResponse = {
   signedIn: boolean;
   googleEnabled: boolean;
   profile: ParentProfile;
+  streakCanRecover?: boolean;
   freeDailyLimit: number;
   remainingFreeLessons: number | null;
   quests: DailyQuest[];
@@ -246,6 +249,11 @@ export const kidsApi = {
     req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
   getBossLesson: (topicId: string) =>
     req<{ lesson: LessonDetail }>(`/v1/topics/${encodeURIComponent(topicId)}/boss`),
+  saveMemoryRound: (topicId: string, pairs: number) =>
+    req<{ best: number }>("/v1/mini-games/memory", {
+      method: "POST",
+      body: JSON.stringify({ topicId, pairs }),
+    }),
   getTrainingCards: (topicId?: string, limit = 12) => {
     const params = new URLSearchParams();
     if (topicId && topicId !== "all") params.set("topicId", topicId);
@@ -285,6 +293,9 @@ export const kidsApi = {
       ok: true;
       xpEarned: number;
       accuracy: number;
+      stars?: 1 | 2 | 3;
+      dropsEarned?: number;
+      streakRecovered?: boolean;
       profile: ParentProfile;
       remainingFreeLessons: number | null;
       card?: { id: string; isNew: boolean };

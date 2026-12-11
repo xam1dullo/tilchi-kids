@@ -15,15 +15,17 @@ function getCtx(): AudioContext | null {
   return audioCtx;
 }
 
-export function playTone(kind: "ok" | "bad" | "win", muted: boolean) {
+export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
   if (muted) return;
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
 
   const notes =
-    kind === "ok"
-      ? [523.25, 659.25]
+    kind === "tap"
+      ? [392]
+      : kind === "ok"
+        ? [523.25, 659.25]
       : kind === "win"
         ? [523.25, 659.25, 783.99, 1046.5]
         : [260, 210];
@@ -33,7 +35,7 @@ export function playTone(kind: "ok" | "bad" | "win", muted: boolean) {
     const gain = ctx.createGain();
     osc.type = kind === "bad" ? "triangle" : "sine";
     osc.frequency.setValueAtTime(freq, now + i * 0.09);
-    gain.gain.setValueAtTime(0.12, now + i * 0.09);
+    gain.gain.setValueAtTime(kind === "tap" ? 0.045 : 0.12, now + i * 0.09);
     gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.16);
     osc.connect(gain);
     gain.connect(ctx.destination);

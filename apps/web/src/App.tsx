@@ -8,8 +8,11 @@ import {
   type PracticePhase,
   type ReviewRating,
   type TrainingCard,
+  type VocabEntry,
 } from "./api";
 import { WordVisual } from "./components/WordVisual";
+import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
+import { RoundStars } from "./features/lesson/RoundStars";
 import { LessonRoom } from "./features/lesson/LessonRoom";
 import { OnboardingView } from "./features/onboarding/OnboardingView";
 import { ParentView } from "./features/parent/ParentView";
@@ -19,8 +22,10 @@ import { TrainingDeck } from "./features/training/TrainingDeck";
 import { VocabView } from "./features/vocab/VocabView";
 import {
   IconBook,
-  IconFamily,
+  IconDrop,
   IconPath,
+  IconPlay,
+  IconFamily,
   IconQuest,
   IconSpeaker,
   IconSpeakerOff,
@@ -29,7 +34,7 @@ import { toUzScript, type UzScript } from "./script";
 import { playTone, speakEnglish, stopSpeech } from "./sound";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
-type Mode = "onboard" | "shell" | "lesson" | "training" | "done" | "paywall";
+type Mode = "onboard" | "shell" | "lesson" | "training" | "memory" | "done" | "paywall";
 
 const WELCOME_KEY = "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
@@ -59,6 +64,8 @@ export function App() {
   });
   const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
 
+  const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
+  const [pavilion, setPavilion] = useState<{ topicId: string; words: VocabEntry[] }>();
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [claimedCard, setClaimedCard] = useState<{ id: string; isNew: boolean } | null>(null);
@@ -73,6 +80,8 @@ export function App() {
   const [attemptId, setAttemptId] = useState<string>("");
   const [step, setStep] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [roundDrops, setRoundDrops] = useState(0);
+  const [needsRetry, setNeedsRetry] = useState(false);
   const [reviewQueue, setReviewQueue] = useState<GameItem[]>([]);
   const [inReview, setInReview] = useState(false);
   const [audioFallback, setAudioFallback] = useState<string | null>(null);
@@ -89,6 +98,9 @@ export function App() {
   const [doneStats, setDoneStats] = useState<{
     xpEarned: number;
     accuracy: number;
+    stars?: number;
+    dropsEarned?: number;
+    streakRecovered?: boolean;
     card?: { id: string; isNew: boolean };
   } | null>(null);
 
@@ -141,6 +153,7 @@ export function App() {
   }
 
   function resetItemState() {
+    setNeedsRetry(false);
     setSelectedChoice(null);
     setBuiltLetters([]);
     setSentenceIndices([]);
@@ -156,10 +169,12 @@ export function App() {
   }
 
   function enterLoadedLesson(loaded: LessonDetail) {
+    setSelectedMapTopic(undefined);
     setLesson(loaded);
     setAttemptId(`att-${crypto.randomUUID().slice(0, 10)}`);
     setStep(0);
     setOpenedCheckpoints([]);
+    setRoundDrops(0);
     setCombo(0);
     setReviewQueue([]);
     setInReview(false);
@@ -236,10 +251,6 @@ export function App() {
       const item = lesson?.items.find((entry) => entry.id === vars.itemId);
       if (!item) return;
       setErrorMsg(null);
-      if (item.type === "learn_card") {
-        setCheckResult({ correct: true, feedbackUz: "Endi birga topamiz!" });
-        return;
-      }
       const independentlyCorrect =
         res.correct && vars.phase === "first" && res.firstStatus === "independent";
       if (!inReview && !independentlyCorrect) {
@@ -249,13 +260,18 @@ export function App() {
       }
       if (res.correct) {
         setCombo((count) => (independentlyCorrect ? count + 1 : 0));
+        if (independentlyCorrect) setRoundDrops((count) => count + 1);
+        setNeedsRetry(false);
         setOpenedCheckpoints((prev) =>
           prev.includes(item.id) ? prev : [...prev, item.id],
         );
         setModelAnswer(null);
         setHintText(null);
         playTone("ok", muted);
-        setCheckResult({ correct: true, feedbackUz: res.feedbackUz });
+        setCheckResult({
+          correct: true,
+          feedbackUz: independentlyCorrect ? "Topding! Bir tomchi!" : "Topding! Barakalla!",
+        });
         return;
       }
       setCombo(0);
@@ -264,6 +280,13 @@ export function App() {
         setCheckResult({ correct: false, feedbackUz: res.feedbackUz });
         return;
       }
+      if (vars.answer !== "reveal" && !needsRetry && !modelAnswer) {
+        setNeedsRetry(true);
+        setBuiltLetters([]);
+        setSentenceIndices([]);
+        return;
+      }
+      setNeedsRetry(false);
       const options =
         item.type === "listen_pick" && inReview
           ? item.review?.options ?? item.options
@@ -276,7 +299,7 @@ export function App() {
           ? { label: model.label, visual: model.visual }
           : { label: res.correctAnswer },
       );
-      speakEnglish(model?.speakText ?? res.correctAnswer, true);
+      if (!muted) speakEnglish(model?.speakText ?? res.correctAnswer, true);
       setHintText(null);
       setSelectedChoice(null);
       setBuiltLetters([]);
@@ -293,6 +316,9 @@ export function App() {
       setDoneStats({
         xpEarned: res.xpEarned,
         accuracy: res.accuracy,
+        stars: res.stars,
+        dropsEarned: res.dropsEarned,
+        streakRecovered: res.streakRecovered,
         card: res.card,
       });
       setClaimedCard(null);
@@ -430,64 +456,6 @@ export function App() {
     questionRef.current?.focus({ preventScroll: true });
   }, [mode, currentItem, step, inReview]);
 
-  const checkCurrentAnswer = useCallback(() => {
-    if (!lesson || !currentItem || busy || checkResult) return;
-
-    if (currentItem.type === "learn_card") {
-      checkItemMut.mutate({
-        lessonId: lesson.id,
-        itemId: currentItem.id,
-        answer: "learned",
-        phase: "first",
-      });
-      return;
-    }
-
-    let answer = "";
-    if (
-      currentItem.type === "picture_pick" ||
-      currentItem.type === "listen_pick"
-    ) {
-      if (!selectedChoice) return;
-      answer = selectedChoice;
-    } else if (currentItem.type === "word_build") {
-      if (builtLetters.length !== currentItem.letters.length) return;
-      answer = builtLetters.map((idx) => currentItem.letters[idx]).join("");
-    } else if (currentItem.type === "sentence_build") {
-      if (sentenceIndices.length !== currentItem.words.length) return;
-      answer = sentenceIndices.map((idx) => currentItem.words[idx]).join(" ");
-    } else {
-      return;
-    }
-
-    checkItemMut.mutate({
-      lessonId: lesson.id,
-      itemId: currentItem.id,
-      answer,
-      phase: inReview
-        ? modelAnswer || hintText
-          ? "review_helped"
-          : "review"
-        : modelAnswer
-          ? "retry"
-          : hintText
-            ? "helped"
-            : "first",
-    });
-  }, [
-    lesson,
-    currentItem,
-    busy,
-    checkResult,
-    selectedChoice,
-    builtLetters,
-    sentenceIndices,
-    inReview,
-    modelAnswer,
-    hintText,
-    checkItemMut,
-  ]);
-
   const goNext = useCallback(() => {
     if (!lesson || busy) return;
     stopSpeech();
@@ -512,6 +480,63 @@ export function App() {
     reviewQueue.length,
     attemptId,
     completeLessonMut,
+  ]);
+
+  const checkCurrentAnswer = useCallback((choice?: string) => {
+    if (!lesson || !currentItem || busy || checkResult) return;
+
+    if (currentItem.type === "learn_card") {
+      goNext();
+      return;
+    }
+
+    let answer = "";
+    if (
+      currentItem.type === "picture_pick" ||
+      currentItem.type === "listen_pick"
+    ) {
+      if (!choice) return;
+      setSelectedChoice(choice);
+      answer = choice;
+      playTone("tap", muted);
+    } else if (currentItem.type === "word_build") {
+      if (builtLetters.length !== currentItem.letters.length) return;
+      answer = builtLetters.map((idx) => currentItem.letters[idx]).join("");
+    } else if (currentItem.type === "sentence_build") {
+      if (sentenceIndices.length !== currentItem.words.length) return;
+      answer = sentenceIndices.map((idx) => currentItem.words[idx]).join(" ");
+    } else {
+      return;
+    }
+
+    checkItemMut.mutate({
+      lessonId: lesson.id,
+      itemId: currentItem.id,
+      answer,
+      phase: inReview
+        ? modelAnswer || hintText
+          ? "review_helped"
+          : "review"
+        : modelAnswer || needsRetry
+          ? "retry"
+          : hintText
+            ? "helped"
+            : "first",
+    });
+  }, [
+    lesson,
+    currentItem,
+    busy,
+    checkResult,
+    goNext,
+    muted,
+    needsRetry,
+    builtLetters,
+    sentenceIndices,
+    inReview,
+    modelAnswer,
+    hintText,
+    checkItemMut,
   ]);
 
   useEffect(() => {
@@ -544,10 +569,7 @@ export function App() {
             currentItem.options[
               inReview ? currentItem.options.length - 1 - idx : idx
             ];
-          setSelectedChoice(opt.id);
-          if (currentItem.type === "picture_pick") {
-            speakEnglish(opt.speakText);
-          }
+          checkCurrentAnswer(opt.id);
         }
       }
     }
@@ -672,6 +694,24 @@ export function App() {
     );
   }
 
+  if (mode === "memory" && pavilion) {
+    return (
+      <MemoryPavilion
+        t={t}
+        words={pavilion.words}
+        topicId={pavilion.topicId}
+        topicName={data?.topics.find((topic) => topic.id === pavilion.topicId)?.titleUz ?? ""}
+        initialBest={profile?.bestMemoryPairs?.[pavilion.topicId] ?? 0}
+        muted={muted}
+        onToggleMute={() => setMuted((value) => !value)}
+        onExit={() => {
+          setPavilion(undefined);
+          openTab("learn");
+        }}
+      />
+    );
+  }
+
   if (mode === "training") {
     return (
       <TrainingDeck
@@ -696,6 +736,9 @@ export function App() {
         totalSteps={activeItems.length || 1}
         inReview={inReview}
         combo={combo}
+        roundDrops={roundDrops}
+        needsRetry={needsRetry}
+        checking={checkItemMut.isPending}
         openedCheckpoints={openedCheckpoints}
         busy={busy}
         muted={muted}
@@ -717,7 +760,7 @@ export function App() {
         }}
         onToggleMute={() => setMuted((m) => !m)}
         onPlayPrompt={playPrompt}
-        onSelectChoice={setSelectedChoice}
+        onSelectChoice={checkCurrentAnswer}
         onAddLetter={(idx) => setBuiltLetters((prev) => [...prev, idx])}
         onRemoveLetterAt={(pos) =>
           setBuiltLetters((prev) => prev.filter((_, i) => i !== pos))
@@ -733,23 +776,58 @@ export function App() {
         onMemorySolved={handleMemorySolved}
         onHint={handleHint}
         onDontKnow={handleDontKnow}
-        onCheck={checkCurrentAnswer}
+        onCheck={() => checkCurrentAnswer()}
         onNext={goNext}
       />
     );
   }
 
+  if (mode === "done" && doneStats) {
+    const card = claimedCard && vocab.find((word) => word.id === claimedCard.id);
+    const next = doneStats.stars && data?.topics.flatMap((topic) => topic.lessons).find((entry) => !entry.completed);
+    return (
+      <main className="round-reward">
+        <div className="reward-room">
+          <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />
+          {doneStats.stars && <RoundStars t={t} stars={doneStats.stars} />}
+          <h1>{t("Bekatdan oʻtding!")}</h1>
+          <div className="reward-meter">
+            <strong>+{doneStats.xpEarned} XP</strong>
+            {doneStats.dropsEarned != null && (
+              <strong><IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}</strong>
+            )}
+          </div>
+          {doneStats.streakRecovered && <p>{t("Kunlar seriyang tiklandi!")}</p>}
+          {card && (
+            <div className="chest-box" role="status">
+              <span className="visual-lg" aria-hidden="true">
+                <WordVisual visual={card.visual} imageUrl={card.imageUrl} />
+              </span>
+              <h2 lang="en">{card.en}</h2>
+              <p>{t(claimedCard?.isNew ? "Albomga yangi stiker!" : "Bu stiker albomingda bor.")}</p>
+            </div>
+          )}
+          {doneStats.card && !claimedCard ? (
+            <button type="button" className="btn btn-green" onClick={handleOpenChest}>
+              {t("Sandiqni ochish")}
+            </button>
+          ) : next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
+            <button type="button" className="btn btn-green" disabled={busy} onClick={() => startLessonMut.mutate(next.id)}>
+              <IconPlay size={20} /> {t("Keyingi bekat")}
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-surface" disabled={busy} onClick={() => openTab("learn")}>
+            <IconPath size={20} /> {t("Xaritaga qaytish")}
+          </button>
+          {errorMsg && <p role="alert">{t(errorMsg)}</p>}
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <div className="shell">
+    <div className="play-shell">
       <nav className="rail" aria-label={t("Asosiy navigatsiya")}>
-        <button
-          type="button"
-          className="brand"
-          onClick={() => openTab("learn")}
-        >
-          <img src="/art/tilchi-mascot.jpg" alt="" className="brand-mark" />
-          <span>Tilchi Kids</span>
-        </button>
         <button
           type="button"
           aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
@@ -757,7 +835,7 @@ export function App() {
           onClick={() => openTab("learn")}
         >
           <IconPath />
-          <span>{t("Darslar")}</span>
+          <span>{t("Xarita")}</span>
         </button>
         <button
           type="button"
@@ -766,7 +844,7 @@ export function App() {
           onClick={() => openTab("quests")}
         >
           <IconQuest />
-          <span>{t("Vazifalar")}</span>
+          <span>{t("Bogʻ")}</span>
         </button>
         <button
           type="button"
@@ -849,67 +927,6 @@ export function App() {
 
         {pathQuery.isLoading && <p>{t("Yuklanmoqda...")}</p>}
 
-        {mode === "done" &&
-          doneStats &&
-          (() => {
-            const card =
-              claimedCard && vocab.find((word) => word.id === claimedCard.id);
-            const hasReward = Boolean(doneStats.card);
-            return (
-              <section className="card confetti-stage">
-                <img
-                  src="/art/trophy-win.jpg"
-                  alt=""
-                  className="trophy-img"
-                  width="144"
-                  height="144"
-                />
-                <h1>{t("Sarguzasht yakunlandi!")}</h1>
-                <p className="num">
-                  +{doneStats.xpEarned} XP ·{" "}
-                  {t(`Mustaqil javoblar: ${doneStats.accuracy}%`)}
-                </p>
-
-                {card && (
-                  <div className="chest-box" role="status">
-                    <span className="visual-lg" aria-hidden="true">
-                      <WordVisual
-                        visual={card.visual}
-                        imageUrl={card.imageUrl}
-                      />
-                    </span>
-                    <h2 lang="en">{card.en}</h2>
-                    <p>
-                      {t(
-                        claimedCard?.isNew
-                          ? "Yangi kartochka albomingga qoʻshildi!"
-                          : "Bu kartochka albomingda bor.",
-                      )}
-                    </p>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-green btn-full"
-                  onClick={
-                    hasReward && !claimedCard
-                      ? handleOpenChest
-                      : () => {
-                          setMode("shell");
-                          setTab("learn");
-                        }
-                  }
-                >
-                  {t(
-                    hasReward && !claimedCard
-                      ? "Sandiqni ochish"
-                      : "Davom etish",
-                  )}
-                </button>
-              </section>
-            );
-          })()}
-
         {mode === "paywall" && (
           <section className="card">
             <div className="mascot-card">
@@ -938,6 +955,14 @@ export function App() {
             t={t}
             data={data}
             busy={busy}
+            vocab={vocab}
+            selectedTopicId={selectedMapTopic}
+            onSelectTopic={setSelectedMapTopic}
+            onStartMemory={(topicId, words) => {
+              setPavilion({ topicId, words });
+              setMode("memory");
+              window.scrollTo(0, 0);
+            }}
             onStartLesson={(id) => startLessonMut.mutate(id)}
             onStartBoss={(topicId) => startBossMut.mutate(topicId)}
           />
@@ -990,67 +1015,6 @@ export function App() {
         )}
       </main>
 
-      <aside className="aside">
-        {profile && (
-          <>
-            <section className="card">
-              <div className="mascot-card">
-                <img
-                  src="/art/tilchi-mascot.jpg"
-                  alt="Tilchi Kids maskoti"
-                  className="mascot-img"
-                />
-                <div style={{ flex: 1, display: "grid", gap: 8 }}>
-                  <h2>{profile.childName}</h2>
-                  <small>{t(profile.completedLessonIds.length + " ta dars tugatildi")}</small>
-                </div>
-              </div>
-              <div className="stat-grid num">
-                <div className="stat-cell">
-                  <span className="stat-value">{profile.xp}</span>
-                  <span className="stat-key">XP</span>
-                </div>
-                <div className="stat-cell">
-                  <span className="stat-value">{profile.streakDays}</span>
-                  <span className="stat-key">{t("Kun")}</span>
-                </div>
-                <div className="stat-cell">
-                  <span className="stat-value">
-                    {profile.plan === "premium"
-                      ? "∞"
-                      : data?.remainingFreeLessons}
-                  </span>
-                  <span className="stat-key">{t("Bepul")}</span>
-                </div>
-              </div>
-            </section>
-
-            {data && (
-              <section className="card">
-                <h2>{t("Bugungi vazifalar")}</h2>
-                {data.quests.map((q) => (
-                  <div key={q.id} className="quest-row">
-                    <div className="row-between">
-                      <span className="stat-key">{t(q.titleUz)}</span>
-                      <span className="stat-key num">
-                        {q.current}/{q.target}
-                      </span>
-                    </div>
-                    <div className="track">
-                      <div
-                        className="fill"
-                        style={{
-                          width: `${Math.round((q.current / q.target) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </section>
-            )}
-          </>
-        )}
-      </aside>
     </div>
   );
 }

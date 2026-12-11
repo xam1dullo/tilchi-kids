@@ -3,14 +3,15 @@ import { IconButton } from "../../components/IconButton";
 import type { GameItem, LessonDetail } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import {
-  IconCheck,
   IconClose,
+  IconDrop,
   IconHelp,
   IconHint,
   IconSpeaker,
   IconSpeakerOff,
 } from "../../icons";
 import { speakEnglish } from "../../sound";
+import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { MemoryMatchGame } from "./games/MemoryMatchGame";
 import { SentenceBuilderGame } from "./games/SentenceBuilderGame";
 
@@ -22,6 +23,9 @@ type Props = {
   totalSteps: number;
   inReview: boolean;
   combo: number;
+  roundDrops: number;
+  needsRetry: boolean;
+  checking: boolean;
   openedCheckpoints: string[];
   busy: boolean;
   muted: boolean;
@@ -65,6 +69,9 @@ export function LessonRoom({
   totalSteps,
   inReview,
   combo,
+  roundDrops,
+  needsRetry,
+  checking,
   openedCheckpoints,
   busy,
   muted,
@@ -96,31 +103,16 @@ export function LessonRoom({
   onNext,
 }: Props) {
   const checkpoints = lesson.items.filter((item) => item.type !== "learn_card");
-  const isGarden = lesson.id === "colors-1";
+  const isGarden = lesson.topicId === "topic-colors" || lesson.topicId === "topic-fruits";
+  const isHarvest = currentItem.type === "listen_pick" && !inReview
+    && (currentItem.id === "c1-1" || lesson.topicId === "topic-fruits");
+  const isInstantChoice = currentItem.type === "picture_pick" || currentItem.type === "listen_pick";
   const completedCheckpoints = openedCheckpoints.length;
   const showModel = !checkResult && modelAnswer;
 
-  const canCheck =
-    currentItem.type === "learn_card"
-      ? true
-      : currentItem.type === "picture_pick" ||
-          currentItem.type === "listen_pick"
-        ? Boolean(selectedChoice)
-        : currentItem.type === "word_build"
-          ? builtLetters.length === currentItem.letters.length
-          : currentItem.type === "sentence_build"
-            ? sentenceIndices.length === currentItem.words.length
-            : false;
-
-  const coachLine = checkResult
-    ? checkResult.correct
-      ? t("Zoʻr topding! Barakalla!")
-      : t("Hechqisi yoʻq, birga oʻrganamiz!")
-    : inReview
-      ? t("Xatolarni tuzatamiz! Endi aniq topasan.")
-      : currentItem.type === "learn_card"
-        ? t("Yangi soʻz! Eshit va ovoz chiqarib qaytar.")
-        : t("Diqqat bilan qara va toʻgʻri javobni tanla!");
+  const canCheck = currentItem.type === "learn_card"
+    || (currentItem.type === "word_build" && builtLetters.length === currentItem.letters.length)
+    || (currentItem.type === "sentence_build" && sentenceIndices.length === currentItem.words.length);
 
   const canHelp =
     !checkResult &&
@@ -134,7 +126,7 @@ export function LessonRoom({
     currentItem.type === "match_pair" || currentItem.type === "memory_match";
 
   return (
-    <main className={`lesson-stage${isGarden ? " lesson-garden" : ""}`}>
+    <main className={`lesson-stage play-arena${isGarden ? " lesson-garden" : ""}`}>
       <header className="lesson-header">
         <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
           <IconClose />
@@ -153,78 +145,35 @@ export function LessonRoom({
         </span>
       </header>
 
-      <div className={`adventure-scene${isGarden ? " adventure-garden" : ""}`}>
-        {isGarden && (
-          <img
-            className="garden-art"
-            src="/art/orchard-story.webp"
-            alt=""
-            width="1200"
-            height="800"
-          />
-        )}
-        <div className="checkpoint-board">
-          <div
-            className="checkpoint-path"
-            role="progressbar"
-            aria-label={t("Oʻtilgan bekatlar")}
-            aria-valuemin={0}
-            aria-valuemax={checkpoints.length || 1}
-            aria-valuenow={completedCheckpoints}
-          >
-            {checkpoints.map((item, index) => (
-              <span
-                key={item.id}
-                className={`checkpoint${openedCheckpoints.includes(item.id) ? " checkpoint-open" : ""}`}
-              >
-                {openedCheckpoints.includes(item.id) ? (
-                  <IconCheck size={20} />
-                ) : (
-                  index + 1
-                )}
-              </span>
-            ))}
-          </div>
-          <span className="checkpoint-count num">
-            {completedCheckpoints}/{checkpoints.length} {t("bekat")}
-          </span>
+      <div className="arena-progress">
+        <div
+          className="track arena-track"
+          role="progressbar"
+          aria-label={t("Raund progressi")}
+          aria-valuemin={0}
+          aria-valuemax={checkpoints.length || 1}
+          aria-valuenow={completedCheckpoints}
+        >
+          <div className="fill" style={{ width: `${(completedCheckpoints / Math.max(1, checkpoints.length)) * 100}%` }} />
         </div>
+        <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
       </div>
 
       {(inReview || combo >= 2) && (
-        <div className="row">
-          {inReview && (
-            <span className="review-banner">{t("Yordamsiz qayta mashq")}</span>
-          )}
-          {combo >= 2 && (
-            <span className="combo-banner num">
-              {t(`${combo} ketma-ket toʻgʻri!`)}
-            </span>
-          )}
+        <div className="row arena-combo">
+          {inReview && <span>{t("Yana bir sinab koʻr!")}</span>}
+          {combo >= 2 && <strong>{t(`${combo} ketma-ket!`)}</strong>}
         </div>
       )}
 
-      {!isGarden && (
-        <div className="coach-row">
-          <img
-            src="/art/tilchi-mascot.jpg"
-            alt="Tilchi ustozi"
-            className="coach-img"
-          />
-          <div className="coach-bubble">
-            <strong>{coachLine}</strong>
-          </div>
-        </div>
-      )}
-
-      <div className="lesson-body">
+      <div className={`lesson-body arena-body${isHarvest ? " harvest-round" : ""}`} aria-busy={checking}>
         {errorMsg && (
           <div className="card">
             <p role="alert">{t(errorMsg)}</p>
           </div>
         )}
         <h1 ref={questionRef} tabIndex={-1}>
-          {t(currentItem.promptUz)}
+          {t(isHarvest ? "Tilchi uchun meva ter!" : currentItem.promptUz)}
         </h1>
         {showModel && (
           <div className="hint-box" role="status">
@@ -318,11 +267,8 @@ export function LessonRoom({
                   type="button"
                   disabled={busy || Boolean(checkResult)}
                   aria-pressed={selectedChoice === opt.id}
-                  className={`choice-tile ${selectedChoice === opt.id ? "choice-tile-selected" : ""}`}
-                  onClick={() => {
-                    onSelectChoice(opt.id);
-                    speakEnglish(opt.speakText);
-                  }}
+                  className={`choice-tile${selectedChoice === opt.id ? ` choice-tile-selected${checkResult?.correct ? " choice-won" : needsRetry && !checking ? " choice-retry" : ""}` : ""}`}
+                  onClick={() => onSelectChoice(opt.id)}
                 >
                   <span className="tile-key num">{idx + 1}</span>
                   <span className="visual-lg">
@@ -359,27 +305,39 @@ export function LessonRoom({
                 <strong lang="en">{audioFallback}</strong>
               </p>
             )}
-            <div className={`choice-grid${isGarden ? " garden-choices" : ""}`}>
-              {(inReview
-                ? currentItem.options.slice().reverse()
-                : currentItem.options
-              ).map((opt, idx) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={busy || Boolean(checkResult)}
-                  aria-pressed={selectedChoice === opt.id}
-                  className={`choice-tile ${selectedChoice === opt.id ? "choice-tile-selected" : ""}`}
-                  onClick={() => onSelectChoice(opt.id)}
-                >
-                  {!isGarden && <span className="tile-key num">{idx + 1}</span>}
-                  <span className="visual-lg" aria-hidden="true">
-                    <WordVisual visual={opt.visual} />
-                  </span>
-                  <span>{t(opt.label)}</span>
-                </button>
-              ))}
-            </div>
+            {isHarvest ? (
+              <FruitHarvestGame
+                t={t}
+                options={currentItem.options}
+                selected={selectedChoice}
+                busy={busy}
+                won={Boolean(checkResult?.correct)}
+                retry={needsRetry}
+                onPick={onSelectChoice}
+              />
+            ) : (
+              <div className={`choice-grid${isGarden ? " garden-choices" : ""}`}>
+                {(inReview
+                  ? currentItem.options.slice().reverse()
+                  : currentItem.options
+                ).map((opt, idx) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={busy || Boolean(checkResult)}
+                    aria-pressed={selectedChoice === opt.id}
+                    className={`choice-tile${selectedChoice === opt.id ? ` choice-tile-selected${checkResult?.correct ? " choice-won" : needsRetry && !checking ? " choice-retry" : ""}` : ""}`}
+                    onClick={() => onSelectChoice(opt.id)}
+                  >
+                    {!isGarden && <span className="tile-key num">{idx + 1}</span>}
+                    <span className="visual-lg" aria-hidden="true">
+                      <WordVisual visual={opt.visual} />
+                    </span>
+                    <span>{t(opt.label)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
 
@@ -537,11 +495,16 @@ export function LessonRoom({
       </div>
 
       <footer
-        className={`dock ${checkResult ? (checkResult.correct ? "dock-ok" : "dock-hint") : ""}`}
+        className={`dock arena-dock${checkResult?.correct ? " dock-ok arena-win" : needsRetry || checkResult ? " dock-hint" : ""}`}
       >
         <div className="dock-inner">
-          <h2 role="status">{checkResult ? t(checkResult.feedbackUz) : ""}</h2>
-          {!checkResult && !isAutoCompleteGame && (
+          {(checkResult || needsRetry) && (
+            <div className="arena-feedback">
+              <img src="/art/tilchi-mascot.jpg" alt="" width="48" height="48" />
+              <h2 role="status">{t(checkResult?.feedbackUz ?? "Yana urinib koʻr!")}</h2>
+            </div>
+          )}
+          {!checkResult && !isAutoCompleteGame && !isInstantChoice && (
             <button
               type="button"
               disabled={!canCheck || busy}
