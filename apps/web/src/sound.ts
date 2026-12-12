@@ -55,6 +55,72 @@ export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
   });
 }
 
+// Offsets are in seconds on the audio clock. The two short partials make
+// the latch click, then a C major arpeggio lands on the sticker reveal.
+const chestNotes = [
+  // offset, Hz, peak gain, duration
+  [0.10, 780, 0.034, 0.052],
+  [0.11, 1900, 0.017, 0.068],
+  [0.34, 523.25, 0.057, 0.28],
+  [0.46, 659.25, 0.052, 0.29],
+  [0.59, 783.99, 0.048, 0.28],
+  [0.80, 1046.50, 0.055, 0.34],
+  [0.80, 2104, 0.011, 0.17],
+] as const;
+
+export function playChest(muted: boolean): () => void {
+  const active = new Map<OscillatorNode, GainNode>();
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  function release(note: OscillatorNode) {
+    const gain = active.get(note);
+    if (!gain) return;
+    active.delete(note);
+    note.onended = null;
+    note.disconnect();
+    gain.disconnect();
+    if (!active.size) clearTimeout(deadline);
+  }
+  function cancel() {
+    clearTimeout(deadline);
+    for (const note of active.keys()) {
+      try {
+        note.stop();
+      } catch {
+        // Construction may have failed before start() or the device closed.
+      }
+      release(note);
+    }
+  }
+
+  if (muted) return cancel;
+  try {
+    const ctx = getCtx();
+    if (!ctx) return cancel;
+    const now = ctx.currentTime;
+    // Suspended contexts can resume much later or never emit ended.
+    deadline = setTimeout(cancel, 1150);
+    for (const [offset, frequency, peak, duration] of chestNotes) {
+      const note = ctx.createOscillator();
+      const gain = ctx.createGain();
+      active.set(note, gain);
+      const start = now + offset;
+      note.type = offset < 0.3 ? "triangle" : "sine";
+      note.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      note.connect(gain);
+      gain.connect(ctx.destination);
+      note.onended = () => release(note);
+      note.start(start);
+      note.stop(start + duration);
+    }
+  } catch {
+    cancel();
+  }
+  return cancel;
+}
+
 export function stopSpeech() {
   cancelPlayback?.();
 }

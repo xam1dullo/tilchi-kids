@@ -12,7 +12,7 @@ import {
   type TrainingCard,
   type VocabEntry,
 } from "./api";
-import { WordVisual } from "./components/WordVisual";
+import { RewardScene } from "./features/reward/RewardScene";
 import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
 import { SayGame } from "./features/lesson/games/SayGame";
 import { PracticeResult } from "./features/reward/PracticeResult";
@@ -81,7 +81,6 @@ export function App({ welcome }: { welcome: boolean }) {
     try { sessionStorage.setItem("tilchi_muted", muted ? "yes" : "no"); } catch { /* private mode */ }
   }, [muted]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [claimedCard, setClaimedCard] = useState<{ id: string; isNew: boolean } | null>(null);
   const [hintText, setHintText] = useState<string | null>(null);
   const [modelAnswer, setModelAnswer] = useState<{ label: string; visual?: string } | null>(null);
   const [openedCheckpoints, setOpenedCheckpoints] = useState<string[]>([]);
@@ -256,7 +255,6 @@ export function App({ welcome }: { welcome: boolean }) {
       playTone("win", muted);
       await queryClient.invalidateQueries({ queryKey: ["kids"] });
       setDoneStats({ xpEarned: res.xpEarned });
-      setClaimedCard(null);
       setMode("done");
     },
     onError: () => setErrorMsg("Natijani saqlab boʻlmadi."),
@@ -363,7 +361,6 @@ export function App({ welcome }: { welcome: boolean }) {
         streakRecovered: res.streakRecovered,
         card: res.card,
       });
-      setClaimedCard(null);
       await queryClient.invalidateQueries({ queryKey: ["kids"] });
       setMode("done");
     },
@@ -473,13 +470,6 @@ export function App({ welcome }: { welcome: boolean }) {
       answer: "reveal",
       phase: inReview ? "review_helped" : "reveal",
     });
-  }
-
-  function handleOpenChest() {
-    if (claimedCard || !doneStats?.card) return;
-    setClaimedCard(doneStats.card);
-    const word = vocab.find((entry) => entry.id === doneStats.card?.id);
-    if (word && !muted) speakEnglish(word.en, false, undefined, word.audioEnUrl);
   }
 
   useEffect(() => {
@@ -852,48 +842,37 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   if (mode === "done" && doneStats) {
-    const card = claimedCard && vocab.find((word) => word.id === claimedCard.id);
+    const card = doneStats.card;
     const next = doneStats.stars && data?.topics.flatMap((topic) => topic.lessons).find((entry) => !entry.completed);
     return (
-      <main className="round-reward">
-        <div className="reward-room">
-          {doneStats.stars ? <RoundStars t={t} stars={doneStats.stars} />
-            : <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />}
-          {doneStats.stars && lesson && profile && doneStats.practice?.lessonId === lesson.id ? (
-            <PracticeResult lesson={lesson} profile={profile} practice={doneStats.practice}
-              drops={doneStats.dropsEarned ?? 0} vocab={vocab} muted={muted} t={t} />
-          ) : <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>}
-          <div className="reward-meter">
-            <strong>+{doneStats.xpEarned} XP</strong>
-            {!!doneStats.dropsEarned && (
-              <strong><IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}</strong>
-            )}
-          </div>
-          {doneStats.streakRecovered && <p>{t("Kunlar seriyang tiklandi!")}</p>}
-          {card && (
-            <div className="chest-box" role="status">
-              <span className="visual-lg" aria-hidden="true">
-                <WordVisual visual={card.visual} imageUrl={card.imageUrl} />
-              </span>
-              <h2 lang={course}>{card.en}</h2>
-              <p>{t(claimedCard?.isNew ? "Albomga yangi stiker!" : "Bu stiker albomingda bor.")}</p>
-            </div>
-          )}
-          {doneStats.card && !claimedCard ? (
-            <button type="button" className="btn btn-green" onClick={handleOpenChest}>
-              {t("Sandiqni ochish")}
-            </button>
-          ) : next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
-            <button type="button" className="btn btn-green" disabled={busy} onClick={() => startLessonMut.mutate(next.id)}>
-              <IconPlay size={20} /> {t("Keyingi bekat")}
-            </button>
-          ) : null}
+      <RewardScene
+        t={t} muted={muted} card={card} word={card && vocab.find(word => word.id === card.id)}
+        next={next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
+          <button type="button" className="btn btn-green" disabled={busy} onClick={() => startLessonMut.mutate(next.id)}>
+            <IconPlay size={20} /> {t("Keyingi bekat")}
+          </button>
+        ) : null}
+        actions={<>
           <button type="button" className="btn btn-surface" disabled={busy} onClick={() => openTab("learn")}>
             <IconPath size={20} /> {t("Xaritaga qaytish")}
           </button>
           {errorMsg && <p role="alert">{t(errorMsg)}</p>}
+        </>}
+      >
+        {doneStats.stars ? <RoundStars t={t} stars={doneStats.stars} />
+          : <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />}
+        {doneStats.stars && lesson && profile && doneStats.practice?.lessonId === lesson.id ? (
+          <PracticeResult lesson={lesson} profile={profile} practice={doneStats.practice}
+            drops={doneStats.dropsEarned ?? 0} vocab={vocab} muted={muted} t={t} />
+        ) : <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>}
+        <div className="reward-meter">
+          <strong>+{doneStats.xpEarned} XP</strong>
+          {!!doneStats.dropsEarned && (
+            <strong><IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}</strong>
+          )}
         </div>
-      </main>
+        {doneStats.streakRecovered && <p>{t("Kunlar seriyang tiklandi!")}</p>}
+      </RewardScene>
     );
   }
 
