@@ -14,6 +14,7 @@ import {
   IconSpeakerOff,
 } from "../../icons";
 import { course } from "../../course";
+import { speakEnglish, stopSpeech } from "../../sound";
 import { LearnWord } from "./LearnWord";
 import { ListeningText } from "./ListeningText";
 import { RetryHint } from "./RetryHint";
@@ -22,6 +23,30 @@ import { MemoryMatchGame } from "./games/MemoryMatchGame";
 import { SentenceBuilderGame } from "./games/SentenceBuilderGame";
 
 import { StepTrack } from "./StepTrack";
+
+function PreviewAudio({ word, t }: { word: VocabEntry; t: (text: string) => string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => stopSpeech(), []);
+
+  function play(slow: boolean) {
+    setFailed(false);
+    speakEnglish(word.en, slow, () => setFailed(true), word.audioEnUrl);
+  }
+
+  return (
+    <>
+      <div className="speaker-row">
+        <button type="button" className="btn btn-blue" onClick={() => play(false)}>
+          <IconSpeaker /> {t("Soʻzni eshitish")}
+        </button>
+        <button type="button" className="btn btn-surface" onClick={() => play(true)}>
+          {t("Sekin")}
+        </button>
+      </div>
+      {failed && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+    </>
+  );
+}
 
 function Firework() {
   return (
@@ -276,7 +301,7 @@ export function LessonRoom({
                   failed={audioFallback === prompt}
                 />
               )}
-              {currentItem.type === "picture_pick" && audioFallback && (
+              {currentItem.type === "picture_pick" && !muted && audioFallback === prompt && (
                 <small role="status">{t("Ovoz ishlamadi. Yuqoridagi soʻzga mos rasmni tanla.")}</small>
               )}
               <div className="choice-grid" data-count={currentItem.options.length}>
@@ -316,11 +341,7 @@ export function LessonRoom({
                 <strong lang={course}>{introduction.en.toUpperCase()}</strong>
                 <h2>{t(introduction.uz)}</h2>
               </div>
-              {!muted && (
-                <button type="button" className="btn btn-blue" onClick={() => onPlayPrompt(introduction.en)}>
-                  <IconSpeaker /> {t("Soʻzni eshitish")}
-                </button>
-              )}
+              {!muted && <PreviewAudio key={currentItem.id} word={introduction} t={t} />}
             </div>
           )}
 

@@ -179,6 +179,35 @@ describe("speech startup", () => {
     expect(current).toHaveBeenCalledOnce();
   });
 
+  it("recovers from a mid-word network stall, but allows short buffering", async () => {
+    const { speak } = installVoice();
+    vi.stubGlobal("window", { location: { search: "?course=ru" }, speechSynthesis: { speak } });
+    const pause = vi.fn();
+    const audio = {
+      pause, play: () => Promise.resolve(),
+      onplaying: undefined as (() => void) | undefined,
+      onwaiting: undefined as (() => void) | undefined,
+    };
+    vi.stubGlobal("Audio", class { constructor() { return audio; } });
+    const sound = await import("./sound");
+    const fail = vi.fn();
+    sound.speakEnglish("Лимон", true, fail, "/lemon.mp3");
+    audio.onplaying?.();
+    audio.onwaiting?.();
+    await vi.advanceTimersByTimeAsync(1000);
+    audio.onplaying?.();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(speak).not.toHaveBeenCalled();
+    audio.onwaiting?.();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pause).toHaveBeenCalledOnce();
+    expect(speak).toHaveBeenCalledOnce();
+    expect(speak).toHaveBeenCalledWith(expect.objectContaining({lang: "ru-RU", rate: 0.58}));
+    expect(fail).not.toHaveBeenCalled();
+    sound.stopSpeech();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("switches from a stalled recording to speech, then to text", async () => {
     const { speak } = installVoice();
     const pause = vi.fn();

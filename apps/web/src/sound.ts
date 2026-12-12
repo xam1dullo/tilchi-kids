@@ -4,7 +4,7 @@ let audioCtx: AudioContext | null = null;
 let cancelPlayback: (() => void) | null = null;
 
 // Some mobile speech engines accept speak() but never dispatch an event.
-// Only limit waiting for startup. A slow sentence may take much longer to play.
+// Only time out startup and buffering. A slow sentence may take much longer to play.
 const playbackStartTimeoutMs = 2000;
 
 function getCtx(): AudioContext | null {
@@ -142,6 +142,7 @@ function playSpeech(
 
   function started() {
     clearTimeout(startTimeout);
+    startTimeout = undefined;
   }
 
   function finish(failed = false) {
@@ -192,9 +193,16 @@ function playSpeech(
         const stalled = audio;
         audio = undefined;
         clearTimeout(startTimeout);
-        stalled.onplaying = stalled.onended = stalled.onerror = null;
+        stalled.onwaiting = stalled.onplaying = stalled.onended = stalled.onerror = null;
         stalled.pause?.();
         synthesize();
+      };
+      // A recording can start successfully and then stop for lack of data.
+      // Repeated waiting events must not extend the same buffering deadline.
+      audio.onwaiting = () => {
+        if (audio && cancelPlayback === cancel && startTimeout === undefined) {
+          startTimeout = setTimeout(fallback, playbackStartTimeoutMs);
+        }
       };
       audio.onplaying = started;
       audio.onended = () => finish();
