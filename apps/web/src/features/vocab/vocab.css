@@ -1,0 +1,121 @@
+.card.vocab-page {
+  padding: 0;
+  background: transparent;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+
+.vocab-page .vocab-actions .btn-surface,
+.vocab-page .vocab-focus {
+  background: var(--white);
+}
+
+.vocab-page .vocab-focus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: var(--radius-panel);
+}
+
+.vocab-page .vocab-word {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.vocab-page .vocab-practice > * {
+  flex: 1 1 110px;
+}
+
+.vocab-page .vocab-practice .btn {
+  padding: 6px 10px;
+}
+
+.vocab-page .vocab-tile {
+  min-width: 0;
+  padding: 14px 8px;
+  gap: 4px;
+  scroll-margin-block: 16px 100px;
+}
+
+.vocab-page .vocab-tile-active {
+  background: var(--green);
+  color: var(--action-ink);
+  box-shadow: 0 5px 0 var(--green-lip);
+}
+
+.vocab-page .vocab-tile-learned {
+  background: var(--blue);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--blue-lip);
+}
+
+.vocab-page .visual-lg {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+}
+
+@media (min-width: 760px) {
+  .vocab-page .vocab-focus {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px 36px;
+  }
+
+  .vocab-page .vocab-word {
+    grid-row: span 3;
+    gap: 20px;
+  }
+
+  .vocab-page .vocab-word .fruit-art {
+    width: 96px;
+    height: 96px;
+  }
+
+  .vocab-page .vocab-word h2 {
+    font-size: var(--t-xl);
+  }
+
+  .vocab-page .mic-feedback {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .vocab-page h1 {
+    font-size: var(--t-lg);
+  }
+
+  .vocab-page .vocab-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vocab-page .vocab-actions .btn,
+  .vocab-page .vocab-practice .btn {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: var(--t-sm);
+  }
+
+  .vocab-page .topic-filter {
+    font-size: var(--t-sm);
+    gap: 4px;
+  }
+
+  .vocab-page .input {
+    padding: 0 6px;
+    min-width: 0;
+    min-height: 48px;
+    font-size: var(--t-sm);
+    text-overflow: ellipsis;
+  }
+
+  .vocab-page .vocab-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

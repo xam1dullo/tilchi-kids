@@ -1,0 +1,48 @@
+.garden-page .garden-week,
+.garden-page .garden-recall,
+.garden-page .garden-section {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.garden-page .garden-week {
+  padding: 20px;
+  background: var(--white);
+  border-radius: var(--radius-panel);
+}
+
+.garden-week [aria-live] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.garden-page .row { flex-wrap: wrap; gap: 12px; }
+.garden-page .btn { padding: 10px 16px; }
+.garden-page .garden-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.garden-badges > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 12px;
+}
+
+.garden-badges [data-earned="true"] {
+  background: var(--green);
+  color: var(--action-ink);
+  border-radius: var(--radius-control);
+}
+
+.garden-badges > div > span:first-child { grid-row: span 2; }
+.garden-page .album-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+.garden-page .album-card { box-shadow: none; padding: 12px; }
+.garden-page .album-card .fruit-art { width: 72px; height: 72px; object-fit: contain; }
+.garden-page .topic-filter .input { max-width: 100%; }

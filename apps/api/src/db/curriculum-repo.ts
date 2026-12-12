@@ -1,3 +1,4 @@
+import { deterministicScramble, tokenizeSentence } from "../data/lesson-tools";
 import { asc, eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { CURRICULUM, VOCABULARY } from "../data/curriculum";
@@ -179,7 +180,10 @@ export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumB
   const itemsByLesson = new Map<string, GameItem[]>();
   for (const row of itemRows) {
     const list = itemsByLesson.get(row.lessonId) ?? [];
-    list.push(row.payloadJson);
+    // The transfer set contains a rose, sun and fish, not fruit.
+    list.push(row.id === "c1-1" && row.payloadJson.promptUz === "Eshit va mevalardan top"
+      ? { ...row.payloadJson, promptUz: "Eshit va rangni top" }
+      : row.payloadJson);
     itemsByLesson.set(row.lessonId, list);
   }
 
@@ -350,30 +354,7 @@ export async function upsertLessonWithItems(
   }
 }
 
-export function tokenizeSentence(sentence: string): string[] {
-  return sentence
-    .split(/\s+/)
-    .map((token) => token.replace(/^[^a-zA-Z0-9']+|[^a-zA-Z0-9']+$/g, ""))
-    .filter(Boolean);
-}
-
-function deterministicScramble(items: string[], seed: string): string[] {
-  if (items.length <= 1) return [...items];
-  const copy = [...items];
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  for (let i = copy.length - 1; i > 0; i--) {
-    hash = (hash * 1664525 + 1013904223) >>> 0;
-    const j = hash % (i + 1);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  if (copy.join(" ") === items.join(" ")) {
-    [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
-  }
-  return copy;
-}
+export { tokenizeSentence };
 
 export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson | null {
   const topic = bank.topics.find((t) => t.id === topicId);
@@ -386,7 +367,7 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
   const listenWord = words[1];
   const sentenceWord1 = words[2];
   const memoryWords = words.slice(0, 4);
-  const buildWord = words.find((w) => /^[A-Za-z]{3,7}$/.test(w.en)) ?? words[3];
+  const buildWord = words.find((w) => /^\p{L}{3,7}$/u.test(w.en)) ?? words[3];
   const sentenceWord2 = words[words.length - 1];
 
   const makeOptions = (target: VocabWord) => {
@@ -446,7 +427,7 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
     })),
   });
 
-  const cleanLetters = buildWord.en.replace(/[^A-Za-z]/g, "").toUpperCase().split("");
+  const cleanLetters = buildWord.en.replace(/[^\p{L}]/gu, "").toUpperCase().split("");
   items.push({
     id: `boss-${topicId}-5`,
     wordId: buildWord.id,

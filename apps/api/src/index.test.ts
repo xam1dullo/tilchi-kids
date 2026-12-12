@@ -130,6 +130,92 @@ describe("D1 progress and parent sessions", () => {
     expect((await post(a, "/v1/parent/upgrade")).status).toBe(503);
   });
 
+  it("isolates lesson attempts, rewards and review history by language", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+    expect((await a.request("/v1/path?course=fr")).status).toBe(400);
+    expect((await a.request("/v1/path?course=en&course=ru")).status).toBe(400);
+    const path = async (query = "") => (await a.request(`/v1/path${query}`)).json();
+    const before = await path();
+    expect(before).toEqual(await path("?course=en"));
+    expect(before).toMatchObject({ course: "en", profile: { xp: 0 } });
+    expect(await path("?course=ru")).toMatchObject({ course: "ru", profile: { xp: 0 } });
+    const vocab = await (await a.request("/v1/vocabulary?course=ru")).json();
+    expect(vocab).toMatchObject({ words: expect.arrayContaining([
+      expect.objectContaining({ id: "w-red", en: expect.stringMatching(/^красный$/iu) }),
+    ]) });
+    for (const route of ["/v1/lessons/colors-1", "/v1/topics/topic-colors/boss"]) {
+      const lesson = await (await a.request(route + "?course=ru")).json();
+      expect(JSON.stringify(lesson)).toMatch(/красн/iu);
+    }
+
+    // The same item ID has different valid answers in the two courses.
+    const spelling = await post(a, "/v1/lessons/colors-2/check?course=ru", {
+      attemptId: "spell", itemId: "c2-2", answer: "reveal", phase: "reveal",
+    });
+    const answer = await spelling.json() as { correctAnswer: string };
+    expect(answer.correctAnswer).toMatch(/^[А-ЯЁ]+$/iu);
+    expect(await (await post(a, "/v1/lessons/colors-2/check?course=ru", {
+      attemptId: "spell", itemId: "c2-2", answer: answer.correctAnswer.toLowerCase(), phase: "retry",
+    })).json()).toMatchObject({ correct: true });
+    expect(await (await check(a, "colors-2", "spell", "c2-2", answer.correctAnswer)).json())
+      .toMatchObject({ correct: false });
+    await answerRound(a, "shared");
+    const finishRu = () => post(a, "/v1/lessons/colors-1/complete?course=ru", { attemptId: "shared" });
+    expect((await finishRu()).status).toBe(409);
+    for (const itemId of ["c1-1", "c1-2", "c1-3", "c1-transfer"]) {
+      const response = await post(a, "/v1/lessons/colors-1/check?course=ru", {
+        attemptId: "shared", itemId, answer: "reveal", phase: "reveal",
+      });
+      expect(response.status).toBe(200);
+    }
+    expect(await (await finishRu()).json()).toMatchObject({ xpEarned: 20 });
+    expect(await (await complete(a, "colors-1", "shared")).json()).toMatchObject({ xpEarned: 60 });
+    const review = await post(a, "/v1/training/review?course=ru", {
+      reviews: [{ wordId: "w-red", rating: "easy" }],
+    });
+    expect(await review.json()).toMatchObject({ xpEarned: 5 });
+    const cards = async (course: string) => {
+      const res = await a.request(`/v1/training/cards?topicId=topic-colors&limit=10&course=${course}`);
+      const deck = await res.json() as { cards: { word: { id: string }; reviewCount: number }[] };
+      return deck.cards.find(card => card.word.id === "w-red");
+    };
+    expect(await cards("ru")).toMatchObject({ reviewCount: 1 });
+    expect(await cards("en")).toMatchObject({ reviewCount: 0 });
+    expect(await path("?course=ru")).toMatchObject({ profile: { xp: 25, lastPractice: { missed: 4 } } });
+    expect(await path()).toMatchObject({ profile: { xp: 60, lastPractice: { independent: 4 } } });
+  });
+
+  it("counts duplicate first answers and transfer reviews once even when requests race", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+    const answer = async (id: string, value: string, phase = "first") =>
+      (await check(a, "colors-1", "resumed", id, value, phase)).json();
+
+    const first = await Promise.all([answer("c1-2", "blue"), answer("c1-2", "blue")]);
+    for (const result of first) {
+      expect(result).toMatchObject({ firstStatus: "independent", roundDrops: 1 });
+    }
+    expect(await answer("c1-1", "blue")).toMatchObject({ firstStatus: "missed", roundDrops: 1 });
+    expect(await answer("c1-1", "red")).toMatchObject({ firstStatus: "assisted", roundDrops: 1 });
+    const reviews = await Promise.all([answer("c1-1", "red", "review"), answer("c1-1", "red", "review")]);
+    for (const result of reviews) {
+      expect(result).toMatchObject({ firstStatus: "assisted", correctAnswer: "Qizil atirgul", roundDrops: 1 });
+    }
+    await answer("c1-3", "yellow");
+    expect(await answer("c1-transfer", "red")).toMatchObject({ roundDrops: 3 });
+    const finish = async () => (await complete(a, "colors-1", "resumed")).json();
+    const outcome = await finish();
+    expect(outcome).toMatchObject({
+      xpEarned: 50, dropsEarned: 3, accuracy: 75,
+      profile: { dailyCorrect: 3, lastPractice: { independent: 3, assisted: 1, recalled: 1 } },
+    });
+    await answer("c1-1", "red");
+    expect(await finish()).toEqual(outcome);
+  });
+
   it("stores actual answers across requests and awards once under concurrent completion", async () => {
     const { browser } = fixture();
     const a = browser();
@@ -164,7 +250,7 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
-  it("keeps lesson and boss routes open but blocks new completions after the daily limit in production", async () => {
+  it("rejects new lessons before play at quota while keeping replays, training and the other course open", async () => {
     const { browser, env } = fixture();
     env.ENVIRONMENT = "production";
     const a = browser();
@@ -177,9 +263,13 @@ describe("D1 progress and parent sessions", () => {
     ] as const) {
       expect((await completeLessonWithReveals(a, lessonId, attemptId)).status).toBe(200);
     }
-    expect((await completeLessonWithReveals(a, "animals-1", "limit-4")).status).toBe(402);
+    expect((await a.request("/v1/lessons/animals-1")).status).toBe(402);
+    expect((await check(a, "animals-1", "limit-4", "a1-1", "cat")).status).toBe(402);
+    expect((await complete(a, "animals-1", "limit-4")).status).toBe(402);
+    expect((await a.request("/v1/lessons/animals-1?course=ru")).status).toBe(200);
+    expect((await a.request("/v1/training/cards")).status).toBe(200);
     expect((await a.request("/v1/lessons/colors-1")).status).toBe(200);
-    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(200);
+    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(402);
     await answerRound(a, "limit-replay");
     expect((await complete(a, "colors-1", "limit-replay")).status).toBe(200);
   });
@@ -248,6 +338,7 @@ describe("D1 progress and parent sessions", () => {
     await startGuest(a);
     await answerRound(a, "round-a");
     await complete(a, "colors-1", "round-a");
+    await post(a, "/v1/mini-games/memory?course=ru", { topicId: "topic-colors", pairs: 4 });
     const oldGuest = a.cookies.get("kids_guest")!;
     const begin = async (client: Browser) => {
       const start = await client.request("/v1/auth/google/start");
@@ -279,6 +370,9 @@ describe("D1 progress and parent sessions", () => {
     const b = browser();
     await startGuest(b);
     expect((await callback(b, await begin(b))).headers.get("Location")).toBe(`${origin}/#parent`);
+    expect(await (await b.request("/v1/path?course=ru")).json()).toMatchObject({
+      signedIn: true, profile: { xp: 0, bestMemoryPairs: { "topic-colors": 4 } },
+    });
     expect(await (await b.request("/v1/path")).json()).toMatchObject({
       signedIn: true,
       profile: {
@@ -331,13 +425,18 @@ describe("D1 progress and parent sessions", () => {
     for (const guest of [a, b]) {
       await startGuest(guest);
       await guest.request("/v1/path");
+      await post(guest, "/v1/training/review?course=ru", {
+        reviews: [{ wordId: "w-red", rating: "hard" }],
+      });
       await answerRound(guest, `del-${guest === a ? "a" : "b"}`);
     }
     const owners = (sqlite.prepare("SELECT owner_id FROM kids_sessions").all() as { owner_id: string }[]).map((r) => r.owner_id);
     expect(owners).toHaveLength(2);
     const before = owners.map(owned);
     expect(before.every((n) => n >= 1)).toBe(true);
-    const res = await post(a, "/v1/account/delete");
+    const res = await post(a, "/v1/account/delete?course=ru");
+    expect(sqlite.prepare("SELECT count(*) AS n FROM kids_progress").get()).toMatchObject({ n: 2 });
+    expect(sqlite.prepare("SELECT count(*) AS n FROM child_word_mastery").get()).toMatchObject({ n: 1 });
     expect(res.status).toBe(200);
     expect(a.cookies.size).toBe(0);
     const after = owners.map(owned);

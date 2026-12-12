@@ -1,0 +1,160 @@
+.family-view {
+  display: grid;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+
+.family-intro {
+  display: grid;
+  gap: 8px;
+}
+
+.family-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.family-stack,
+.family-block {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.family-block {
+  gap: 16px;
+  padding: 20px;
+}
+
+.family-paper {
+  background: var(--white);
+  border-radius: var(--radius-panel);
+}
+
+.family-view h3 {
+  margin: 8px 0 0;
+  font-size: var(--t-md);
+}
+
+.family-view .practice-review li {
+  gap: 12px;
+}
+
+.family-view .practice-results dt {
+  min-height: 1.5em;
+}
+
+.family-view .practice-results dd {
+  font-size: var(--t-lg);
+}
+
+.family-view .btn {
+  padding: 10px 14px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.family-view summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px;
+}
+
+.family-view details[open] > :not(summary) {
+  margin-block-start: 12px;
+}
+
+.family-view summary:focus-visible,
+.family-view a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.family-view a {
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.family-view .input,
+.family-view textarea {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--white);
+}
+
+.family-view textarea {
+  padding: 8px;
+  resize: vertical;
+}
+
+@media (max-width: 760px) {
+  .family-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .family-block {
+    padding: 0;
+  }
+
+  .family-paper {
+    padding: 16px;
+  }
+
+  .family-intro h1 {
+    font-size: var(--t-lg);
+  }
+}
+
+@media (max-width: 500px) {
+  .family-view .practice-results dt {
+    min-height: 3em;
+  }
+
+  .family-block {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .family-view .practice-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .family-view .practice-results div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .family-view .practice-results dt {
+    min-height: 0;
+  }
+}
+
+@media print {
+  .play-shell:has(.family-view .cert-card) > .rail,
+  .stage:has(.family-view .cert-card) > :not(.family-view),
+  .family-view:has(.cert-card) .family-intro,
+  .family-view:has(.cert-card) .family-stack:last-child,
+  .family-view:has(.cert-card) .family-stack > :not(.cert-card),
+  .family-view .cert-card button {
+    display: none;
+  }
+
+  .family-view .family-columns {
+    display: block;
+  }
+
+  .family-view .cert-card {
+    color: var(--forest);
+    background: var(--paper-light);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

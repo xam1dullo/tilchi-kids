@@ -1,3 +1,4 @@
+import { MarketGame } from "./features/lesson/games/MarketGame";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "./components/IconButton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +16,9 @@ import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
 import { SayGame } from "./features/lesson/games/SayGame";
 import { RoundStars } from "./features/lesson/RoundStars";
 import { LessonRoom } from "./features/lesson/LessonRoom";
-import { OnboardingView } from "./features/onboarding/OnboardingView";
+import { course, courseName, switchCourse } from "./course";
+import { checkpointKey, readCheckpoint, saveCheckpoint, clearDeviceProgress } from "./checkpoint";
+import { OnboardingView, Wordmark } from "./features/onboarding/OnboardingView";
 import { ParentView } from "./features/parent/ParentView";
 import { LearnPathView } from "./features/path/LearnPathView";
 import { QuestsView } from "./features/quests/QuestsView";
@@ -35,9 +38,9 @@ import { toUzScript, type UzScript } from "./script";
 import { playTone, speakEnglish, stopSpeech } from "./sound";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
-type Mode = "onboard" | "shell" | "lesson" | "training" | "memory" | "say" | "done" | "paywall";
+type Mode = "onboard" | "shell" | "lesson" | "training" | "recall" | "market" | "memory" | "say" | "done" | "paywall";
 
-const WELCOME_KEY = "tilchi_kids_age_group";
+const WELCOME_KEY = course === "ru" ? "tilchi_kids_welcome_ru" : "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
 
 export function App() {
@@ -46,10 +49,10 @@ export function App() {
   const returnedToParent =
     loginResult === "#parent" || loginResult === "#parent-login-error";
   const [tab, setTab] = useState<Tab>(() =>
-    returnedToParent ? "parent" : "learn",
+    returnedToParent ? "parent" : loginResult === "#quests" ? "quests" : loginResult === "#vocab" ? "vocab" : "learn",
   );
   const [mode, setMode] = useState<Mode>(() => {
-    if (returnedToParent) return "shell";
+    if (returnedToParent || ["#learn", "#quests", "#vocab"].includes(loginResult)) return "shell";
     try {
       return window.localStorage.getItem(WELCOME_KEY) ? "shell" : "onboard";
     } catch {
@@ -98,7 +101,7 @@ export function App() {
   } | null>(null);
   const [doneStats, setDoneStats] = useState<{
     xpEarned: number;
-    accuracy: number;
+
     stars?: number;
     dropsEarned?: number;
     streakRecovered?: boolean;
@@ -133,6 +136,24 @@ export function App() {
   const data = pathQuery.data;
   const vocab = vocabQuery.data?.words ?? [];
   const profile = data?.profile;
+  const progressKey = profile && checkpointKey(profile.id);
+  const started = useRef(0);
+  const saved = useMemo(() => mode === "shell" && progressKey ? readCheckpoint(progressKey) : undefined,
+    [mode, progressKey]);
+
+  useEffect(() => {
+    if (mode !== "lesson" || !progressKey || !lesson || !attemptId) return;
+    saveCheckpoint(progressKey, {
+      lessonId: lesson.id, attemptId, started: started.current, step, combo, drops: roundDrops,
+      itemIds: lesson.items.map(item => item.id), reviewIds: reviewQueue.map(item => item.id),
+      inReview, opened: openedCheckpoints, correct: !!checkResult?.correct,
+    });
+  }, [mode, progressKey, lesson, attemptId, step, combo, roundDrops, reviewQueue, inReview, openedCheckpoints, checkResult]);
+
+  useEffect(() => {
+    document.documentElement.lang = uzScript === "cyr" ? "uz-Cyrl" : "uz-Latn";
+  }, [uzScript]);
+
   const freeLimit = data?.freeDailyLimit ?? 3;
   const dueCount = trainingDueQuery.data?.dueCount ?? 0;
 
@@ -172,16 +193,20 @@ export function App() {
   function enterLoadedLesson(loaded: LessonDetail) {
     setSelectedMapTopic(undefined);
     setLesson(loaded);
-    setAttemptId(`att-${crypto.randomUUID().slice(0, 10)}`);
-    setStep(0);
-    setOpenedCheckpoints([]);
-    setRoundDrops(0);
-    setCombo(0);
-    setReviewQueue([]);
-    setInReview(false);
+    const c = progressKey ? readCheckpoint(progressKey, loaded) : undefined;
+    started.current = c?.started ?? Date.now();
+    setAttemptId(c?.attemptId ?? `att-${crypto.randomUUID()}`);
+    setStep(c?.step ?? 0);
+    setOpenedCheckpoints(c?.opened ?? []);
+    setRoundDrops(c?.drops ?? 0);
+    setCombo(c?.combo ?? 0);
+    setReviewQueue(c?.reviewIds.map(id => loaded.items.find(item => item.id === id)!) ?? []);
+    setInReview(c?.inReview ?? false);
     resetItemState();
-    setErrorMsg(null);
+    if (c?.correct) setCheckResult({ correct: true, feedbackUz: "Topding! Barakalla!" });
+    window.scrollTo(0, 0);
     if (mode === "onboard") rememberWelcome();
+    window.history.replaceState(null, "", window.location.pathname + window.location.search + "#learn");
     setMode("lesson");
   }
 
@@ -208,6 +233,7 @@ export function App() {
     onSuccess: ({ cards }) => {
       setTrainingCards(cards);
       setErrorMsg(null);
+      window.scrollTo(0, 0);
       setMode("training");
     },
     onError: () => setErrorMsg("Fleshkartalarni yuklab boʻlmadi."),
@@ -219,7 +245,7 @@ export function App() {
     onSuccess: async (res) => {
       playTone("win", muted);
       await queryClient.invalidateQueries({ queryKey: ["kids"] });
-      setDoneStats({ xpEarned: res.xpEarned, accuracy: 100 });
+      setDoneStats({ xpEarned: res.xpEarned });
       setClaimedCard(null);
       setMode("done");
     },
@@ -261,7 +287,7 @@ export function App() {
       }
       if (res.correct) {
         setCombo((count) => (independentlyCorrect ? count + 1 : 0));
-        if (independentlyCorrect) setRoundDrops((count) => count + 1);
+        if (independentlyCorrect) setRoundDrops((count) => res.roundDrops ?? count + 1);
         setNeedsRetry(false);
         setOpenedCheckpoints((prev) =>
           prev.includes(item.id) ? prev : [...prev, item.id],
@@ -306,7 +332,10 @@ export function App() {
       setBuiltLetters([]);
       setSentenceIndices([]);
     },
-    onError: () => setErrorMsg("Javobni tekshirib boʻlmadi. Qayta urinib koʻr."),
+    onError: (error: Error & { status?: number }) => {
+      if (error.status === 402) setMode("paywall");
+      else setErrorMsg("Javobni tekshirib boʻlmadi. Qayta urinib koʻr.");
+    },
   });
 
   const completeLessonMut = useMutation({
@@ -314,9 +343,10 @@ export function App() {
       kidsApi.completeLesson(id, attemptId),
     onSuccess: async (res) => {
       playTone("win", muted);
+      if (progressKey) saveCheckpoint(progressKey);
       setDoneStats({
         xpEarned: res.xpEarned,
-        accuracy: res.accuracy,
+
         stars: res.stars,
         dropsEarned: res.dropsEarned,
         streakRecovered: res.streakRecovered,
@@ -329,6 +359,7 @@ export function App() {
     onError: (err: Error & { status?: number }) => {
       if (err.status === 402) setMode("paywall");
       else {
+        if (err.status === 409 && progressKey) saveCheckpoint(progressKey);
         setErrorMsg(
           err.status === 409
             ? "Bu oʻyin sessiyasi tugadi. Chiqib, oʻyinni qayta boshlang."
@@ -349,7 +380,7 @@ export function App() {
 
   const deleteMut = useMutation({
     mutationFn: kidsApi.deleteAccount,
-    onSuccess: () => window.location.assign("/"),
+    onSuccess: () => { clearDeviceProgress(); window.location.assign("/"); },
     onError: () => setParentNotice("Maʼlumotlarni oʻchirib boʻlmadi. Qayta urinib koʻring."),
   });
 
@@ -396,7 +427,7 @@ export function App() {
     const fallback = () => {
       if (request === promptRequest.current) setAudioFallback(text);
     };
-    if (!speakEnglish(text, slow, fallback)) fallback();
+    speakEnglish(text, slow, fallback);
   }
 
   function handleHint() {
@@ -413,7 +444,7 @@ export function App() {
       setHintText(
         currentItem.type === "listen_pick" && currentItem.hintUz
           ? currentItem.hintUz
-          : `Inglizcha soʻzning birinchi harfi: ${text[0]?.toUpperCase()}`,
+          : `Soʻzning birinchi harfi: ${text[0]?.toUpperCase()}`,
       );
     } else if (currentItem.type === "word_build") {
       setHintText(`Harflar soni: ${currentItem.letters.length}`);
@@ -436,13 +467,13 @@ export function App() {
     if (claimedCard || !doneStats?.card) return;
     setClaimedCard(doneStats.card);
     const word = vocab.find((entry) => entry.id === doneStats.card?.id);
-    if (word) speakEnglish(word.en, false, undefined, word.audioEnUrl);
+    if (word && !muted) speakEnglish(word.en, false, undefined, word.audioEnUrl);
   }
 
   useEffect(() => {
     if (mode !== "lesson" || !currentItem || muted) return;
     if (currentItem.type === "learn_card") {
-      speakEnglish(currentItem.wordEn, false);
+      speakEnglish(currentItem.wordEn, false, undefined, vocab.find(w => w.id === currentItem.wordId)?.audioEnUrl);
     } else if (currentItem.type === "listen_pick") {
       playPrompt(currentItem.speakText);
     }
@@ -650,6 +681,7 @@ export function App() {
   }
 
   function openTab(nextTab: Tab) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + nextTab);
     setTab(nextTab);
     setMode("shell");
     window.scrollTo(0, 0);
@@ -681,10 +713,10 @@ export function App() {
       <OnboardingView
         t={t}
         scriptPicker={scriptPicker}
-        busy={busy}
-        errorMsg={errorMsg}
+        busy={busy || pathQuery.isPending}
+        errorMsg={pathQuery.isError ? "Darsni yuklab boʻlmadi. Qayta urinib koʻr." : errorMsg}
         onStartFirstLesson={() =>
-          startLessonMut.mutate(data?.topics[0]?.lessons[0]?.id ?? "colors-1")
+          pathQuery.isError ? void pathQuery.refetch() : startLessonMut.mutate(data?.topics[0]?.lessons[0]?.id ?? "colors-1")
         }
         onOpenLibrary={() => {
           rememberWelcome();
@@ -693,6 +725,13 @@ export function App() {
         onOpenParent={() => openTab("parent")}
       />
     );
+  }
+
+  if ((mode === "market" || mode === "recall") && miniGame) {
+    return <MarketGame recall={mode === "recall"} t={t} words={miniGame.words} muted={muted} onExit={() => {
+      setMiniGame(undefined);
+      openTab("learn");
+    }} />;
   }
 
   if (mode === "say" && miniGame) {
@@ -732,11 +771,12 @@ export function App() {
     return (
       <TrainingDeck
         t={t}
+        errorMsg={errorMsg}
         cards={trainingCards}
         muted={muted}
         busy={submitTrainingMut.isPending}
         onToggleMute={() => setMuted((m) => !m)}
-        onFinish={(reviews) => submitTrainingMut.mutate(reviews)}
+        onFinish={(reviews) => { setErrorMsg(null); submitTrainingMut.mutate(reviews); }}
         onExit={() => setMode("shell")}
       />
     );
@@ -759,7 +799,8 @@ export function App() {
         busy={busy}
         muted={muted}
         errorMsg={errorMsg}
-        audioFallback={audioFallback}
+        vocab={vocab}
+        audioFallback={muted && currentItem.type === "listen_pick" ? currentItem.speakText : audioFallback}
         hintText={hintText}
         modelAnswer={modelAnswer}
         checkResult={checkResult}
@@ -806,7 +847,10 @@ export function App() {
         <div className="reward-room">
           <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />
           {doneStats.stars && <RoundStars t={t} stars={doneStats.stars} />}
-          <h1>{t("Bekatdan oʻtding!")}</h1>
+          <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>
+          {doneStats.stars && profile?.lastPractice && (
+            <p>{t(`Mustaqil topding: ${profile.lastPractice.independent}. Qayta eslading: ${profile.lastPractice.recalled}.`)}</p>
+          )}
           <div className="reward-meter">
             <strong>+{doneStats.xpEarned} XP</strong>
             {doneStats.dropsEarned != null && (
@@ -819,7 +863,7 @@ export function App() {
               <span className="visual-lg" aria-hidden="true">
                 <WordVisual visual={card.visual} imageUrl={card.imageUrl} />
               </span>
-              <h2 lang="en">{card.en}</h2>
+              <h2 lang={course}>{card.en}</h2>
               <p>{t(claimedCard?.isNew ? "Albomga yangi stiker!" : "Bu stiker albomingda bor.")}</p>
             </div>
           )}
@@ -832,6 +876,7 @@ export function App() {
               <IconPlay size={20} /> {t("Keyingi bekat")}
             </button>
           ) : null}
+          {doneStats.stars && <p>{t("Ertaga bogʻingga qaytib, tanish soʻzlarni eslab koʻr!")}</p>}
           <button type="button" className="btn btn-surface" disabled={busy} onClick={() => openTab("learn")}>
             <IconPath size={20} /> {t("Xaritaga qaytish")}
           </button>
@@ -888,7 +933,12 @@ export function App() {
 
       <main className="stage">
         <header className="game-header">
-          <strong>Tilchi Kids</strong>
+          <Wordmark />
+          <select className="course-select" value={course} aria-label={t("Oʻrganiladigan til")}
+            disabled={busy} onChange={e => switchCourse(e.target.value === "ru" ? "ru" : "en", tab)}>
+            <option value="en">{t(courseName.en)}</option>
+            <option value="ru">{t(courseName.ru)}</option>
+          </select>
           <div className="header-actions">
             <IconButton
               label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
@@ -900,25 +950,6 @@ export function App() {
             {scriptPicker}
           </div>
         </header>
-
-        {profile && tab !== "learn" && (
-          <div className="card mobile-hud">
-            <div className="row-between mobile-hud-row num">
-              <strong className="mobile-name">{profile.childName}</strong>
-              <div className="row">
-                <strong>{profile.xp} XP</strong>
-                <strong>
-                  {profile.streakDays} {t("kun")}
-                </strong>
-                <strong>
-                  {profile.plan === "premium"
-                    ? "Premium"
-                    : `${data?.remainingFreeLessons}/${freeLimit}`}
-                </strong>
-              </div>
-            </div>
-          </div>
-        )}
 
         {(errorMsg || pathQuery.isError) && (
           <div className="card">
@@ -954,6 +985,9 @@ export function App() {
               <h1>{t(`Bugungi ${freeLimit} ta bepul dars tugadi`)}</h1>
             </div>
             <p>{t("Ertaga yangi darslarni boshlashing mumkin.")}</p>
+            <button type="button" className="btn btn-green" disabled={busy} onClick={() => startTrainingMut.mutate(undefined)}>
+              {t("Soʻzlarni takrorlash")}
+            </button>
             <div className="row">
               <button
                 type="button"
@@ -968,6 +1002,8 @@ export function App() {
 
         {mode === "shell" && tab === "learn" && data && (
           <LearnPathView
+            resumeLessonId={saved?.lessonId}
+            onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
             t={t}
             data={data}
             busy={busy}
@@ -1011,6 +1047,7 @@ export function App() {
 
         {mode === "shell" && tab === "parent" && data && (
           <ParentView
+            onOpenMap={() => openTab("learn")}
             t={t}
             data={data}
             vocab={vocab}

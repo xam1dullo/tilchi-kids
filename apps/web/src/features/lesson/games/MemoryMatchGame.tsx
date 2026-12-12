@@ -1,3 +1,4 @@
+import { course } from "../../../course";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameItem } from "../../../api";
 import { WordVisual } from "../../../components/WordVisual";
@@ -20,6 +21,7 @@ type Props = {
   disabled: boolean;
   muted: boolean;
   onSolved: (hadMistake: boolean) => void;
+  saveFailed?: boolean;
 };
 
 export function MemoryMatchGame({
@@ -28,6 +30,7 @@ export function MemoryMatchGame({
   disabled,
   muted,
   onSolved,
+  saveFailed,
 }: Props) {
   const cards = useMemo<MemoryCard[]>(() => {
     const raw: MemoryCard[] = [];
@@ -120,6 +123,11 @@ export function MemoryMatchGame({
         <strong>{matchedPairIds.length}/{item.pairs.length} {t("juftlik")}</strong>
         {locked && <span>{t("Boshqa juftlikni sinab koʻr.")}</span>}
       </div>
+      {saveFailed && matchedPairIds.length === item.pairs.length && (
+        <button type="button" className="btn btn-green" disabled={disabled} onClick={() => onSolved(hadMistakeRef.current)}>
+          {t("Qayta saqlash")}
+        </button>
+      )}
       <div className="memory-grid" role="group" aria-label={t("Xotira kartochkalari")}>
         {cards.map((card, index) => {
           const isMatched = matchedPairIds.includes(card.pairId);
@@ -142,7 +150,7 @@ export function MemoryMatchGame({
                       <WordVisual visual={card.visual} />
                     </span>
                   )}
-                  <span lang={card.side === "en" ? "en" : undefined}>
+                  <span lang={card.side === "en" ? course : undefined}>
                     {card.side === "en" ? card.label : t(card.label)}
                   </span>
                 </>

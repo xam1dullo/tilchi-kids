@@ -121,7 +121,7 @@ export const CORE_TOPICS: Topic[] = [
             id: "c1-1",
             wordId: "w-red",
             type: "listen_pick",
-            promptUz: "Eshit va mevalardan top",
+            promptUz: "Eshit va rangni top",
             speakText: "Find the red fruit.",
             hintUz: "Pomidor va gilos shu rangda.",
             options: [

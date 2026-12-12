@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Tilchi Kids",
+  "short_name": "Tilchi Kids",
+  "lang": "uz",
+  "description": "Bolalar uchun ingliz va rus tili oʻyinlari",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5ebd5",
+  "theme_color": "#f5ebd5",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/art/tilchi-mascot.jpg", "sizes": "256x256", "type": "image/jpeg" }
+  ]
+}

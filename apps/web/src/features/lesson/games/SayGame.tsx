@@ -1,3 +1,4 @@
+import { course } from "../../../course";
 import { useEffect, useRef, useState } from "react";
 import type { VocabEntry } from "../../../api";
 import { IconButton } from "../../../components/IconButton";
@@ -40,8 +41,10 @@ const colorPictures = new Map([
   ["w-yellow", "🍋"],
 ]);
 
+const language = course === "ru" ? "ruscha" : "inglizcha";
+
 const feedbackText: Record<Feedback, string> = {
-  ready: "Rasmga qara va soʻzni inglizcha ayt.",
+  ready: `Rasmga qara va soʻzni ${language} ayt.`,
   connecting: "Mikrofonni kutyapman…",
   listening: "Tinglayapman. Qani, ayt!",
   checking: "Tekshiryapman…",
@@ -66,9 +69,9 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
   const busy = feedback === "connecting" || feedback === "listening" || feedback === "checking";
   const isColor = word?.topicId === "topic-colors";
   const statusText = recordingMode
-    ? isColor ? "Rangini inglizcha ayt. Keyin ovozingni eshit." : feedbackText.local
+    ? isColor ? `Rangini ${language} ayt. Keyin ovozingni eshit.` : feedbackText.local
     : feedback === "ready" && isColor
-      ? "Rasmga qara. Rangini inglizcha ayt."
+      ? `Rasmga qara. Rangini ${language} ayt.`
       : feedbackText[feedback];
 
   function cancelListening() {
@@ -157,7 +160,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
   }
 
   return (
-    <main className="lesson-stage play-arena">
+    <main className="lesson-stage play-arena study-game">
       <header className="lesson-header">
         <IconButton label={t("Chiqish")} onClick={onExit}><IconClose /></IconButton>
         <strong>{word ? `${step + 1}/${round.length}` : t("Raund tugadi")}</strong>
@@ -181,7 +184,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
               <WordVisual visual={colorPictures.get(word.id) ?? word.visual} imageUrl={word.imageUrl} />
             </div>
             {(showWord || feedback === "correct") && (
-              <strong className="say-word" lang="en">{word.en}</strong>
+              <strong className="say-word" lang={course}>{word.en}</strong>
             )}
             <div className={`tilchi-dialogue${feedback === "correct" ? " say-correct" : ""}`}>
               <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
@@ -200,7 +203,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
                     onClick={() => startListening(word)}
                   >
                     <IconMic size={20} />
-                    {t(busy ? "Biroz kut…" : "Inglizcha ayt")}
+                    {t(busy ? "Biroz kut…" : course === "ru" ? "Ruscha ayt" : "Inglizcha ayt")}
                   </button>
                   <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
                   <button type="button" className="btn btn-surface" onClick={() => {

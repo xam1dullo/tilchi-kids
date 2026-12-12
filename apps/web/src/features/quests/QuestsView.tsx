@@ -1,3 +1,8 @@
+import { course } from "../../course";
+import { Orchard } from "../path/Orchard";
+import { weekNumber, weeklyWords } from "./weeklyWords";
+import { Weekly } from "./Weekly";
+import "./quests.css";
 import { useState } from "react";
 import type { PathResponse, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
@@ -25,41 +30,53 @@ export function QuestsView({
 }: Props) {
   const [albumTopicId, setAlbumTopicId] = useState<string>("all");
   const { profile } = data;
-  const albumIds = profile.albumIds ?? [];
+  const albumIds = new Set(profile.albumIds ?? []);
+  const week = weekNumber(Date.now());
+  const challenge = weeklyWords(vocab, week);
+  const storageKey = `tilchi_kids_weekly:${course}:${profile.id}`;
+  const unlocked = vocab.filter((word) => albumIds.has(word.id) || word.learned);
 
   const allLessons = data.topics.flatMap((topic) => topic.lessons);
   const mistakeTopicId = profile.mistakeWordIds.length
     ? vocab.find((w) => profile.mistakeWordIds.includes(w.id))?.topicId
     : undefined;
-  const reviewLesson =
-    (profile.lastPractice?.lessonId &&
-      allLessons.find((l) => l.id === profile.lastPractice?.lessonId)) ||
-    (mistakeTopicId &&
-      data.topics.find((topic) => topic.id === mistakeTopicId)?.lessons[0]) ||
-    allLessons.slice().reverse().find((l) => l.completed) ||
-    allLessons[0];
+  const lastLesson =
+    allLessons.find((lesson) => lesson.id === profile.lastPractice?.lessonId) ??
+    data.topics.find((topic) => topic.id === mistakeTopicId)?.lessons[0];
+  const reviewLesson = lastLesson?.completed ? lastLesson :
+    allLessons.slice().reverse().find((lesson) => lesson.completed);
   const reviewTopic = data.topics.find((topic) =>
     topic.lessons.some((l) => l.id === reviewLesson?.id),
   );
   const filteredAlbum =
     albumTopicId === "all"
-      ? vocab
-      : vocab.filter((w) => w.topicId === albumTopicId);
+      ? unlocked
+      : unlocked.filter((w) => w.topicId === albumTopicId);
 
   return (
-    <>
-      <section className="card">
+    <div className="garden-page">
+      <Orchard key={profile.id} profile={profile} t={t} customize />
+      {challenge.length > 0 && (
+        <Weekly
+          key={`${storageKey}:${week}:${challenge.map((word) => word.id).join(",")}`}
+          t={t}
+          words={challenge}
+          week={week}
+          storageKey={storageKey}
+        />
+      )}
+      <section className="garden-recall">
         <div className="row-between">
-          <h1>{t("Aqlli takrorlash")}</h1>
+          <h2>{t("Eslab koʻramiz")}</h2>
           {dueCount > 0 && (
-            <span className="combo-banner num">
+            <span className="num">
               {dueCount} {t("karta")}
             </span>
           )}
         </div>
         <p>
           {t(
-            "Xato qilingan va esdan chiqayotgan soʻzlarni fleshkartalar orqali mustahkamla.",
+            "Kartani ochmasdan oldin soʻzni aytib koʻr.",
           )}
         </p>
         <div className="row">
@@ -87,7 +104,7 @@ export function QuestsView({
         </div>
       </section>
 
-      <section className="card">
+      <section className="garden-section">
         <h2>{t("Kunlik vazifalar")}</h2>
         {data.quests.map((q) => (
           <div key={q.id} className="quest-row">
@@ -109,32 +126,32 @@ export function QuestsView({
         ))}
       </section>
 
-      <section className="card">
+      <section className="garden-section">
         <h2>{t("Nishonlarim")}</h2>
-        <div className="choice-grid">
+        <div className="garden-badges">
           {data.achievements.map((a) => (
             <div
               key={a.id}
-              className={`choice-tile ${a.unlocked ? "choice-tile-done" : ""}`}
+              data-earned={a.unlocked}
             >
               <span>{a.unlocked ? <IconCrown size={24} /> : <IconLock size={24} />}</span>
               <span>{t(a.titleUz)}</span>
-              <span>{t(a.unlocked ? "Ochildi" : "Yopiq")}</span>
+              <small>{t(a.unlocked ? "Ochildi" : "Yopiq")}</small>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="card">
+      <section className="garden-section">
         <div className="row-between">
-          <h2>{t("Mening kartochkalar albomim")}</h2>
+          <h2>{t("Stikerlarim")}</h2>
           <strong className="num">
-            {albumIds.length}/{vocab.length}
+            {unlocked.length}/{vocab.length}
           </strong>
         </div>
         <p>
           {t(
-            "Har bir dars oxirida sandiq ochib yangi inglizcha kartochkalar yigʻ!",
+            "Sandiqni ochib, stiker yigʻ. Stikerni bossang, soʻzni eshitasan.",
           )}
         </p>
         <div className="topic-filter">
@@ -151,32 +168,27 @@ export function QuestsView({
             ))}
           </select>
         </div>
+        {!filteredAlbum.length && <p role="status">{t("Hozircha stiker yoʻq.")}</p>}
         <div className="album-grid">
           {filteredAlbum.map((w) => {
-            const unlocked = albumIds.includes(w.id) || w.learned;
             return (
               <button
                 key={`alb-${w.id}`}
                 type="button"
-                disabled={!unlocked}
-                className={`album-card ${unlocked ? "album-card-unlocked" : "album-card-locked"}`}
+                className="album-card"
                 onClick={() =>
-                  unlocked && speakEnglish(w.en, false, undefined, w.audioEnUrl)
+                  speakEnglish(w.en, false, undefined, w.audioEnUrl)
                 }
               >
                 <span className="visual-lg">
-                  {unlocked ? (
-                    <WordVisual visual={w.visual} imageUrl={w.imageUrl} />
-                  ) : (
-                    <IconLock size={32} />
-                  )}
+                  <WordVisual visual={w.visual} imageUrl={w.imageUrl} />
                 </span>
-                <span lang="en">{unlocked ? w.en : "???"}</span>
+                <span lang={course}>{w.en}</span>
               </button>
             );
           })}
         </div>
       </section>
-    </>
+    </div>
   );
 }

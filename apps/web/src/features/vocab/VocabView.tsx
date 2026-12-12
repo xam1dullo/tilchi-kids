@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PathTopic, ReviewRating, VocabEntry } from "../../api";
+import { course } from "../../course";
+import "./vocab.css";
 import { LocalEcho } from "./LocalEcho";
 import { WordVisual } from "../../components/WordVisual";
 import {
@@ -45,6 +47,7 @@ export function VocabView({
   const [listening, setListening] = useState(false);
   const [speechUnavailable, setSpeechUnavailable] = useState(false);
   const [speechMsg, setSpeechMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [audioFailed, setAudioFailed] = useState(false);
   const missCountRef = useRef<Record<string, number>>({});
   const stopListenRef = useRef<(() => void) | null>(null);
   const autoPlayRunId = useRef(0);
@@ -67,7 +70,7 @@ export function VocabView({
   );
 
   const spotlight =
-    vocab.find((w) => w.id === activeWordId) ?? filtered[0] ?? null;
+    filtered.find((w) => w.id === activeWordId) ?? filtered[0] ?? null;
 
   useEffect(() => {
     return () => {
@@ -77,54 +80,68 @@ export function VocabView({
     };
   }, []);
 
-  useEffect(() => {
-    if (!autoPlaying) {
-      autoPlayRunId.current++;
-      stopSpeech();
-      return;
-    }
-    const runId = ++autoPlayRunId.current;
-    const list = filtered;
-    if (list.length === 0) {
-      setAutoPlaying(false);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      for (const word of list) {
-        if (cancelled || autoPlayRunId.current !== runId) break;
-        setActiveWordId(word.id);
-        await speakEnglishAsync(word.en, false, word.audioEnUrl);
-        if (cancelled || autoPlayRunId.current !== runId) break;
-        await new Promise((r) => setTimeout(r, 750));
-      }
-      if (!cancelled && autoPlayRunId.current === runId) {
-        setAutoPlaying(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      stopSpeech();
-    };
-  }, [autoPlaying, vocabTopicId, vocabFilter]);
-
-  function handleMicPractice(word: VocabEntry) {
-    if (listening) {
-      stopListenRef.current?.();
-      setListening(false);
-      return;
-    }
+  function resetPractice() {
+    autoPlayRunId.current++;
+    stopListenRef.current?.();
+    stopListenRef.current = null;
+    stopSpeech();
+    setListening(false);
     setAutoPlaying(false);
     setSpeechMsg(null);
+    setAudioFailed(false);
+  }
+
+  function play(word: VocabEntry, sentence = false, slow = false) {
+    resetPractice();
+    setActiveWordId(word.id);
+    speakEnglish(
+      sentence ? word.exampleEn : word.en,
+      slow,
+      () => setAudioFailed(true),
+      sentence ? word.sentenceAudioEnUrl : word.audioEnUrl,
+    );
+  }
+
+  async function togglePlaylist() {
+    resetPractice();
+    if (autoPlaying) return;
+    setAutoPlaying(true);
+    const run = autoPlayRunId.current;
+    for (const word of filtered) {
+      if (run !== autoPlayRunId.current) return;
+      setActiveWordId(word.id);
+      await speakEnglishAsync(word.en, false, word.audioEnUrl, () => {
+        setAudioFailed(true);
+        setAutoPlaying(false);
+        autoPlayRunId.current++;
+      });
+      if (run !== autoPlayRunId.current) return;
+      await new Promise((resolve) => setTimeout(resolve, 750));
+    }
+    if (run === autoPlayRunId.current) setAutoPlaying(false);
+  }
+
+  function handleMicPractice(word: VocabEntry) {
+    resetPractice();
+    if (listening) return;
     setListening(true);
+    const timer = window.setTimeout(() => {
+      resetPractice();
+      setSpeechMsg({ ok: false, text: t("Ovozingni eshitmadim. Yana aytib koʻr.") });
+    }, 15000);
+    function finish() {
+      window.clearTimeout(timer);
+      setListening(false);
+    }
     const session = listenForEnglishWord({
       onResult: (transcript) => {
+        finish();
         if (matchesSpokenWord(transcript, word.en)) {
           playTone("ok", muted);
           missCountRef.current[word.id] = 0;
           setSpeechMsg({
             ok: true,
-            text: `${t("Zoʻr talaffuz!")} ("${transcript}")`,
+            text: t("Barakalla! Soʻzni toʻgʻri aytding."),
           });
           onRecordSpeechResult(word.id, "easy");
         } else {
@@ -133,26 +150,35 @@ export function VocabView({
           missCountRef.current[word.id] = misses;
           setSpeechMsg({
             ok: false,
-            text: `${t("Yana bir bor aytib koʻr:")} ${word.en}`,
+            text: t("Yana bir bor aytib koʻr."),
           });
-          if (misses >= 2) {
+          if (misses === 2) {
             onRecordSpeechResult(word.id, "again");
           }
         }
       },
       onError: (code) => {
-        if (code !== "no-speech" && code !== "aborted") setSpeechUnavailable(true);
+        finish();
+        if (code === "aborted") return;
+        if (code !== "no-speech") setSpeechUnavailable(true);
         setSpeechMsg({
           ok: false,
-          text: t("Ovoz eshitilmadi. Mikrofon ruxsatini tekshiring."),
+          text: t(code === "no-speech"
+            ? "Ovozingni eshitmadim. Yana aytib koʻr."
+            : "Talaffuzni tekshira olmadim. Soʻzni tinglab takrorla."),
         });
       },
-      onEnd: () => {
-        setListening(false);
-      },
+      onEnd: finish,
     });
-    stopListenRef.current = session?.abort ?? null;
-    if (!session) setListening(false);
+    if (!session) {
+      finish();
+      setSpeechUnavailable(true);
+      return;
+    }
+    stopListenRef.current = () => {
+      window.clearTimeout(timer);
+      session.abort();
+    };
   }
 
   const reviewCount = byTopic.filter((w) => w.needsReview).length;
@@ -166,7 +192,8 @@ export function VocabView({
             type="button"
             aria-pressed={autoPlaying}
             className={`btn ${autoPlaying ? "btn-green" : "btn-surface"}`}
-            onClick={() => setAutoPlaying((v) => !v)}
+            disabled={!filtered.length}
+            onClick={togglePlaylist}
           >
             {autoPlaying ? <IconPause size={18} /> : <IconPlay size={18} />}
             <span>{t(autoPlaying ? "Toʻxtatish" : "Hammasini eshit")}</span>
@@ -174,19 +201,13 @@ export function VocabView({
           <button
             type="button"
             className="btn btn-blue"
-            onClick={() => onStartTraining(vocabTopicId)}
+            onClick={() => { resetPractice(); onStartTraining(vocabTopicId); }}
           >
             <IconCards size={18} />
             <span>{t("Kartochkalar")}</span>
           </button>
         </div>
       </div>
-
-      <p>
-        {t(
-          "Soʻzni bosing va inglizcha talaffuzini hamda misol gapni eshiting.",
-        )}
-      </p>
 
       <div className="vocab-filters">
         {topics.length > 0 && (
@@ -197,9 +218,8 @@ export function VocabView({
               className="input"
               value={vocabTopicId}
               onChange={(event) => {
-                setAutoPlaying(false);
+                resetPractice();
                 setActiveWordId(null);
-                setSpeechMsg(null);
                 setVocabTopicId(event.target.value);
                 if (vocabFilter === "review") setVocabFilter("all");
               }}
@@ -219,9 +239,8 @@ export function VocabView({
             className="input"
             value={vocabFilter}
             onChange={(event) => {
-              setAutoPlaying(false);
+              resetPractice();
               setActiveWordId(null);
-              setSpeechMsg(null);
               setVocabFilter(event.target.value as VocabFilter);
             }}
           >
@@ -238,45 +257,58 @@ export function VocabView({
       {filtered.length === 0 && <p role="status">{t("Bu tanlovda soʻz yoʻq. Boshqa mavzu yoki holatni tanla.")}</p>}
 
       {spotlight && (
-        <div className="example-box">
-          <div className="row-between">
-            <strong>
-              <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />{" "}
-              <span lang="en">{spotlight.en}</span> [{t(spotlight.phoneticUz)}]
-            </strong>
-            <div className="row">
+        <article className="vocab-focus">
+          <div className="vocab-word" aria-live="polite">
+            <span className="visual-lg">
+              <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />
+            </span>
+            <div>
+              <h2 lang={course}>{spotlight.en}</h2>
+              <p>{t(spotlight.uz)}</p>
+              {spotlight.phoneticUz && <small>[{t(spotlight.phoneticUz)}]</small>}
+            </div>
+            <button
+              type="button"
+              className="btn btn-green icon-btn"
+              aria-label={t("Soʻzni eshitish")}
+              onClick={() => play(spotlight)}
+            >
+              <IconSpeaker />
+            </button>
+          </div>
+          <div>
+            <strong lang={course}>{spotlight.exampleEn}</strong>
+            <p>{t(spotlight.exampleUz)}</p>
+          </div>
+          <div className="row vocab-practice">
+            <button
+              type="button"
+              className="btn btn-surface"
+              onClick={() => play(spotlight, true, true)}
+            >
+              <IconSpeaker />
+              <span>{t("Gapni eshitish")}</span>
+            </button>
+            {speechSupported ? (
               <button
                 type="button"
-                className="btn btn-blue"
-                onClick={() =>
-                  speakEnglish(
-                    spotlight.exampleEn,
-                    true,
-                    undefined,
-                    spotlight.sentenceAudioEnUrl,
-                  )
-                }
+                aria-pressed={listening}
+                className={`btn ${listening ? "btn-green" : "btn-surface"}`}
+                onClick={() => handleMicPractice(spotlight)}
               >
-                <IconSpeaker />
-                <span>{t("Gapni eshitish")}</span>
+                <IconMic size={18} />
+                <span>{t(listening ? "Toʻxtatish" : "Aytib koʻr")}</span>
               </button>
-              {speechSupported ? (
-                <button
-                  type="button"
-                  aria-pressed={listening}
-                  className={`btn ${listening ? "btn-green" : "btn-surface"}`}
-                  onClick={() => handleMicPractice(spotlight)}
-                >
-                  <IconMic size={18} />
-                  <span>{t(listening ? "Tinglanmoqda..." : "Aytib koʻr")}</span>
-                </button>
-              ) : (
-                <LocalEcho key={spotlight.id} t={t} />
-              )}
-            </div>
+            ) : (
+              <LocalEcho key={spotlight.id} t={t} onStart={resetPractice} />
+            )}
           </div>
-          <strong lang="en">{spotlight.exampleEn}</strong>
-          <p>{t(spotlight.exampleUz)}</p>
+          {speechSupported && (
+            <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
+          )}
+          {audioFailed && (
+            <p role="status">{t("Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}</p>
+          )}
           {speechMsg && (
             <div
               className={`mic-feedback ${speechMsg.ok ? "mic-feedback-ok" : "mic-feedback-retry"}`}
@@ -287,9 +319,7 @@ export function VocabView({
                 <button
                   type="button"
                   className="btn btn-surface"
-                  onClick={() =>
-                    speakEnglish(spotlight.en, true, undefined, spotlight.audioEnUrl)
-                  }
+                  onClick={() => play(spotlight, false, true)}
                 >
                   <IconSpeaker size={16} />
                   <span>{t("Tinglab qaytar")}</span>
@@ -297,7 +327,7 @@ export function VocabView({
               )}
             </div>
           )}
-        </div>
+        </article>
       )}
 
       <div className="vocab-grid">
@@ -309,19 +339,14 @@ export function VocabView({
               type="button"
               aria-pressed={isActive}
               className={`vocab-tile ${isActive ? "vocab-tile-active" : w.learned ? "vocab-tile-learned" : ""}`}
-              onClick={() => {
-                setAutoPlaying(false);
-                setSpeechMsg(null);
-                setActiveWordId(w.id);
-                speakEnglish(w.en, false, undefined, w.audioEnUrl);
-              }}
+              onClick={() => play(w)}
             >
               <span className="visual-lg">
                 <WordVisual visual={w.visual} imageUrl={w.imageUrl} />
               </span>
-              <span lang="en">{w.en}</span>
-              <span className="vocab-uz">[{t(w.phoneticUz)}]</span>
+              <span lang={course}>{w.en}</span>
               <span className="vocab-uz">{t(w.uz)}</span>
+              {w.phoneticUz && <small className="vocab-uz">[{t(w.phoneticUz)}]</small>}
             </button>
           );
         })}

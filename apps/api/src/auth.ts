@@ -16,7 +16,17 @@ export type Bindings = {
   AUTH_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 };
 
-export type KidsEnv = { Bindings: Bindings; Variables: { ownerId: string; signedIn: boolean } };
+export type Course = "en" | "ru";
+export type KidsEnv = {
+  Bindings: Bindings;
+  Variables: { ownerId: string; progressId: string; signedIn: boolean; course: Course };
+};
+
+// Identity and sessions stay attached to the original UUID. Keep English D1
+// keys unchanged, so existing progress needs no rewrite on rollout.
+export function courseProgressId(ownerId: string, course: Course) {
+  return course === "en" ? ownerId : `${ownerId}:ru`;
+}
 type SessionKind = "guest" | "parent";
 type Actor = { owner_id: string; kind: SessionKind };
 type AuthContext = Context<KidsEnv>;
@@ -99,9 +109,10 @@ export async function ensureSession(c: AuthContext) {
 export async function deleteAccount(c: AuthContext) {
   const ownerId = c.get("ownerId");
   const db = c.env.DB;
+  const ids = [courseProgressId(ownerId, "en"), courseProgressId(ownerId, "ru")];
   await db.batch([
-    db.prepare("DELETE FROM child_word_mastery WHERE owner_id = ?").bind(ownerId),
-    db.prepare("DELETE FROM kids_progress WHERE owner_id = ?").bind(ownerId),
+    db.prepare("DELETE FROM child_word_mastery WHERE owner_id IN (?, ?)").bind(...ids),
+    db.prepare("DELETE FROM kids_progress WHERE owner_id IN (?, ?)").bind(...ids),
     db.prepare("DELETE FROM kids_google_identities WHERE owner_id = ?").bind(ownerId),
     db.prepare("DELETE FROM kids_sessions WHERE owner_id = ?").bind(ownerId),
   ]);

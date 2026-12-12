@@ -1,0 +1,496 @@
+.study-scene {
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+  padding: max(32px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.study-scene.study-orchard {
+  background: var(--surface) url("/art/orchard-map.webp") center 22% / cover no-repeat;
+}
+
+.study-scene .study-sheet {
+  width: 100%;
+  max-width: 680px;
+  min-height: 0;
+  gap: 12px;
+  padding: 24px 36px 32px;
+  background: var(--white);
+  border-radius: var(--radius-cover);
+  overflow-wrap: anywhere;
+}
+
+.study-sheet .lesson-header,
+.study-game .lesson-header {
+  gap: 12px;
+  text-align: center;
+}
+
+.study-sheet .lesson-header strong {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.study-sheet .arena-track {
+  height: 8px;
+  border-radius: 3px;
+}
+
+.study-sheet .arena-track .fill {
+  border-radius: inherit;
+}
+
+.study-sheet .btn,
+.study-game .btn {
+  min-height: 48px;
+  box-shadow: none;
+  padding-inline: 18px;
+}
+
+.study-sheet .icon-btn,
+.study-game .icon-btn {
+  padding: 0;
+}
+
+.study-sheet .btn-blue,
+.study-game .btn-blue {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.study-sheet .btn-blue:hover:not(:disabled),
+.study-game .btn-blue:hover:not(:disabled) {
+  background: var(--green);
+  color: var(--action-ink);
+}
+
+.study-sheet .harvest-goal,
+.study-sheet .harvest-slots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.study-sheet .harvest-goal {
+  justify-content: center;
+  font-size: var(--t-sm);
+}
+
+.study-sheet .harvest-goal > svg {
+  flex: none;
+}
+
+.study-sheet .harvest-slots {
+  margin-inline-start: 8px;
+}
+
+.study-sheet .harvest-slot {
+  background: var(--surface);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+
+.study-sheet .lesson-body {
+  text-align: center;
+  gap: 20px;
+  padding: 20px 0 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.study-sheet .lesson-body h1 {
+  font-size: var(--t-lg);
+}
+
+.study-sheet .learn-card {
+  gap: 14px;
+  background: transparent;
+  padding: 0;
+}
+
+.study-sheet .learn-visual-stage {
+  width: clamp(104px, 22svh, 190px);
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.study-sheet .learn-visual-stage:has(.fruit-art) {
+  background: transparent;
+}
+
+.study-sheet .learn-visual-stage .fruit-art {
+  width: 100%;
+  height: 100%;
+}
+
+.study-sheet .learn-definition {
+  max-width: 100%;
+}
+
+.study-sheet .learn-definition strong {
+  display: block;
+  font-size: var(--t-xl);
+  line-height: 1.15;
+}
+
+.study-sheet .learn-definition h2 {
+  margin-block-start: 8px;
+  font-size: var(--t-md);
+}
+
+.study-sheet .learn-example summary {
+  cursor: pointer;
+  min-height: 48px;
+  padding: 12px;
+  font-weight: 700;
+}
+
+.study-sheet .learn-example .btn {
+  margin-block-start: 12px;
+}
+
+.study-sheet .speaker-hero {
+  font-size: var(--t-md);
+  max-width: 100%;
+}
+
+.study-sheet .choice-grid {
+  gap: 14px;
+}
+
+.study-sheet .choice-grid[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.study-sheet .choice-tile {
+  min-height: 144px;
+  gap: 8px;
+  padding: 16px 8px;
+  box-shadow: none;
+  line-height: 1.25;
+  border-radius: var(--radius-panel);
+}
+
+.study-sheet .choice-tile .fruit-art {
+  width: 100px;
+  height: 100px;
+}
+
+.study-sheet .choice-tile > span {
+  max-width: 100%;
+}
+
+.study-sheet .choice-tile:not(:disabled):hover {
+  background: var(--blue);
+}
+
+.study-sheet .choice-grid .choice-won {
+  background: var(--green);
+  color: var(--action-ink);
+}
+
+.study-sheet .choice-tile[aria-pressed="true"] {
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+
+.study-sheet .choice-grid .choice-retry {
+  outline-style: dashed;
+}
+
+.study-sheet .match-tile {
+  min-height: 84px;
+  padding: 12px;
+}
+
+.study-sheet .match-tile .fruit-art {
+  width: 48px;
+  height: 48px;
+}
+
+.study-sheet .letter-slot-empty {
+  background: var(--white);
+  border: 0;
+}
+
+.study-sheet :is(.letter-tile, .word-chip) {
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.study-sheet .retry-hint,
+.study-sheet .hint-box {
+  padding: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-control);
+  font-size: var(--t-md);
+}
+
+.study-sheet .retry-hint [lang] {
+  font-weight: 700;
+}
+
+.study-sheet .study-footer {
+  display: grid;
+  gap: 16px;
+  text-align: center;
+  justify-items: center;
+  margin-block-start: 4px;
+}
+
+.study-sheet .arena-feedback {
+  text-align: start;
+  justify-content: center;
+}
+
+.study-sheet .arena-feedback small {
+  display: block;
+}
+
+.study-sheet .study-footer .btn {
+  width: min(100%, 380px);
+  min-height: 54px;
+}
+
+.study-game .pavilion-table {
+  background: var(--white);
+  padding: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-end: max(16px, env(safe-area-inset-bottom));
+}
+
+.study-game .pavilion-table > h1 {
+  padding: 0;
+  justify-self: center;
+}
+
+.study-game :is(.say-controls, .tilchi-dialogue) {
+  padding: 0;
+}
+
+.study-game .say-controls small {
+  text-align: center;
+}
+
+.study-game .say-picture {
+  box-shadow: none;
+  background: var(--surface);
+}
+
+.study-game .memory-card,
+.study-sheet .memory-card {
+  box-shadow: none;
+  padding: 8px;
+}
+
+@media (max-width: 640px) {
+  .study-scene {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .study-scene .study-sheet {
+    padding: 16px 14px 20px;
+  }
+
+  .study-sheet .lesson-body {
+    gap: 16px;
+    padding-block-start: 12px;
+  }
+
+  .study-sheet .choice-grid,
+  .study-sheet .match-columns {
+    gap: 8px;
+  }
+
+  .study-sheet .choice-tile {
+    min-height: 114px;
+    padding: 10px 9px;
+    font-size: var(--t-sm);
+  }
+
+  .study-sheet .choice-tile .fruit-art {
+    width: min(16vw, 72px);
+    height: min(16vw, 72px);
+  }
+
+  .study-sheet .tile-key {
+    display: none;
+  }
+
+  .study-sheet .speaker-row,
+  .study-sheet .helper-row {
+    gap: 8px;
+  }
+
+  .study-sheet :is(.speaker-row, .helper-row) .btn {
+    font-size: var(--t-sm);
+    padding-inline: 12px;
+    gap: 8px;
+  }
+
+  .study-sheet .lesson-header,
+  .study-sheet .retry-hint,
+  .study-sheet .hint-box,
+  .study-sheet .learn-example summary {
+    font-size: var(--t-sm);
+  }
+
+  .study-sheet .match-tile {
+    min-height: 76px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .study-sheet .match-tile .visual-lg {
+    font-size: var(--t-lg);
+  }
+
+  .study-sheet .match-tile .fruit-art {
+    width: 32px;
+    height: 32px;
+  }
+
+  .study-sheet :is(.word-tray, .sentence-tray) {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .study-sheet .letter-bank {
+    gap: 8px;
+  }
+
+  .study-sheet :is(.letter-tile, .letter-slot-empty) {
+    min-width: 48px;
+    min-height: 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .study-sheet .harvest-slot {
+    width: 28px;
+    height: 28px;
+  }
+
+  .study-sheet .harvest-slots {
+    margin-inline-start: auto;
+  }
+
+  .study-game .pavilion-table {
+    padding: 12px;
+  }
+
+  .study-game .memory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-height: 710px), (max-width: 360px) {
+  .study-scene .study-sheet {
+    gap: 8px;
+    padding: 10px 12px 14px;
+  }
+
+  .study-sheet .lesson-body,
+  .study-sheet .learn-card {
+    gap: 8px;
+  }
+
+  .study-sheet .lesson-body {
+    padding-block-start: 8px;
+  }
+
+  .study-sheet .learn-visual-stage {
+    width: 90px;
+  }
+
+  .study-sheet .choice-tile {
+    min-height: 96px;
+    padding-block: 8px;
+  }
+
+  .study-sheet .choice-tile .fruit-art {
+    width: 48px;
+    height: 48px;
+  }
+
+  .study-sheet .study-footer {
+    gap: 8px;
+  }
+
+  .study-sheet .study-footer .btn {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 360px) {
+  .study-scene {
+    padding-inline: 8px;
+  }
+
+  .study-sheet .lesson-header {
+    gap: 8px;
+  }
+
+  .study-sheet .harvest-goal > svg {
+    display: none;
+  }
+
+  .study-sheet :is(.speaker-row, .helper-row) .btn {
+    padding-inline: 8px;
+  }
+}
+
+.study-sheet .learn-visual-stage:has(svg.fruit-art) {
+  background: var(--surface);
+}
+
+.study-sheet .choice-grid .choice-tile-selected {
+  box-shadow: none;
+}
+
+.study-sheet .btn:focus-visible,
+.study-sheet .choice-grid .choice-tile:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.study-sheet .choice-tile svg.fruit-art {
+  max-width: 100%;
+}
+
+.fruit-market { text-align:center; min-width:0 }
+.fruit-market h1 { font-size:var(--t-lg) }
+.market-stalls {
+  display:grid;
+  gap:8px;
+  grid-template-columns:repeat(3, minmax(0,1fr));
+  margin-block:8px;
+}
+.market-stalls > * {
+  padding:12px 8px;
+  border-radius:var(--radius-control);
+  border:none;
+  background:var(--surface);
+  font:inherit;
+  font-size:var(--t-sm);
+  font-weight:700;
+  color:var(--ink);
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  align-content:start;
+  overflow-wrap:anywhere;
+}
+.market-stalls button { cursor:pointer }
+.market-stalls button:disabled { opacity:.5; cursor:default }
+.market-stalls .fruit-art { width:min(100%,96px); height:auto; aspect-ratio:1 }

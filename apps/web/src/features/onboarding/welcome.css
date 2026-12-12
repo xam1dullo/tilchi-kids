@@ -1,0 +1,114 @@
+.orchard-cover {
+  background: var(--white);
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  --edge: clamp(24px, 5vw, 100px);
+}
+.cover-tools, .cover-tools > div, .wordmark, .cover-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cover-tools {
+  justify-content: space-between;
+  padding: max(12px,env(safe-area-inset-top)) var(--edge) 12px;
+}
+.wordmark { font-size:var(--t-lg); letter-spacing:-.035em; white-space:nowrap }
+.wordmark img { object-fit:contain }
+.cover-tools > div { gap: 24px }
+.cover-link {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink);
+  min-height: 48px;
+  justify-content: center;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+}
+.cover-link:hover { text-decoration: underline }
+.cover-story {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(400px, 40%) 1fr;
+  margin: 0 var(--edge) max(24px,4vw);
+  align-items:center;
+  gap: clamp(24px,4vw,76px);
+}
+.cover-art {
+  grid-area: 1 / 2 / 2 / 3;
+  position: absolute;
+  inset: 0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position: 78% center;
+  border-radius: var(--radius-cover);
+}
+.cover-entry { grid-area: 1 / 1; width:min(100%,430px); justify-self:center; padding:40px 0; }
+.cover-entry h1 { font-size:var(--t-xl); letter-spacing:-.04em; }
+.cover-entry > p { margin-top: 12px; max-width: 32ch }
+.cover-entry fieldset { min-width:0; margin:36px 0 24px; padding:0; border:0 }
+.cover-entry legend { font-size:var(--t-sm); padding:0; font-weight:700; margin-bottom:12px }
+.course-options { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.course-options button {
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:72px;
+  font:inherit;
+  font-weight:700;
+  padding: 8px;
+  color:var(--ink);
+  background:var(--surface);
+  border:none;
+  border-radius:var(--radius-control);
+}
+.course-options [aria-pressed=true] { background:var(--green); color:var(--forest); box-shadow:inset 0 0 0 2px var(--leaf) }
+.course-sample { font-size:var(--t-lg); letter-spacing:-.05em }
+.orchard-cover .cover-play { width:100%; background:var(--forest); color:var(--paper-light); min-height:64px; box-shadow:none }
+.orchard-cover .cover-play:hover { background:var(--leaf) }
+.cover-map { margin:12px auto 0 }
+@media (prefers-color-scheme:dark) {
+  .orchard-cover .cover-play { background:var(--paper-light); color:var(--forest) }
+  .orchard-cover .cover-play:hover { background:var(--paper-deep) }
+}
+@media(max-width:900px) {
+  .orchard-cover { --edge:20px }
+  .cover-story { grid-template-columns:minmax(330px,42%) 1fr }
+  .course-options button { font-size:var(--t-sm); gap:8px }
+}
+@media(max-width:740px) {
+  .orchard-cover { --edge:16px }
+  .cover-tools { padding-block:max(8px,env(safe-area-inset-top)) 8px }
+  .cover-tools > div { gap:8px }
+  .cover-tools .script-switch { padding:0; background:none }
+  .cover-tools .script-btn { min-width:44px; padding:0 9px }
+  .cover-tools .script-btn[aria-pressed=true] { background:var(--surface); box-shadow:none }
+  .cover-tools .cover-link { font-size:var(--t-sm); padding:0 8px; gap:8px }
+  .cover-tools .wordmark { font-size:var(--t-md); gap:8px }
+  .wordmark img { width:30px; height:30px }
+  .cover-story { grid-template-columns:1fr; grid-template-rows:minmax(156px,1fr) auto; gap:20px; margin-bottom:max(12px,env(safe-area-inset-bottom)) }
+  .cover-art { grid-area:1/1/2/2; object-position:78% 50%; border-radius:var(--radius-panel) }
+  .cover-entry { grid-area:2/1; padding:0; text-align:center }
+  .cover-entry > p { margin:6px auto 0 }
+  .cover-entry fieldset { margin:18px 0 16px }
+  .cover-entry legend { margin:0 auto 8px }
+  .cover-map { margin-top:8px }
+  .course-options button, .orchard-cover .cover-play { min-height:56px }
+}
+@media(max-width:380px) {
+  .cover-tools .wordmark img, .cover-tools .cover-link svg { display:none }
+  .cover-entry h1 { font-size:var(--t-lg) }
+}
+@media(max-height:700px) and (max-width:740px) {
+  .cover-entry h1 { font-size:var(--t-lg) }
+  .cover-story { gap:12px; grid-template-rows:minmax(124px,1fr) auto }
+  .cover-entry fieldset { margin:10px 0 12px }
+  .cover-entry > p { font-size:var(--t-sm) }
+  .course-options button, .orchard-cover .cover-play { min-height:48px }
+}
