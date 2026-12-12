@@ -49,7 +49,7 @@ export const WORLD_VOCABULARY: VocabWord[] = [
 
   // 15. Seasons & Time (10)
   { id: "w-spring", en: "Spring", uz: "Bahor", phoneticUz: "spring", exampleEn: "Flowers bloom in spring.", exampleUz: "Bahorda gullar ochiladi.", visual: "🌷", topicId: "topic-seasons" },
-  { id: "w-summer", en: "Summer", uz: "Yoz", phoneticUz: "samer", exampleEn: "Summer days are warm.", exampleUz: "Yoz kunlari issiq boʻladi.", visual: "🏖️", topicId: "topic-seasons" },
+  { id: "w-summer", en: "Summer", uz: "Yoz", phoneticUz: "samer", exampleEn: "Summer days are hot.", exampleUz: "Yoz kunlari issiq boʻladi.", visual: "🏖️", topicId: "topic-seasons" },
   { id: "w-autumn", en: "Autumn", uz: "Kuz", phoneticUz: "otom", exampleEn: "Yellow leaves fall in autumn.", exampleUz: "Kuzda sariq barglar toʻkiladi.", visual: "🍂", topicId: "topic-seasons" },
   { id: "w-winter", en: "Winter", uz: "Qish", phoneticUz: "vinter", exampleEn: "We play with snow in winter.", exampleUz: "Qishda qor oʻynaymiz.", visual: "⛄", topicId: "topic-seasons" },
   { id: "w-morning", en: "Morning", uz: "Ertalab", phoneticUz: "morning", exampleEn: "Good morning, everyone!", exampleUz: "Xayrli tong, hammaga!", visual: "🌅", topicId: "topic-seasons" },
@@ -86,7 +86,7 @@ export const WORLD_VOCABULARY: VocabWord[] = [
   // 18. Vegetables (10)
   { id: "w-carrot", en: "Carrot", uz: "Sabzi", phoneticUz: "kerot", exampleEn: "Rabbits love crunchy carrots.", exampleUz: "Quyonlar qarsildoq sabzini yaxshi koʻradi.", visual: "🥕", topicId: "topic-vegetables" },
   { id: "w-tomato", en: "Tomato", uz: "Pomidor", phoneticUz: "tomeytou", exampleEn: "The tomato is red and round.", exampleUz: "Pomidor qizil va dumaloq.", visual: "🍅", topicId: "topic-vegetables" },
-  { id: "w-potato", en: "Potato", uz: "Kartoshka", phoneticUz: "poteytou", exampleEn: "We bake a warm potato.", exampleUz: "Biz issiq kartoshka pishiramiz.", visual: "🥔", topicId: "topic-vegetables" },
+  { id: "w-potato", en: "Potato", uz: "Kartoshka", phoneticUz: "poteytou", exampleEn: "We bake a potato.", exampleUz: "Biz kartoshkani pechda pishiramiz.", visual: "🥔", topicId: "topic-vegetables" },
   { id: "w-cucumber", en: "Cucumber", uz: "Bodring", phoneticUz: "kyukamber", exampleEn: "Green cucumber is fresh.", exampleUz: "Yashil bodring barra.", visual: "🥒", topicId: "topic-vegetables" },
   { id: "w-onion", en: "Onion", uz: "Piyoz", phoneticUz: "anyon", exampleEn: "We put onion in soup.", exampleUz: "Shoʻrvaga piyoz solamiz.", visual: "🧅", topicId: "topic-vegetables" },
   { id: "w-corn", en: "Corn", uz: "Makkajoʻxori", phoneticUz: "korn", exampleEn: "Sweet yellow corn is tasty.", exampleUz: "Shirin sariq makkajoʻxori mazali.", visual: "🌽", topicId: "topic-vegetables" },

@@ -191,6 +191,109 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
+  it("persists failed and helped review attempts before a later correct retry", async () => {
+    const a = fixture().browser();
+    await startGuest(a);
+    const answer = (id: string, value: string, phase: string) =>
+      check(a, "colors-1", "correction", id, value, phase);
+    await answer("c1-1", "blue", "first");
+    await answer("c1-1", "red", "retry");
+    await answer("c1-1", "blue", "review");
+    await answer("c1-1", "red", "review");
+    await answer("c1-2", "blue", "helped");
+    await answer("c1-2", "blue", "review_helped");
+    await answer("c1-2", "blue", "review");
+    await answer("c1-3", "yellow", "first");
+    await answer("c1-transfer", "red", "first");
+    expect(await (await complete(a, "colors-1", "correction")).json()).toMatchObject({
+      profile: {
+        lastPractice: { independent: 2, assisted: 2, recalled: 0 },
+        weeklyDays: [{ recalled: 0 }],
+      },
+    });
+  });
+
+  it("applies training once across concurrent retries and scopes receipts to the course", async () => {
+    const { browser, sqlite } = fixture();
+    const a = browser();
+    await startGuest(a);
+    await a.request("/v1/path");
+    const submit = (rating = "easy", course = "en") => post(a, "/v1/training/review?course=" + course, {
+      submissionId: "round-1", reviews: [{ wordId: "w-red", rating }],
+    });
+    const both = await Promise.all([submit(), submit()]);
+    const responses = await Promise.all(both.map(r => r.json()));
+    expect(responses[0]).toEqual(responses[1]);
+    expect(responses[0]).toMatchObject({ xpEarned: 5, profile: { xp: 5, dailyXp: 5 } });
+    expect(await (await submit()).json()).toEqual(responses[0]);
+    expect((await submit("hard")).status).toBe(409);
+    expect(sqlite.prepare("SELECT review_count, correct_count FROM child_word_mastery").all())
+      .toEqual([{ review_count: 1, correct_count: 0 }]);
+    expect(await (await submit("hard", "ru")).json()).toMatchObject({ xpEarned: 3, profile: { xp: 3 } });
+  });
+
+  it("keeps self-assessed practice separate from checked answers and corrected mistakes", async () => {
+    const { browser, sqlite } = fixture();
+    const a = browser();
+    await startGuest(a);
+    const rate = (rating: string) => post(a, "/v1/training/review", {
+      reviews: [{ wordId: "w-red", rating }],
+    });
+    await rate("again");
+    await rate("hard");
+    await rate("easy");
+    await rate("easy");
+    expect(await (await a.request("/v1/path")).json()).toMatchObject({
+      profile: { xp: 13, dailyXp: 13, lastLessonDay: "", dailyCorrect: 0, mistakeWordIds: ["w-red"] },
+    });
+    expect(sqlite.prepare("SELECT level, review_count, correct_count FROM child_word_mastery").get())
+      .toMatchObject({ level: "learning", review_count: 4, correct_count: 0 });
+    expect(await (await a.request("/v1/vocabulary")).json()).toMatchObject({
+      words: expect.arrayContaining([expect.objectContaining({ id: "w-red", learned: false, needsReview: true })]),
+    });
+    expect(await (await a.request("/v1/training/cards?reviewOnly=true")).json()).toMatchObject({
+      cards: [{ word: { id: "w-red" } }], dueCount: 1,
+    });
+  });
+
+  it("rotates flagged words in a short review deck while preserving mistake evidence", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+    const rate = (ids: string[]) => post(a, "/v1/training/review", {
+      reviews: ids.map(wordId => ({ wordId, rating: "again" })),
+    });
+    await rate(["w-red", "w-blue"]);
+    const next = async () => {
+      const { cards } = await (await a.request("/v1/training/cards?reviewOnly=true&limit=1")).json() as {
+        cards: Array<{ word: { id: string } }>;
+      };
+      return cards[0].word.id;
+    };
+    const first = await next();
+    await rate([first]);
+    expect(await next()).not.toBe(first);
+  });
+
+  it("excludes unseen cards from reviews and puts due mastered words before new material", async () => {
+    const { browser, sqlite } = fixture();
+    const a = browser();
+    await startGuest(a);
+    const reviews = async () => (await a.request("/v1/training/cards?reviewOnly=true")).json();
+    expect(await reviews()).toEqual({ cards: [], dueCount: 0 });
+    await post(a, "/v1/training/review", { reviews: [{ wordId: "w-yellow", rating: "easy" }] });
+    expect(await reviews()).toEqual({ cards: [], dueCount: 0 });
+    sqlite.exec("UPDATE child_word_mastery SET level = 'mastered', next_review_at = 1");
+    expect(await (await a.request("/v1/training/cards?limit=1")).json()).toMatchObject({
+      cards: [{ word: { id: "w-yellow" }, due: true }], dueCount: 1,
+    });
+    await answerRound(a, "colors");
+    await complete(a, "colors-1", "colors");
+    expect(await reviews()).toMatchObject({
+      cards: [{ word: { id: "w-yellow" } }, { word: { id: "w-red" } }, { word: { id: "w-blue" } }],
+    });
+  });
+
   it("counts duplicate first answers and transfer reviews once even when requests race", async () => {
     const { browser } = fixture();
     const a = browser();

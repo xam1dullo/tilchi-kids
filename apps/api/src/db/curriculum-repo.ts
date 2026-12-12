@@ -1,3 +1,4 @@
+import { correctSeedCopy } from "../data/seed-copy";
 import { deterministicScramble, tokenizeSentence } from "../data/lesson-tools";
 import { asc, eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
@@ -227,7 +228,7 @@ export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumB
     sentenceAudioEnUrl: row.sentenceAudioEnUrl ?? null,
   }));
 
-  return { topics, vocabulary };
+  return correctSeedCopy({ topics, vocabulary });
 }
 
 export async function upsertTopic(

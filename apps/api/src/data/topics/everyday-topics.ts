@@ -24,7 +24,7 @@ function learnCard(
 
 export const EVERYDAY_VOCABULARY: VocabWord[] = [
   // 7. Food & Drinks (10)
-  { id: "w-bread", en: "Bread", uz: "Non", phoneticUz: "bred", exampleEn: "Warm bread smells good.", exampleUz: "Issiq non mazali hid taratadi.", visual: "🍞", topicId: "topic-food" },
+  { id: "w-bread", en: "Bread", uz: "Non", phoneticUz: "bred", exampleEn: "Warm bread smells good.", exampleUz: "Iliq nondan yoqimli hid keladi.", visual: "🍞", topicId: "topic-food" },
   { id: "w-milk", en: "Milk", uz: "Sut", phoneticUz: "milk", exampleEn: "I drink white milk.", exampleUz: "Men oq sut ichaman.", visual: "🥛", topicId: "topic-food" },
   { id: "w-water", en: "Water", uz: "Suv", phoneticUz: "voter", exampleEn: "Drink clean water.", exampleUz: "Toza suv ich.", visual: "💧", topicId: "topic-food" },
   { id: "w-cheese", en: "Cheese", uz: "Pishloq", phoneticUz: "chiz", exampleEn: "The mouse loves cheese.", exampleUz: "Sichqon pishloqni yaxshi koʻradi.", visual: "🧀", topicId: "topic-food" },
@@ -38,12 +38,12 @@ export const EVERYDAY_VOCABULARY: VocabWord[] = [
   // 8. Body Parts (10)
   { id: "w-head", en: "Head", uz: "Bosh", phoneticUz: "hed", exampleEn: "Nod your head.", exampleUz: "Boshingni qimirlat.", visual: "🙂", topicId: "topic-body" },
   { id: "w-eye", en: "Eye", uz: "Koʻz", phoneticUz: "ay", exampleEn: "I see with my eyes.", exampleUz: "Men koʻzlarim bilan koʻraman.", visual: "👀", topicId: "topic-body" },
-  { id: "w-hand", en: "Hand", uz: "Qoʻl", phoneticUz: "hend", exampleEn: "Clap your hands!", exampleUz: "Chapak chal!", visual: "✋", topicId: "topic-body" },
+  { id: "w-hand", en: "Hand", uz: "Qoʻl panjasi", phoneticUz: "hend", exampleEn: "Clap your hands!", exampleUz: "Chapak chal!", visual: "✋", topicId: "topic-body" },
   { id: "w-nose", en: "Nose", uz: "Burun", phoneticUz: "nouz", exampleEn: "Touch your nose.", exampleUz: "Burningga teg.", visual: "👃", topicId: "topic-body" },
   { id: "w-ear", en: "Ear", uz: "Quloq", phoneticUz: "iyer", exampleEn: "Listen with your ears.", exampleUz: "Quloqlaring bilan tingla.", visual: "👂", topicId: "topic-body" },
   { id: "w-foot", en: "Foot", uz: "Oyoq panjasi", phoneticUz: "fut", exampleEn: "Stamp your foot.", exampleUz: "Oyogʻingni yerga ur.", visual: "🦶", topicId: "topic-body" },
   { id: "w-mouth", en: "Mouth", uz: "Ogʻiz", phoneticUz: "maus", exampleEn: "Smile with your mouth.", exampleUz: "Ogʻzing bilan tabassum qil.", visual: "👄", topicId: "topic-body" },
-  { id: "w-arm", en: "Arm", uz: "Bilak / Qoʻl", phoneticUz: "arm", exampleEn: "Raise your arm high.", exampleUz: "Qoʻlingni baland koʻtar.", visual: "💪", topicId: "topic-body" },
+  { id: "w-arm", en: "Arm", uz: "Qoʻl", phoneticUz: "arm", exampleEn: "Raise your arm high.", exampleUz: "Qoʻlingni baland koʻtar.", visual: "💪", topicId: "topic-body" },
   { id: "w-leg", en: "Leg", uz: "Oyoq", phoneticUz: "leg", exampleEn: "My legs help me run.", exampleUz: "Oyoqlarim yugurishimga yordam beradi.", visual: "🦵", topicId: "topic-body" },
   { id: "w-tooth", en: "Tooth", uz: "Tish", phoneticUz: "tus", exampleEn: "Brush your teeth every day.", exampleUz: "Har kuni tishingni yuv.", visual: "🦷", topicId: "topic-body" },
 
@@ -55,7 +55,7 @@ export const EVERYDAY_VOCABULARY: VocabWord[] = [
   { id: "w-tree", en: "Tree", uz: "Daraxt", phoneticUz: "tri", exampleEn: "A green tree grows tall.", exampleUz: "Yashil daraxt baland oʻsadi.", visual: "🌳", topicId: "topic-nature" },
   { id: "w-flower", en: "Flower", uz: "Gul", phoneticUz: "flauer", exampleEn: "This pink flower is pretty.", exampleUz: "Bu pushti gul chiroyli.", visual: "🌸", topicId: "topic-nature" },
   { id: "w-cloud", en: "Cloud", uz: "Bulut", phoneticUz: "klaud", exampleEn: "A white cloud floats above.", exampleUz: "Oq bulut tepada suzadi.", visual: "☁️", topicId: "topic-nature" },
-  { id: "w-snow", en: "Snow", uz: "Qor", phoneticUz: "snou", exampleEn: "Cold snow falls in winter.", exampleUz: "Qishda sovuq qor yogʻadi.", visual: "❄️", topicId: "topic-nature" },
+  { id: "w-snow", en: "Snow", uz: "Qor", phoneticUz: "snou", exampleEn: "Snow falls in winter.", exampleUz: "Qishda qor yogʻadi.", visual: "❄️", topicId: "topic-nature" },
   { id: "w-wind", en: "Wind", uz: "Shamol", phoneticUz: "vind", exampleEn: "The cool wind blows softly.", exampleUz: "Salqin shamol mayin esadi.", visual: "💨", topicId: "topic-nature" },
   { id: "w-river", en: "River", uz: "Daryo", phoneticUz: "river", exampleEn: "Clean water flows in the river.", exampleUz: "Daryoda toza suv oqadi.", visual: "🏞️", topicId: "topic-nature" },
 
@@ -73,11 +73,11 @@ export const EVERYDAY_VOCABULARY: VocabWord[] = [
 
   // 11. Clothes (10)
   { id: "w-hat", en: "Hat", uz: "Shlyapa", phoneticUz: "het", exampleEn: "Wear your hat outside.", exampleUz: "Koʻchada shlyapangni kiy.", visual: "👒", topicId: "topic-clothes" },
-  { id: "w-coat", en: "Coat", uz: "Palto", phoneticUz: "kout", exampleEn: "My winter coat is warm.", exampleUz: "Qishki paltom issiq.", visual: "🧥", topicId: "topic-clothes" },
+  { id: "w-coat", en: "Coat", uz: "Palto", phoneticUz: "kout", exampleEn: "My winter coat keeps me warm.", exampleUz: "Qishki paltom meni isitadi.", visual: "🧥", topicId: "topic-clothes" },
   { id: "w-shirt", en: "Shirt", uz: "Koʻylak", phoneticUz: "shoʻrt", exampleEn: "He wears a blue shirt.", exampleUz: "U koʻk koʻylak kiygan.", visual: "👕", topicId: "topic-clothes" },
   { id: "w-dress", en: "Dress", uz: "Qizlar koʻylagi", phoneticUz: "dres", exampleEn: "Her pink dress is pretty.", exampleUz: "Uning pushti koʻylagi chiroyli.", visual: "👗", topicId: "topic-clothes" },
   { id: "w-shoes", en: "Shoes", uz: "Oyoq kiyim", phoneticUz: "shuz", exampleEn: "Put on your clean shoes.", exampleUz: "Toza oyoq kiyimingni kiy.", visual: "👟", topicId: "topic-clothes" },
-  { id: "w-socks", en: "Socks", uz: "Paypoq", phoneticUz: "soks", exampleEn: "These socks are warm.", exampleUz: "Bu paypoqlar issiq.", visual: "🧦", topicId: "topic-clothes" },
+  { id: "w-socks", en: "Socks", uz: "Paypoq", phoneticUz: "soks", exampleEn: "These socks keep my feet warm.", exampleUz: "Bu paypoqlar oyoqlarimni isitadi.", visual: "🧦", topicId: "topic-clothes" },
   { id: "w-pants", en: "Pants", uz: "Shim", phoneticUz: "pents", exampleEn: "My blue pants are comfortable.", exampleUz: "Koʻk shimim juda qulay.", visual: "👖", topicId: "topic-clothes" },
   { id: "w-cap", en: "Cap", uz: "Kepka", phoneticUz: "kep", exampleEn: "I wear a blue cap.", exampleUz: "Men koʻk kepka kiyaman.", visual: "🧢", topicId: "topic-clothes" },
   { id: "w-scarf", en: "Scarf", uz: "Sharf", phoneticUz: "skarf", exampleEn: "A soft scarf keeps me warm.", exampleUz: "Yumshoq sharf meni isitadi.", visual: "🧣", topicId: "topic-clothes" },
@@ -383,7 +383,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
               options: [
                 { id: "ear", label: "Quloq", visual: "👂", speakText: "Ear" },
                 { id: "head", label: "Bosh", visual: "🙂", speakText: "Head" },
-                { id: "hand", label: "Qoʻl", visual: "✋", speakText: "Hand" },
+                { id: "hand", label: "Qoʻl panjasi", visual: "✋", speakText: "Hand" },
               ],
             },
             correctOptionId: "head",
@@ -403,7 +403,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             wordId: "w-hand",
             type: "word_build",
             promptUz: "Harflardan soʻz yigʻing",
-            hintUz: "Qoʻl",
+            hintUz: "Qoʻl panjasi",
             visual: "✋",
             targetWord: "HAND",
             letters: ["N", "H", "D", "A"],
@@ -423,7 +423,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             wordId: "w-arm",
             type: "word_build",
             promptUz: "Harflardan soʻz yigʻing",
-            hintUz: "Bilak / Qoʻl",
+            hintUz: "Qoʻl",
             visual: "💪",
             targetWord: "ARM",
             letters: ["M", "A", "R"],
@@ -435,7 +435,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             promptUz: "Tana aʼzolarini juftlang",
             pairs: [
               { id: "bp1", en: "Head", uz: "Bosh", visual: "🙂" },
-              { id: "bp2", en: "Hand", uz: "Qoʻl", visual: "✋" },
+              { id: "bp2", en: "Hand", uz: "Qoʻl panjasi", visual: "✋" },
               { id: "bp3", en: "Foot", uz: "Oyoq panjasi", visual: "🦶" },
               { id: "bp4", en: "Eye", uz: "Koʻz", visual: "👀" },
             ],
@@ -484,7 +484,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             options: [
               { id: "mouth", label: "Ogʻiz", visual: "👄", speakText: "Mouth" },
               { id: "tooth", label: "Tish", visual: "🦷", speakText: "Tooth" },
-              { id: "arm", label: "Bilak / Qoʻl", visual: "💪", speakText: "Arm" },
+              { id: "arm", label: "Qoʻl", visual: "💪", speakText: "Arm" },
             ],
             review: {
               speakText: "Find tooth.",
@@ -503,7 +503,7 @@ export const EVERYDAY_TOPICS: Topic[] = [
             promptUz: "Yangi soʻzlarni juftlang",
             pairs: [
               { id: "bp5", en: "Mouth", uz: "Ogʻiz", visual: "👄" },
-              { id: "bp6", en: "Arm", uz: "Bilak / Qoʻl", visual: "💪" },
+              { id: "bp6", en: "Arm", uz: "Qoʻl", visual: "💪" },
               { id: "bp7", en: "Leg", uz: "Oyoq", visual: "🦵" },
               { id: "bp8", en: "Tooth", uz: "Tish", visual: "🦷" },
             ],

@@ -36,6 +36,7 @@ const MemoryRoundSchema = z.object({
 });
 
 const TrainingReviewSchema = z.object({
+  submissionId: z.string().trim().min(1).max(128).optional(),
   reviews: z
     .array(
       z.object({
@@ -257,6 +258,8 @@ export function createKidsApp() {
     const { profile } = store.getPath(ownerId);
     const deck = await getTrainingCards(db, ownerId, bank, profile.mistakeWordIds, {
       topicId,
+      reviewOnly: c.req.query("reviewOnly") === "true",
+      learned: new Set(store.getVocabulary(ownerId).words.filter(w => w.learned).map(w => w.id)),
       limit,
     });
     return c.json(deck);
@@ -273,14 +276,8 @@ export function createKidsApp() {
     const validReviews = parsed.data.reviews.filter((r) => validIds.has(r.wordId));
     if (validReviews.length === 0) return c.json({ error: "word_not_found" }, 404);
 
-    const results = await recordReviews(db, ownerId, validReviews);
-    const progress = await writeProgress(
-      c.env.DB,
-      ownerId,
-      (store) => store.recordTrainingReviews(ownerId, validReviews),
-      bank,
-    );
-    return c.json({ ok: true, results, ...progress });
+    const result = await recordReviews(c.env.DB, ownerId, bank, validReviews, parsed.data.submissionId);
+    return c.json(result, result.ok ? 200 : 409);
   });
 
   app.post("/v1/lessons/:id/check", async (c) => {

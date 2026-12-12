@@ -6,6 +6,7 @@ import {
   type Lesson,
 } from "./data/curriculum";
 import { buildBossLesson, tokenizeSentence } from "./db/curriculum-repo";
+import type { TrainingReceipt } from "./db/srs-repo";
 import type { Plan } from "./db/schema";
 
 export const FREE_DAILY_LIMIT = 3;
@@ -29,6 +30,7 @@ type ItemEvidence = {
   first: "independent" | "assisted" | "missed";
   neededHelp: boolean;
   recalled: boolean;
+  reviewAttempted?: boolean;
 };
 
 // Count current, distinct questions from durable evidence. A replayed check
@@ -51,6 +53,7 @@ export type ParentProfile = {
   plan: Plan;
   xp: number;
   dailyXp: number;
+  lastXpDay?: string;
   dailyCorrect: number;
   streakDays: number;
   bestStreakDays?: number;
@@ -96,6 +99,7 @@ export type ProgressSnapshot = {
   active: [string, { expiresAt: number; items: [string, ItemEvidence][] }][];
   legacyTopics: string[];
   observedWords: string[];
+  trainingReceipts?: TrainingReceipt[];
 };
 
 function tashkentDayKey(nowMs: number = Date.now()): string {
@@ -174,6 +178,7 @@ export class KidsStore {
   private practiceAttempts = new Map<string, { expiresAt: number; items: Map<string, ItemEvidence> }>();
   private practiceExpirySweep = 0;
   private legacyTopics = new Map<string, Set<string>>();
+  private trainingReceipts = new Map<string, TrainingReceipt[]>();
   private observedWords = new Map<string, Set<string>>();
 
   constructor(
@@ -184,6 +189,7 @@ export class KidsStore {
     if (!snapshot) return;
     const { profile } = snapshot;
     this.profiles.set(profile.id, profile);
+    if (snapshot.trainingReceipts) this.trainingReceipts.set(profile.id, snapshot.trainingReceipts);
     this.completedAttempts = new Map(snapshot.completed);
     this.practiceAttempts = new Map(snapshot.active.map(([key, attempt]) => [
       key, { expiresAt: attempt.expiresAt, items: new Map(attempt.items) },
@@ -202,6 +208,7 @@ export class KidsStore {
         .slice(-64)
         .map(([key, attempt]) => [key, { expiresAt: attempt.expiresAt, items: [...attempt.items] }]),
       legacyTopics: [...(this.legacyTopics.get(parentId) ?? [])],
+      trainingReceipts: this.trainingReceipts.get(parentId),
       observedWords: [...(this.observedWords.get(parentId) ?? [])],
     };
   }
@@ -237,7 +244,7 @@ export class KidsStore {
     return {
       today,
       usedToday: sameLessonDay ? profile.dailyLessonsUsed : 0,
-      dailyXp: sameLessonDay ? profile.dailyXp : 0,
+      dailyXp: (profile.lastXpDay ?? profile.lastLessonDay) === today ? profile.dailyXp : 0,
       dailyCorrect: sameCorrectDay ? profile.dailyCorrect : 0,
     };
   }
@@ -470,11 +477,14 @@ export class KidsStore {
             neededHelp: !correct || phase !== "first",
             recalled: false,
           });
-        } else if (prior?.neededHelp && correct) {
-          if ((phase === "retry" || phase === "first" || phase === "helped") && prior.first === "missed") {
+        } else if (prior?.neededHelp) {
+          if (phase === "review" || phase === "review_helped") {
+            // Only the first transfer response can demonstrate unassisted recall.
+            if (!prior.reviewAttempted && correct && phase === "review") prior.recalled = true;
+            prior.reviewAttempted = true;
+          } else if (correct && prior.first === "missed") {
             prior.first = "assisted";
           }
-          if (phase === "review") prior.recalled = true;
         }
         firstStatus = attempt.get(itemId)?.first;
         roundDrops = independentCount(lesson.items, attempt);
@@ -573,6 +583,7 @@ export class KidsStore {
     const streakRecovered = this.advanceStreak(profile, snap.today, nowMs);
     profile.xp += xpEarned;
     profile.dailyXp = snap.dailyXp + xpEarned;
+    profile.lastXpDay = snap.today;
     profile.dailyLessonsUsed = snap.usedToday + (alreadyCompleted ? 0 : 1);
     profile.lastLessonDay = snap.today;
     if (!alreadyCompleted) profile.completedLessonIds.push(lessonId);
@@ -680,6 +691,15 @@ export class KidsStore {
     return { best: pairs };
   }
 
+  trainingReceipt(parentId: string, submissionId: string) {
+    return this.trainingReceipts.get(parentId)?.find(r => r.submissionId === submissionId);
+  }
+
+  rememberTraining(parentId: string, receipt: TrainingReceipt) {
+    const recent = this.trainingReceipts.get(parentId) ?? [];
+    this.trainingReceipts.set(parentId, [...recent, receipt].slice(-32));
+  }
+
   recordTrainingReviews(
     parentId: string,
     reviews: Array<{ wordId: string; rating: "again" | "hard" | "easy" }>,
@@ -687,33 +707,19 @@ export class KidsStore {
   ) {
     const profile = this.getOrCreate(parentId);
     const snap = this.dailySnapshot(profile, nowMs);
-    const words = this.observedWords.get(parentId) ?? new Set<string>();
+    // Self-ratings schedule practice and earn participation XP. Only checked
+    // answers count toward correctness, learned vocabulary and fixing mistakes.
     let xpEarned = 0;
-    let goodCount = 0;
-
     for (const review of reviews) {
       if (review.rating === "again") {
-        if (!profile.mistakeWordIds.includes(review.wordId)) {
-          profile.mistakeWordIds.push(review.wordId);
-        }
+        if (!profile.mistakeWordIds.includes(review.wordId)) profile.mistakeWordIds.push(review.wordId);
       } else {
-        goodCount++;
         xpEarned += review.rating === "easy" ? 5 : 3;
-        words.add(review.wordId);
-        profile.mistakeWordIds = profile.mistakeWordIds.filter((id) => id !== review.wordId);
       }
     }
-
-    this.observedWords.set(parentId, words);
-    if (xpEarned > 0) {
-      profile.xp += xpEarned;
-      profile.dailyXp = snap.dailyXp + xpEarned;
-      profile.lastLessonDay = profile.lastLessonDay || snap.today;
-    }
-    if (goodCount > 0) {
-      profile.dailyCorrect = snap.dailyCorrect + goodCount;
-      profile.lastCorrectDay = snap.today;
-    }
+    profile.xp += xpEarned;
+    profile.dailyXp = snap.dailyXp + xpEarned;
+    profile.lastXpDay = snap.today;
     return { xpEarned, profile: cloneProfile(profile, nowMs) };
   }
 
