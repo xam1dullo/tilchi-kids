@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IconCheck, IconNext } from "../../icons";
 import { Hero } from "./Hero";
 import {
@@ -50,6 +50,11 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
 
   const topic = firstTopic(draft);
   const bio = biography(draft);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+  }, []);
 
   function move(next: number) {
     setStep(next);

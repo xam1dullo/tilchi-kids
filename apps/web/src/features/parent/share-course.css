@@ -1,0 +1,23 @@
+.share-course, .share-course label {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.share-course .input { min-width: 0 }
+.intro-copy .share-course-button {
+  justify-self: start;
+  color: var(--brand);
+  box-shadow: none;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.intro-copy .share-course-button:hover { text-decoration: underline }
+.intro-copy .share-course small { padding-inline-start: 12px }
+.intro-copy .share-course .input { background: var(--surface) }
+@media (max-width: 800px), (orientation: portrait) {
+  .intro-copy .share-course-button { font-size: var(--t-sm); padding-inline: 8px }
+  .intro-copy .share-course small { padding-inline-start: 8px }
+}
