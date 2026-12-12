@@ -180,14 +180,7 @@
   .intro-tour { margin-top: 10px }
   .cover-entry p { max-width: 300px; margin-inline: auto }
   .cover-entry fieldset { margin-block: 14px 18px }
-  .cover-entry legend {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
+  .cover-entry legend { display: none }
 }
 @media (max-width: 380px) {
   .flight-cover .wordmark img { display: none }

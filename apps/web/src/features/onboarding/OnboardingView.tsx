@@ -61,8 +61,8 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
         <section className="cover-entry">
           <h1>{t("Oʻynab")} <span>{t("til oʻrganamiz!")}</span></h1>
           <p>{t("6–10 yoshli bolalar uchun ingliz va rus tili. Kuniga 3 ta dars bepul.")}</p>
-          <fieldset>
-            <legend>{t("Qaysi tilni oʻrganamiz?")}</legend>
+          <fieldset aria-labelledby="course-label">
+            <legend id="course-label">{t("Qaysi tilni oʻrganamiz?")}</legend>
             <div className="course-options">
               {(["en", "ru"] as const).map(id => (
                 <button key={id} type="button" disabled={busy} aria-pressed={course === id}
