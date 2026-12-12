@@ -72,3 +72,19 @@ test("market teaches a set of three Russian fruit names with a retry", async ({ 
   await press(page, "Xaritaga qaytish");
   await expect(page.locator(".game-meters")).toContainText("0 XP");
 });
+
+test("dictionary pages and Uzbek or Russian searches share one selection", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?course=ru#vocab");
+  const tiles = page.locator(".vocab-tile");
+  await expect(tiles).toHaveCount(8);
+  await press(page, "Keyingi");
+  await expect(page.locator(".word-pages small")).toContainText("2 /");
+  const search = page.getByRole("searchbox");
+  await search.fill("желтый");
+  await expect(page.locator(".vocab-word h2")).toHaveText("Жёлтый");
+  await search.fill("qizil");
+  await expect(page.locator(".vocab-word h2")).toHaveText("Красный");
+  await search.clear();
+  await expect(page.locator(".word-pages small")).toContainText("1 /");
+});

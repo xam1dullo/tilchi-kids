@@ -21,6 +21,10 @@ import {
   stopSpeech,
 } from "../../sound";
 
+const PAGE_SIZE = 8;
+const normalize = (text: string) =>
+  text.trim().toLowerCase().replace(/ё/g, "е").replace(/[ʻʼ’‘']/g, "");
+
 type VocabFilter = "all" | "learned" | "new" | "review";
 
 type Props = {
@@ -40,6 +44,9 @@ export function VocabView({
   onStartTraining,
   onRecordSpeechResult,
 }: Props) {
+  const [page, setPage] = useState(0);
+  const [search, setSearch] = useState("");
+  const grid = useRef<HTMLDivElement>(null);
   const [vocabFilter, setVocabFilter] = useState<VocabFilter>("all");
   const [vocabTopicId, setVocabTopicId] = useState<string>("all");
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
@@ -59,7 +66,7 @@ export function VocabView({
       ? vocab
       : vocab.filter((w) => w.topicId === vocabTopicId);
 
-  const filtered = byTopic.filter((w) =>
+  const matching = byTopic.filter((w) =>
     vocabFilter === "learned"
       ? w.learned
       : vocabFilter === "new"
@@ -69,8 +76,22 @@ export function VocabView({
           : true,
   );
 
-  const spotlight =
-    filtered.find((w) => w.id === activeWordId) ?? filtered[0] ?? null;
+  const query = normalize(search);
+  const filtered = query ? matching.filter(word =>
+    [word.en, word.uz, t(word.uz)].some(text => normalize(text).includes(query)),
+  ) : matching;
+  const pages = Math.ceil(filtered.length / PAGE_SIZE);
+  const currentPage = Math.max(0, Math.min(page, pages - 1));
+  const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const spotlight = visible.find(w => w.id === activeWordId) ?? visible[0] ?? null;
+
+  function changePage(next: number) {
+    resetPractice();
+    setPage(next);
+    setActiveWordId(null);
+    grid.current?.focus();
+    grid.current?.scrollIntoView({ block: "start" });
+  }
 
   useEffect(() => {
     return () => {
@@ -107,7 +128,7 @@ export function VocabView({
     if (autoPlaying) return;
     setAutoPlaying(true);
     const run = autoPlayRunId.current;
-    for (const word of filtered) {
+    for (const word of visible) {
       if (run !== autoPlayRunId.current) return;
       setActiveWordId(word.id);
       await speakEnglishAsync(word.en, false, word.audioEnUrl, () => {
@@ -196,7 +217,7 @@ export function VocabView({
             onClick={togglePlaylist}
           >
             {autoPlaying ? <IconPause size={18} /> : <IconPlay size={18} />}
-            <span>{t(autoPlaying ? "Toʻxtatish" : "Hammasini eshit")}</span>
+            <span>{t(autoPlaying ? "Toʻxtatish" : "Tinglash")}</span>
           </button>
           <button
             type="button"
@@ -220,6 +241,7 @@ export function VocabView({
               onChange={(event) => {
                 resetPractice();
                 setActiveWordId(null);
+                setPage(0);
                 setVocabTopicId(event.target.value);
                 if (vocabFilter === "review") setVocabFilter("all");
               }}
@@ -241,6 +263,7 @@ export function VocabView({
             onChange={(event) => {
               resetPractice();
               setActiveWordId(null);
+              setPage(0);
               setVocabFilter(event.target.value as VocabFilter);
             }}
           >
@@ -254,7 +277,17 @@ export function VocabView({
         </div>
       </div>
 
-      {filtered.length === 0 && <p role="status">{t("Bu tanlovda soʻz yoʻq. Boshqa mavzu yoki holatni tanla.")}</p>}
+      <input className="input" type="search" aria-label={t("Soʻz qidirish")}
+        placeholder={t("Soʻz yoki tarjimani qidir")} value={search}
+        onChange={event => {
+          resetPractice();
+          setSearch(event.target.value);
+          setPage(0);
+          setActiveWordId(null);
+        }}
+      />
+
+      {filtered.length === 0 && <p role="status">{t("Soʻz topilmadi. Yozuvni yoki mavzuni tekshir.")}</p>}
 
       {spotlight && (
         <article className="vocab-focus">
@@ -330,8 +363,8 @@ export function VocabView({
         </article>
       )}
 
-      <div className="vocab-grid">
-        {filtered.map((w) => {
+      <div ref={grid} tabIndex={-1} className="vocab-grid">
+        {visible.map((w) => {
           const isActive = spotlight?.id === w.id;
           return (
             <button
@@ -351,6 +384,17 @@ export function VocabView({
           );
         })}
       </div>
+      {pages > 1 && (
+        <nav className="word-pages" aria-label={t("Lugʻat sahifalari")}>
+          <button className="btn" type="button" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>
+            {t("Oldingi")}
+          </button>
+          <small aria-live="polite">{currentPage + 1} / {pages}</small>
+          <button className="btn" type="button" disabled={currentPage + 1 === pages} onClick={() => changePage(currentPage + 1)}>
+            {t("Keyingi")}
+          </button>
+        </nav>
+      )}
     </section>
   );
 }
