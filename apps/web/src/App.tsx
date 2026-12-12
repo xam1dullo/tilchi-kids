@@ -135,6 +135,7 @@ export function App({ welcome }: { welcome: boolean }) {
   const vocabQuery = useQuery({
     queryKey: ["kids", "vocabulary"],
     queryFn: kidsApi.getVocabulary,
+    enabled: mode !== "onboard",
   });
 
   const trainingDueQuery = useQuery({
