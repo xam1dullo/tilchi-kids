@@ -8,6 +8,7 @@ import { Hero } from "../profile/Hero";
 import type { HeroId } from "../profile/profile";
 import { TreasureChest } from "./TreasureChest";
 import "./celebration.css";
+import "./result.css";
 
 type Props = {
   t: (text: string) => string;
@@ -57,6 +58,18 @@ function lessonSticker(lesson?: LessonDetail, id?: string): Sticker | undefined 
       if (match) return match;
     }
   }
+}
+
+function CloudBank() {
+  return (
+    <div className="reward-clouds" aria-hidden="true">
+      {["left", "right"].map(side => (
+        <svg key={side} viewBox="0 0 240 94" fill="var(--white)">
+          <path d="M0 94V25Q30-1 63 21C89-19 152 6 150 49Q185 27 203 65Q232 59 240 94Z" />
+        </svg>
+      ))}
+    </div>
+  );
 }
 
 function TreasureStage({ word, hero }: { word?: Sticker; hero?: HeroId }) {
@@ -154,6 +167,7 @@ export function RewardScene({ card, word: entry, lesson, hero, nickname, t, mute
 
   if (!opened || !card) return (
     <main className="round-reward">
+      <CloudBank />
       <div className="reward-room">
         {children}
         {card ? (
@@ -169,6 +183,7 @@ export function RewardScene({ card, word: entry, lesson, hero, nickname, t, mute
 
   return (
     <main className="chest-box" onClickCapture={ignoreRepeatTap} onKeyDown={event => { if (event.key === "Escape") results(); }}>
+      <CloudBank />
       <section className="celebration" aria-labelledby="reward-title">
         <header>
           <h1 id="reward-title" tabIndex={-1} ref={title}>

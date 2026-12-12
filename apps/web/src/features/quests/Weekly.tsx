@@ -2,7 +2,7 @@ import { restoreWeeklyWords } from "./weeklyWords";
 import { useEffect, useState } from "react";
 import type { VocabEntry } from "../../api";
 import { course } from "../../course";
-import { IconCheck, IconSpeaker } from "../../icons";
+import { IconCheck, IconSpeaker, IconStar } from "../../icons";
 import { speakEnglish } from "../../sound";
 
 type Props = {
@@ -49,7 +49,12 @@ export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
 
   return (
     <section className="garden-week">
-      <h2>{t("Haftaning uch soʻzi")}</h2>
+      <div className="row-between">
+        <h2>{t("Haftaning uch soʻzi")}</h2>
+        <span className="weekly-stars" aria-hidden="true">
+          {words.map((w, i) => <IconStar key={w.id} filled={i < step} />)}
+        </span>
+      </div>
       <div aria-live="polite">
         {done ? (
           <p>{t("Uchala soʻzni ham topding! Dushanba kuni yana mashq qilamiz.")}</p>

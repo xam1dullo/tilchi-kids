@@ -1,11 +1,30 @@
 .lesson-stage.training-deck {
   max-width: 580px;
+  min-height: 100svh;
+  justify-content: center;
   padding-bottom: max(24px, env(safe-area-inset-bottom));
   overflow-wrap: anywhere;
 }
 
 .training-deck .lesson-header {
   text-align: center;
+}
+
+.training-deck .lesson-header strong {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.training-deck .lesson-header .btn {
+  background: var(--white);
+}
+
+.training-deck :is(.flashcard, .card) {
+  box-shadow: 0 8px 0 var(--surface-lip);
+  border-radius: var(--radius-cover);
 }
 
 .training-deck .flashcard {
@@ -17,19 +36,41 @@
 .training-deck .training-word {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-direction: column;
+  color: var(--brand);
   max-width: 100%;
 }
 
 .training-deck .training-word .fruit-art {
-  width: clamp(68px, 20vw, 110px);
+  width: clamp(84px, 17svh, 172px);
   height: auto;
+}
+
+.training-deck .training-meaning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+
+.training-deck .flashcard p[role="status"] {
+  font-size: var(--t-sm);
 }
 
 .training-deck .training-answer {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   justify-items: center;
+}
+
+.training-deck .flashcard:has(.training-answer) .training-word {
+  flex-direction: row;
+}
+
+.training-deck .flashcard:has(.training-answer) .fruit-art {
+  width: clamp(52px, 10svh, 96px);
 }
 
 .training-deck .training-answer .btn {
@@ -37,6 +78,7 @@
 }
 
 .training-deck .flashcard-actions {
+  margin-top: 8px;
   scroll-margin-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
@@ -47,14 +89,15 @@
 
 .training-deck .flashcard-actions .btn,
 .training-deck .speaker-row .btn {
-  padding: 4px 12px;
+  padding: 4px 10px;
+  gap: 8px;
 }
 
 .training-deck .practice-results {
   width: 100%;
 }
 
-@media (max-width: 380px), (max-height: 700px) {
+@media (max-width: 440px), (max-height: 700px) {
   .training-deck .speaker-row .btn,
   .training-deck .training-answer .btn {
     font-size: var(--t-sm);
@@ -67,11 +110,38 @@
     padding: 12px 12px 18px;
   }
 
-  .training-deck .training-word .fruit-art {
-    width: 56px;
+  .training-deck .flashcard-actions {
+    gap: 8px;
+  }
+
+  .training-deck .flashcard-actions .btn {
+    font-size: var(--t-sm);
+    padding-inline: 4px;
+    min-height: 48px;
+  }
+
+  .training-deck .training-answer p {
+    font-size: var(--t-sm);
   }
 
   .training-deck h1 {
     font-size: var(--t-lg);
+  }
+}
+
+
+@media (max-height: 640px) {
+  .lesson-stage.training-deck {
+    padding-block: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .training-deck .flashcard {
+    gap: 8px;
+    padding: 8px 12px 14px;
+  }
+
+  .training-deck .training-answer .btn {
+    margin-top: 0;
   }
 }

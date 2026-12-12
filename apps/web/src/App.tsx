@@ -979,74 +979,73 @@ export function App({ welcome }: { welcome: boolean }) {
 
   return (
     <div className="play-shell">
-      <nav className="rail" aria-label={t("Asosiy navigatsiya")}>
-        <button
-          type="button"
-          aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
-          className={`nav-item ${tab === "learn" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => openTab("learn")}
-        >
-          <IconPath />
-          <span>{t("Xarita")}</span>
-        </button>
-        <button
-          type="button"
-          aria-current={tab === "quests" && mode === "shell" ? "page" : undefined}
-          className={`nav-item ${tab === "quests" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => openTab("quests")}
-        >
-          <IconQuest />
-          <span>{t("Bogʻ")}</span>
-        </button>
-        <button
-          type="button"
-          aria-current={tab === "vocab" && mode === "shell" ? "page" : undefined}
-          className={`nav-item ${tab === "vocab" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => openTab("vocab")}
-        >
-          <IconBook />
-          <span>{t("Lugʻat")}</span>
-        </button>
-        <button
-          type="button"
-          aria-current={tab === "parent" && mode === "shell" ? "page" : undefined}
-          className={`nav-item ${tab === "parent" && mode === "shell" ? "nav-item-active" : ""}`}
-          onClick={() => {
-            setParentNotice(null);
-            setCopiedReport(false);
-            openTab("parent");
-          }}
-        >
-          <IconFamily />
-          <span>{t("Ota-ona")}</span>
-        </button>
-      </nav>
+      <header className="game-header">
+        <Wordmark />
+        <nav className="rail" aria-label={t("Asosiy navigatsiya")}>
+          <button
+            type="button"
+            aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
+            className={`nav-item ${tab === "learn" && mode === "shell" ? "nav-item-active" : ""}`}
+            onClick={() => openTab("learn")}
+          >
+            <IconPath />
+            <span>{t("Xarita")}</span>
+          </button>
+          <button
+            type="button"
+            aria-current={tab === "quests" && mode === "shell" ? "page" : undefined}
+            className={`nav-item ${tab === "quests" && mode === "shell" ? "nav-item-active" : ""}`}
+            onClick={() => openTab("quests")}
+          >
+            <IconQuest />
+            <span>{t("Bogʻ")}</span>
+          </button>
+          <button
+            type="button"
+            aria-current={tab === "vocab" && mode === "shell" ? "page" : undefined}
+            className={`nav-item ${tab === "vocab" && mode === "shell" ? "nav-item-active" : ""}`}
+            onClick={() => openTab("vocab")}
+          >
+            <IconBook />
+            <span>{t("Lugʻat")}</span>
+          </button>
+          <button
+            type="button"
+            aria-current={tab === "parent" && mode === "shell" ? "page" : undefined}
+            className={`nav-item ${tab === "parent" && mode === "shell" ? "nav-item-active" : ""}`}
+            onClick={() => {
+              setParentNotice(null);
+              setCopiedReport(false);
+              openTab("parent");
+            }}
+          >
+            <IconFamily />
+            <span>{t("Ota-ona")}</span>
+          </button>
+        </nav>
+        <select className="course-select" value={course} aria-label={t("Oʻrganiladigan til")}
+          disabled={busy} onChange={e => {
+            if (tab === "parent" && data?.signedIn && profile &&
+              (childInput !== profile.childName || goalInput !== profile.dailyGoalMin) &&
+              !window.confirm(t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?"))) return;
+            switchCourse(e.target.value === "ru" ? "ru" : "en", tab);
+          }}>
+          <option value="en">{t(courseName.en)}</option>
+          <option value="ru">{t(courseName.ru)}</option>
+        </select>
+        <div className="header-actions">
+          <IconButton
+            label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
+            aria-pressed={muted}
+            onClick={() => setMuted((m) => !m)}
+          >
+            {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
+          </IconButton>
+          {scriptPicker}
+        </div>
+      </header>
 
       <main className="stage">
-        <header className="game-header">
-          <Wordmark />
-          <select className="course-select" value={course} aria-label={t("Oʻrganiladigan til")}
-            disabled={busy} onChange={e => {
-              if (tab === "parent" && data?.signedIn && profile &&
-                (childInput !== profile.childName || goalInput !== profile.dailyGoalMin) &&
-                !window.confirm(t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?"))) return;
-              switchCourse(e.target.value === "ru" ? "ru" : "en", tab);
-            }}>
-            <option value="en">{t(courseName.en)}</option>
-            <option value="ru">{t(courseName.ru)}</option>
-          </select>
-          <div className="header-actions">
-            <IconButton
-              label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
-              aria-pressed={muted}
-              onClick={() => setMuted((m) => !m)}
-            >
-              {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
-            </IconButton>
-            {scriptPicker}
-          </div>
-        </header>
-
         {(errorMsg || pathQuery.isError) && (
           <div className="card">
             <p role="alert">
@@ -1073,11 +1072,7 @@ export function App({ welcome }: { welcome: boolean }) {
         {mode === "paywall" && (
           <section className="card">
             <div className="mascot-card">
-              <img
-                src="/art/tilchi-mascot.jpg"
-                alt="Tilchi Kids maskoti"
-                className="mascot-img"
-              />
+              <Hero id={learner?.hero ?? "fox"} size={76} />
               <h1>{t(`Bugungi ${freeLimit} ta bepul dars tugadi`)}</h1>
             </div>
             <p>{t("Ertaga yangi darslarni boshlashing mumkin.")}</p>

@@ -9,11 +9,113 @@
   gap: 8px;
 }
 
+.family-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.family-heading p {
+  margin-top: 8px;
+}
+
+.family-flight {
+  flex: none;
+  width: min(24%, 200px);
+}
+
+.family-intro:has(.family-totals),
 .family-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   align-items: start;
   gap: 24px;
+}
+
+.family-intro:has(.family-totals) {
+  align-items: center;
+}
+
+.family-totals {
+  padding-inline: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.family-totals h2 {
+  font-size: var(--t-md);
+}
+
+.family-view .family-totals .practice-results {
+  grid-template-columns: 1fr 1fr 1.5fr;
+}
+
+.family-week {
+  margin: 8px 0;
+}
+
+.family-week figcaption {
+  font-weight: 700;
+}
+
+.family-week dl {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 12px 0 0;
+  font-size: var(--t-sm);
+}
+
+.family-week dl div,
+.family-week dd,
+.family-view .practice-results div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+}
+
+.family-week dd {
+  flex-direction: column;
+  font-weight: 700;
+  margin: 0;
+}
+
+.family-week dd span {
+  width: 20px;
+  background: var(--brand);
+  border-radius: 4px 4px 0 0;
+}
+
+.family-view .practice-results {
+  margin-block: 4px;
+  text-align: center;
+}
+
+.family-view .practice-results div {
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.family-view h3,
+.family-view h2,
+.family-view .family-policy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.family-view .family-policy {
+  font-weight: 700;
+  min-height: 44px;
+  color: var(--brand);
+}
+
+.family-view h3 svg,
+.family-view h2 svg {
+  color: var(--brand);
+  flex: none;
 }
 
 .family-stack,
@@ -26,7 +128,19 @@
 
 .family-block {
   gap: 16px;
-  padding: 20px;
+  padding: 24px;
+}
+
+.family-settings {
+  gap: 12px;
+}
+
+.family-view .family-faq {
+  gap: 8px;
+}
+
+.family-faq summary::marker {
+  color: var(--brand);
 }
 
 .family-paper {
@@ -43,11 +157,8 @@
   gap: 12px;
 }
 
-.family-view .practice-results dt {
-  min-height: 1.5em;
-}
-
 .family-view .practice-results dd {
+  color: var(--brand);
   font-size: var(--t-lg);
 }
 
@@ -61,7 +172,7 @@
   cursor: pointer;
   font-weight: 700;
   min-height: 44px;
-  padding: 10px;
+  padding: 10px 8px;
 }
 
 .family-view details[open] > :not(summary) {
@@ -75,7 +186,6 @@
 }
 
 .family-view a {
-  color: var(--ink);
   text-underline-offset: 4px;
 }
 
@@ -94,10 +204,12 @@
 }
 
 @media (max-width: 760px) {
+  .family-intro:has(.family-totals),
   .family-columns {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .family-totals,
   .family-block {
     padding: 0;
   }
@@ -112,8 +224,12 @@
 }
 
 @media (max-width: 500px) {
-  .family-view .practice-results dt {
-    min-height: 3em;
+  .family-heading p {
+    font-size: var(--t-sm);
+  }
+
+  .family-settings {
+    gap: 24px;
   }
 
   .family-block {
@@ -121,19 +237,19 @@
   }
 }
 
-@media (max-width: 360px) {
-  .family-view .practice-results {
+@media (max-width: 380px) {
+  .family-week time span {
+    display: none;
+  }
+
+  .family-view .family-block .practice-results {
     grid-template-columns: minmax(0, 1fr);
+    text-align: left;
   }
 
-  .family-view .practice-results div {
-    display: flex;
-    align-items: center;
+  .family-view .family-block .practice-results div {
+    flex-direction: row;
     justify-content: space-between;
-  }
-
-  .family-view .practice-results dt {
-    min-height: 0;
   }
 }
 

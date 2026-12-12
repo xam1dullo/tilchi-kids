@@ -7,7 +7,9 @@ import { useRef, useState } from "react";
 import { StickerPractice } from "./StickerPractice";
 import type { PathResponse, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
-import { IconCards, IconCrown, IconLock } from "../../icons";
+import { IconCards, IconCheck, IconCrown, IconDrop, IconLock, IconQuest, IconStar } from "../../icons";
+
+const STICKER_BATCH = 12;
 
 type Props = {
   t: (text: string) => string;
@@ -31,7 +33,9 @@ export function QuestsView({
   onStartTraining,
 }: Props) {
   const [selected, setSelected] = useState<string>();
+  const grid = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const [albumLimit, setAlbumLimit] = useState(STICKER_BATCH);
   const [albumTopicId, setAlbumTopicId] = useState<string>("all");
   const { profile } = data;
   const albumIds = new Set(profile.albumIds ?? []);
@@ -52,6 +56,7 @@ export function QuestsView({
   const reviewTopic = data.topics.find((topic) =>
     topic.lessons.some((l) => l.id === reviewLesson?.id),
   );
+  const albumSize = albumTopicId === "all" ? vocab.length : vocab.filter(w => w.topicId === albumTopicId).length;
   const filteredAlbum =
     albumTopicId === "all"
       ? unlocked
@@ -72,95 +77,77 @@ export function QuestsView({
           storageKey={storageKey}
         />
       )}
-      <section className="garden-recall">
-        <div className="row-between">
-          <h2>{t("Eslab koʻramiz")}</h2>
-          {dueCount > 0 && (
-            <span className="num">
-              {dueCount} {t("karta")}
-            </span>
-          )}
-        </div>
-        <p>
-          {t(
-            "Kartani ochmasdan oldin soʻzni aytib koʻr.",
-          )}
-        </p>
-        <div className="row">
-          <button
-            type="button"
-            disabled={busy}
-            className="btn btn-green"
-            onClick={() => onStartTraining()}
-          >
-            <IconCards size={20} />
-            <span>{t("Fleshkartalar")}</span>
-          </button>
-          {reviewLesson && (
+      <div className="garden-training">
+        <section className="garden-section">
+          <div className="row-between">
+            <h2>{t("Kunlik vazifalar")}</h2>
+            <strong className="num">{data.quests.filter(q => q.done).length}/{data.quests.length}</strong>
+          </div>
+          {data.quests.map(q => (
+            <div key={q.id} className="quest-row" data-done={q.done}>
+              <span className="quest-symbol">
+                {q.done ? <IconCheck /> : q.id === "q-lessons" ? <IconDrop /> :
+                  q.id === "q-xp" ? <IconStar filled /> : <IconQuest />}
+              </span>
+              <div className="row-between">
+                <p>{t(q.titleUz)}</p>
+                <strong className="num">{q.current}/{q.target}</strong>
+              </div>
+              <div className="track" role="progressbar" aria-label={t(q.titleUz)}
+                aria-valuenow={q.current} aria-valuemax={q.target}>
+                <div className="fill" style={{ width: `${(q.current / q.target) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </section>
+        <section className="garden-recall">
+          <div className="row-between">
+            <h2>{t("Eslab koʻramiz")}</h2>
+            {dueCount > 0 && (
+              <span className="num">
+                {dueCount} {t("karta")}
+              </span>
+            )}
+          </div>
+          <p>
+            {t(
+              "Kartani ochmasdan oldin soʻzni aytib koʻr.",
+            )}
+          </p>
+          <div className="row">
             <button
               type="button"
               disabled={busy}
-              className="btn btn-blue"
-              onClick={() => onStartLesson(reviewLesson.id)}
+              className="btn btn-green"
+              onClick={() => onStartTraining()}
             >
-              {reviewTopic
-                ? t(`${reviewTopic.titleUz}: qayta mashq`)
-                : t("Mashq qilish")}
+              <IconCards size={20} />
+              <span>{t("Fleshkartalar")}</span>
             </button>
-          )}
-        </div>
-      </section>
-
-      <section className="garden-section">
-        <h2>{t("Kunlik vazifalar")}</h2>
-        {data.quests.map((q) => (
-          <div key={q.id} className="quest-row">
-            <div className="row-between">
-              <p>{t(q.titleUz)}</p>
-              <strong className="num">
-                {q.current}/{q.target}
-              </strong>
-            </div>
-            <div className="track">
-              <div
-                className="fill"
-                style={{
-                  width: `${Math.round((q.current / q.target) * 100)}%`,
-                }}
-              />
-            </div>
+            {reviewLesson && (
+              <button
+                type="button"
+                disabled={busy}
+                className="btn btn-blue"
+                onClick={() => onStartLesson(reviewLesson.id)}
+              >
+                {reviewTopic
+                  ? t(`${reviewTopic.titleUz}: qayta mashq`)
+                  : t("Mashq qilish")}
+              </button>
+            )}
           </div>
-        ))}
-      </section>
-
-      <section className="garden-section">
-        <h2>{t("Nishonlarim")}</h2>
-        <div className="garden-badges">
-          {data.achievements.map((a) => (
-            <div
-              key={a.id}
-              data-earned={a.unlocked}
-            >
-              <span>{a.unlocked ? <IconCrown size={24} /> : <IconLock size={24} />}</span>
-              <span>{t(a.titleUz)}</span>
-              <small>{t(a.unlocked ? "Ochildi" : "Yopiq")}</small>
-            </div>
-          ))}
-        </div>
-      </section>
+        </section>
+      </div>
 
       <section className="garden-section">
         <div className="row-between">
           <h2>{t("Stikerlarim")}</h2>
           <strong className="num">
-            {unlocked.length}/{vocab.length}
+            {filteredAlbum.length}/{albumSize}
           </strong>
         </div>
-        <p>
-          {t(
-            "Stikerni tanla, soʻzni tingla va maʼnosini top.",
-          )}
-        </p>
+        {filteredAlbum.length > 0 && <p>{t("Stikerni tanla, soʻzni tingla va maʼnosini top.")}</p>}
         <div className="topic-filter">
           <label htmlFor="album-topic">{t("Albom mavzusi")}</label>
           <select
@@ -169,6 +156,7 @@ export function QuestsView({
             value={albumTopicId}
             onChange={(event) => {
               setSelected(undefined);
+              setAlbumLimit(STICKER_BATCH);
               setAlbumTopicId(event.target.value);
             }}
           >
@@ -178,7 +166,12 @@ export function QuestsView({
             ))}
           </select>
         </div>
-        {!filteredAlbum.length && <p role="status">{t("Stiker olish uchun bekatni tugatib, sandiqni och.")}</p>}
+        {!filteredAlbum.length && (
+          <div className="album-empty" role="status">
+            <IconLock />
+            <p>{t("Stiker olish uchun bekatni tugatib, sandiqni och.")}</p>
+          </div>
+        )}
         {sticker && (
           <StickerPractice
             muted={muted}
@@ -192,8 +185,8 @@ export function QuestsView({
             }}
           />
         )}
-        <div className="album-grid" hidden={!!sticker}>
-          {filteredAlbum.map((w) => {
+        <div className="album-grid" ref={grid} hidden={!!sticker || !filteredAlbum.length}>
+          {filteredAlbum.slice(0, albumLimit).map((w) => {
             return (
               <button
                 key={`alb-${w.id}`}
@@ -211,6 +204,33 @@ export function QuestsView({
               </button>
             );
           })}
+        </div>
+        {!sticker && filteredAlbum.length > albumLimit && (
+          <button type="button" className="btn album-more" onClick={() => {
+            setAlbumLimit(albumLimit + STICKER_BATCH);
+            requestAnimationFrame(() => grid.current?.querySelectorAll("button")[albumLimit]?.focus());
+          }}>
+            {t("Yana koʻrsatish")} ({albumLimit}/{filteredAlbum.length})
+          </button>
+        )}
+      </section>
+
+      <section className="garden-section">
+        <div className="row-between">
+          <h2>{t("Nishonlarim")}</h2>
+          <strong className="num">{data.achievements.filter(a => a.unlocked).length}/{data.achievements.length}</strong>
+        </div>
+        <div className="garden-badges">
+          {data.achievements.map((a) => (
+            <div
+              key={a.id}
+              data-earned={a.unlocked}
+            >
+              <span>{a.unlocked ? <IconCrown size={24} /> : <IconLock size={24} />}</span>
+              <strong>{t(a.titleUz)}</strong>
+              <small>{t(a.unlocked ? "Ochildi" : "Yopiq")}</small>
+            </div>
+          ))}
         </div>
       </section>
     </div>

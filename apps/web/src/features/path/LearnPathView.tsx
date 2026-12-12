@@ -5,7 +5,7 @@ import { returnWords } from "./returnWords";
 import { marketWords } from "../lesson/games/MarketGame";
 import type { PathResponse, VocabEntry } from "../../api";
 import { course } from "../../course";
-import { IconCards, IconCheck, IconCrown, IconDrop, IconFlame, IconLock, IconMic, IconNext, IconPlay } from "../../icons";
+import { IconCards, IconCheck, IconCrown, IconDrop, IconFlame, IconLock, IconMic, IconNext, IconPath, IconPlay, IconQuest, IconStar } from "../../icons";
 import { RoundStars } from "../lesson/RoundStars";
 import { gardenState } from "./garden";
 import { Orchard } from "./Orchard";
@@ -26,6 +26,22 @@ type Props = {
   onStartBoss: (topicId: string) => void;
   onStartTraining?: (topicId?: string) => void;
 };
+
+// The shared animal cover shows pets. Give the sea route its own first word.
+function WhaleCover() {
+  return (
+    <svg className="world-picture" viewBox="0 0 240 240" aria-hidden="true">
+      <path fill="var(--brand)" d="M83 68C50 59 66 35 83 68 M91 64C79 6 112 23 91 64 M99 68C117 30 139 60 99 68" />
+      <path fill="var(--brand)" d="M183 118Q189 85 219 88Q222 121 197 134C186 214 25 223 25 137C25 75 97 52 140 108Q173 151 177 133Q146 120 153 94Q175 95 183 118" />
+      <path fill="var(--surface-lip)" d="M29 158Q99 189 176 168C145 199 52 212 29 158" />
+      <path fill="var(--brand)" d="M92 159Q123 152 135 186Q95 193 92 159" />
+      <circle fill="var(--brand-ink)" cx="69" cy="129" r="9" />
+      <circle fill="var(--brand)" cx="66" cy="126" r="3" />
+      <circle fill="var(--accent)" cx="81" cy="145" r="6" />
+      <path fill="none" stroke="var(--brand-ink)" strokeWidth="4" strokeLinecap="round" d="M35 143Q47 154 58 143" />
+    </svg>
+  );
+}
 
 export function LearnPathView({
   t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday, resumeLessonId = checkpoint?.lessonId, onSelectTopic, onStartMiniGame,
@@ -83,10 +99,11 @@ export function LearnPathView({
       <section className={`game-island world-hero${isOrchard ? " orchard-island" : ""}`}>
         {isOrchard
           ? <Orchard key={profile.id} profile={profile} t={t} />
+          : topic.id === "topic-sea" ? <WhaleCover />
           : <img className="world-picture" src={topic.artUrl} alt="" />}
         <div className="garden-copy">
           <strong className="world-kicker">
-            {t(topic.titleUz)} · {t(`${position}-bekat`)}
+            <IconQuest size={20} /> {t(topic.titleUz)} · {t(`${position}-bekat`)}
           </strong>
           <h1 ref={hero} tabIndex={-1}>{t(title)}</h1>
           {pending && <strong className="world-question num">{t(pending.status)}</strong>}
@@ -115,7 +132,15 @@ export function LearnPathView({
         </section>
       )}
       <section className="world-route">
-        <h2>{t("Bekatlar")}</h2>
+        <div className="route-heading">
+          <h2>{t("Bekatlar")}</h2>
+          <div className="game-meters">
+            <span><IconDrop size={20} />{t(stage)} · {drops} {t("tomchi")}</span>
+            <span><IconFlame size={20} />{profile.streakDays} {t("kun")}</span>
+            <span><IconStar filled size={20} />{profile.xp} XP</span>
+          </div>
+          {data.streakCanRecover && <p>{t("Xush kelibsan! Bir darsni tugatsang, kunlar seriyang davom etadi.")}</p>}
+        </div>
         <ol>
           {stops.map((lesson) => {
             const isBoss = lesson.id === boss.id;
@@ -124,20 +149,31 @@ export function LearnPathView({
             const here = lesson.id === current.id;
             const label = (
               <>
-                {locked ? <IconLock /> : isBoss ? <IconCrown /> : lesson.completed ? <IconCheck /> : <IconPlay />}
+                <span className="station-marker">
+                  {isBoss ? <IconCrown size={30} /> : locked ? <IconLock /> : lesson.completed ? <IconCheck /> : <IconPlay />}
+                  {locked && isBoss && <span><IconLock size={16} /></span>}
+                </span>
                 <strong>{t(lesson.titleUz)}</strong>
                 {score && <RoundStars t={t} stars={score.stars} />}
               </>
             );
             return (
-              <li key={lesson.id} aria-current={here ? "step" : undefined}>
-                {here || locked ? (
+              <li key={lesson.id} data-complete={lesson.completed} aria-current={here ? "step" : undefined}>
+                <svg className="station-track" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 20 Q100 -12 200 20" vectorEffect="non-scaling-stroke" />
+                  <path d="M100 0 V40" vectorEffect="non-scaling-stroke" />
+                </svg>
+                {locked ? (
                   <div className="world-stop-label">
                     {label}
-                    {here && <small>{t(locked ? "Ertaga" : "Shu yerdasan")}</small>}
+                    {here && <small>{t("Ertaga")}</small>}
                   </div>
                 ) : (
-                  <button type="button" disabled={busy} onClick={() => play(lesson.id)}>{label}</button>
+                  <button type="button" className={here ? "world-stop-label" : undefined}
+                    disabled={busy} onClick={() => play(lesson.id)}>
+                    {label}
+                    {here && <small>{t("Shu yerdasan")}</small>}
+                  </button>
                 )}
               </li>
             );
@@ -150,15 +186,15 @@ export function LearnPathView({
           <div>
             {words.length >= 2 && (
               <button type="button" className="btn" disabled={busy} onClick={() => onStartMiniGame("memory", topic.id, words)}>
-                <IconCards /> {t("Juftini top")}
+                <IconCards size={32} /> {t("Juftini top")}
               </button>
             )}
             <button type="button" className="btn" disabled={busy} onClick={() => onStartMiniGame("say", topic.id, words)}>
-              <IconMic /> {t("Ayt")}
+              <IconMic size={32} /> {t("Ayt")}
             </button>
             {fruits.length >= 3 && (
               <button type="button" className="btn" disabled={busy} onClick={() => onStartMiniGame("market", topic.id, fruits)}>
-                <img src="/art/fruit/cherries.webp" width="24" height="24" alt="" />{t("Tilchi bozori")}
+                <img src="/art/fruit/cherries.webp" width="36" height="36" alt="" />{t("Tilchi bozori")}
               </button>
             )}
             {!practice && onStartTraining && !recall.length && !!reviewWords.length && (
@@ -170,14 +206,12 @@ export function LearnPathView({
           </div>
         </section>
       )}
-      <div className="game-meters">
-        <span><IconDrop size={20} />{t(stage)} · {drops} {t("tomchi")}</span>
-        <span><IconFlame size={20} />{profile.streakDays} {t("kun")}</span>
-        <span>{profile.xp} XP</span>
-      </div>
-      {data.streakCanRecover && <p>{t("Xush kelibsan! Bir darsni tugatsang, kunlar seriyang davom etadi.")}</p>}
       <details className="world-atlas" ref={atlas}>
-        <summary>{t("Sayohat xaritasi")} · {topics.length} {t("mavzu")}</summary>
+        <summary>
+          <IconPath /> {t("Sayohat xaritasi")}
+          <span>{topics.length} {t("mavzu")}</span>
+          <IconNext />
+        </summary>
         <p>{t("Bekatlardan oʻtib, yangi mavzularni och.")}</p>
         <div>
           {topics.map((world, index) => {

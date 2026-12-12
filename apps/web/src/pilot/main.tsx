@@ -143,7 +143,7 @@ function Notebook() {
     onClose={cancel} onFinish={value => save(typeof value === "number" ? { recall: value } : { retestTheme: value })}/>;
 
   return <main className="notebook" inert={reading}>
-    <header><Hero id="owl" size={76}/><div><b>Tilchi Kids</b>
+    <header><Hero id="fox" size={76}/><div><b>Tilchi Kids</b>
       <h1>{screen === "home" ? "Kuzatuv daftari" : code(id) + (entry.course === "en" ? " · Ingliz tili" : " · Rus tili")}</h1></div></header>
     {screen !== "home" ? <Attempt mode={screen} save={save} cancel={cancel}/> :
       <div className="spread">

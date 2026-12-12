@@ -1,0 +1,91 @@
+.round-reward, .chest-box {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface);
+}
+.reward-clouds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.reward-clouds svg {
+  position: absolute;
+  width: clamp(62px, 26vw, 470px);
+  top: 16%;
+}
+.reward-clouds svg:last-child {
+  right: 0;
+  top: 45%;
+  transform: scaleX(-1);
+}
+.round-reward .reward-room {
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 460px);
+  padding: 0;
+  gap: clamp(10px, 1.8svh, 20px);
+  overflow-wrap: anywhere;
+}
+.round-reward .reward-room .round-stars {
+  --star-size: clamp(48px, 14vw, 76px);
+  align-items: end;
+  gap: 0;
+  color: var(--brand);
+}
+.round-reward .reward-room .round-stars svg {
+  width: var(--star-size);
+  height: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px var(--brand));
+}
+.round-reward .reward-room .round-stars svg:nth-child(2) {
+  width: calc(1.28 * var(--star-size));
+  margin-bottom: calc(.18 * var(--star-size));
+}
+.round-reward .reward-room .round-stars svg:first-child { transform: rotate(-14deg) }
+.round-reward .reward-room .round-stars svg:last-child { transform: rotate(14deg) }
+.round-reward .round-stars path[fill="currentColor"] { fill: var(--accent) }
+.round-reward .round-stars path[fill="none"] { fill: var(--white) }
+.round-reward .round-stars::before, .round-reward .round-stars::after {
+  content: "";
+  margin-bottom: calc(.25 * var(--star-size));
+  width: calc(.8 * var(--star-size));
+  aspect-ratio: 1.2;
+  background: var(--brand);
+  clip-path: polygon(0 0, 100% 26%, 100% 100%, 55% 90%, 41% 69%, 84% 79%, 84% 69%, 30% 55%, 17% 34%, 84% 50%, 84% 40%, 11% 21%);
+}
+.round-reward .round-stars::after { transform: scaleX(-1) }
+.round-reward .reward-meter {
+  gap: 24px;
+  font-size: var(--t-lg);
+  color: var(--brand);
+}
+.reward-room .practice-words button {
+  flex: 1 1 0;
+  max-width: 102px;
+  background: var(--white);
+  padding: 10px 4px;
+  box-shadow: 0 4px var(--surface-lip);
+}
+.reward-room .practice-words button:is(:hover, :focus-visible) { box-shadow: 0 4px var(--brand) }
+.reward-room .practice-words .fruit-art { width: min(100%, 64px); height: auto; aspect-ratio: 1 }
+.reward-room > .btn-surface, .celebration .btn-surface { background: var(--white); box-shadow: none }
+.reward-room .chest-trigger { padding: 0 8px; min-height: 64px }
+.chest-trigger span { width: 64px; height: 54px; margin-top: -6px; --brand: var(--paper-light); --white: var(--action-ink) }
+
+@media (max-width: 740px) {
+  .reward-clouds svg { width: 16%; top: 3% }
+  .reward-clouds svg:last-child { top: 15% }
+}
+@media (max-height: 720px), (max-width: 360px) {
+  main.round-reward { padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)) }
+  .round-reward .reward-room { gap: 9px }
+  .round-reward .reward-room .round-stars { --star-size: 40px }
+  .round-reward .reward-meter { font-size: var(--t-md) }
+  .reward-room .practice-words button { padding: 6px 3px }
+  .reward-room .practice-words .fruit-art { width: 42px }
+  .reward-room .btn { min-height: 48px }
+  .chest-trigger span { width: 54px; height: 46px }
+}

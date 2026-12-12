@@ -24,6 +24,8 @@ describe("rolling parent report", () => {
     expect(report.range).toBe("27.12.2026 – 02.01.2027");
     expect(report.current.days).toBe(2);
     expect(report.previous.days).toBe(2);
+    expect(report.dailyLessons.map(({ lessons }) => lessons)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+    expect(report.dailyLessons[6].day).toBe("2027-01-02");
     expect(weeklyReport([day("2026-12-26")], now - 1).current.days).toBe(1);
     expect(weeklyReport([day("2026-12-26")], now).current.days).toBe(0);
   });

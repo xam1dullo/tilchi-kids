@@ -1,12 +1,20 @@
 .learner-setup {
-  width: min(100%, 480px);
+  width: min(100%, 532px);
   min-width: 0;
+  --inset: clamp(16px, 5vw, 36px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
+  padding: 0 var(--inset) var(--inset);
+  background: var(--white);
+  border-radius: var(--radius-cover);
+  box-shadow: 0 6px 0 var(--surface-lip);
   overflow-wrap: anywhere;
 }
 
+.learner-passport,
 .learner-tools,
+.learner-tools strong,
 .learner-actions {
   display: flex;
   align-items: center;
@@ -14,7 +22,28 @@
   gap: 12px;
 }
 
-.learner-tools { font-size: var(--t-sm) }
+.learner-passport {
+  margin-inline: calc(-1 * var(--inset));
+  padding-block: 13px;
+  justify-content: center;
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-radius: var(--radius-cover) var(--radius-cover) 0 0;
+}
+
+.learner-tools {
+  margin-block: -14px;
+  font-size: var(--t-sm);
+}
+
+.learner-progress { display: flex; gap: 4px }
+.learner-progress span {
+  width: 10px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-lip);
+}
+.learner-progress [data-reached=true] { background: var(--brand) }
 
 .learner-setup button:not(.btn) {
   min-height: 48px;
@@ -26,6 +55,8 @@
   border: 0;
   padding: 0 4px;
 }
+.learner-tools button:hover,
+.learner-actions button:not(.btn):hover { text-decoration: underline }
 
 .learner-heading,
 .learner-summary {
@@ -35,18 +66,39 @@
   gap: 10px;
 }
 
+.learner-pilot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  position: relative;
+}
+.learner-pilot::before,
+.learner-pilot::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 26px;
+  left: 50%;
+  margin-left: -98px;
+  top: 26%;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 66% 34%, 100% 50%, 66% 66%, 50% 100%, 34% 66%, 0 50%, 34% 34%);
+}
+.learner-pilot::after { margin-left: 78px; top: 54%; width: 16px; height: 20px }
+
 .learner-heading h1 {
   font-size: var(--t-lg);
   letter-spacing: -.02em;
   outline: none;
 }
 
-.learner-name {
-  display: grid;
-  gap: 10px;
+.learner-name { display: grid; gap: 10px }
+.learner-name input {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
 }
-
-.learner-name input { width: 100%; min-width: 0 }
+.learner-name input[aria-invalid=true] + small { font-weight: 700 }
 .learner-name label, .learner-setup legend { font-weight: 700 }
 .learner-setup fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
 .learner-setup legend { padding: 0; margin-bottom: 10px }
@@ -58,7 +110,7 @@
 }
 
 .learner-three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-
+.learner-heroes { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .learner-options button[type=button] {
   position: relative;
   display: flex;
@@ -69,40 +121,54 @@
   padding: 12px 4px;
   line-height: 1.25;
   border-radius: var(--radius-control);
-  background: var(--white);
+  background: var(--surface);
 }
-
+.learner-options button[aria-pressed=false]:hover { background: var(--surface-lip) }
 .learner-options button[aria-pressed=true] {
-  background: var(--green);
-  color: var(--forest);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
-
-.learner-check { position: absolute; top: 3px; right: 3px }
+.learner-options button[aria-pressed=false] > svg { color: var(--brand) }
+.learner-heroes button > svg { width: min(100%, 78px); height: auto }
+.learner-check { position: absolute; top: 6px; right: 6px; display: flex }
 .learner-swatch {
-  width: 38px;
-  height: 22px;
-  border-radius: 5px;
-  background: linear-gradient(115deg, var(--paper-deep) 50%, var(--forest) 50%);
+  width: 32px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--brand);
+  box-shadow: inset -11px 0 var(--accent), 0 0 0 2px var(--white);
 }
-.learner-swatch[data-theme=garden] { --paper-deep: #e6d8b8; --forest: #243b29 }
+.learner-swatch[data-theme=garden] { --brand: var(--garden-brand) }
 .learner-actions .btn { flex: 1; padding-inline: 8px }
-.learner-summary {
-  padding: 20px;
-  border-radius: var(--radius-cover);
-  background: var(--white);
-}
 .learner-summary p { max-width: 32ch }
 
-@media (max-width: 440px) {
+@media (max-width: 480px) {
   .learner-options button[type=button] { font-size: var(--t-sm) }
-  .learner-setup { gap: 16px }
-  .learner-three button[type=button] { padding-block: 16px }
+  .learner-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .learner-setup { gap: 18px }
+  .learner-tools { margin-block: -10px }
+  .learner-tools strong { gap: 6px }
 }
 
-@media (max-height: 650px) {
-  .learner-setup { gap: 10px }
-  .learner-summary > svg { width: 92px; height: 92px }
-  .learner-summary { padding: 14px }
+@media (max-width: 370px) {
+  .learner-progress { display: none }
+}
+
+@media (max-height: 700px) {
+  .learner-setup { gap: 12px; padding-bottom: 16px }
+  .learner-tools { margin-block: -10px }
+  .learner-passport { padding-block: 6px }
+  .learner-pilot > svg { width: 84px; height: 84px }
   .learner-heroes button > svg { width: 52px; height: 52px }
   .learner-options button[type=button] { padding-block: 8px }
+  .learner-name { gap: 6px }
+}
+
+@media (max-height: 600px) {
+  .learner-setup { gap: 10px }
+  .learner-tools { margin-block: -9px }
+  .learner-setup legend { margin-bottom: 6px }
+  .learner-options { gap: 8px }
+  .learner-options button[type=button] { padding-block: 5px; gap: 3px }
+  .learner-heroes button > svg { width: 48px; height: 48px }
 }

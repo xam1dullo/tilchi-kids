@@ -38,13 +38,20 @@ export function weeklyReport(rows: Days = [], now = Date.now()) {
   const today = date(0);
   const start = date(6);
   const previousStart = date(13);
-  const current = summarize(rows.filter((row) => row.day >= start && row.day <= today));
+  const currentRows = rows.filter((row) => row.day >= start && row.day <= today);
+  const current = summarize(currentRows);
+  const dailyLessons = Array.from({ length: 7 }, (_, i) => {
+    const day = date(6 - i);
+    const lessons = currentRows.reduce((n, row) => row.day === day ? n + row.lessons : n, 0);
+    return { day, lessons };
+  });
   const previous = summarize(rows.filter((row) => row.day >= previousStart && row.day < start));
   const currentRate = rate(current);
   const previousRate = rate(previous);
   return {
     range: `${format(start)} – ${format(today)}`,
     current,
+    dailyLessons,
     previous,
     comparison: currentRate !== undefined && previousRate !== undefined
       ? { current: currentRate, previous: previousRate }

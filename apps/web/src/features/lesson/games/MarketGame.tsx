@@ -1,3 +1,4 @@
+import { StepTrack } from "../StepTrack";
 import { useEffect, useState } from "react";
 import type { VocabEntry } from "../../../api";
 import { IconButton } from "../../../components/IconButton";
@@ -55,6 +56,7 @@ export function MarketGame({ t, words, muted, onExit, recall, onCompleted }: Pro
           <strong>{t(recall ? "Eslab koʻramiz" : "Tilchi bozori")}</strong>
           <span>{count}/{order.length}</span>
         </header>
+        <StepTrack label={t("Raund progressi")} completed={count} total={order.length} />
         <h1 aria-live="polite">{t(recall ? (target ? "Mos rasmni top" : "Ikkalasini ham topding!") : (target ? "Savatga qaysi mevani solamiz?" : "Savat toʻldi!"))}</h1>
         {target && (muted ? <strong lang={course}>{target.en}</strong> :
           <button type="button" className="btn btn-green" aria-label={t("Soʻzni eshitish")}

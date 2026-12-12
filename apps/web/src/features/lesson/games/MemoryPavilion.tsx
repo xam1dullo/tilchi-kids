@@ -1,3 +1,4 @@
+import { Hero } from "../../profile/Hero";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { kidsApi, type GameItem, type PathResponse, type VocabEntry } from "../../../api";
@@ -62,7 +63,7 @@ export function MemoryPavilion({
       <section className="pavilion-table">
         <h1>{t("Juftini top")}</h1>
         <div className="tilchi-dialogue">
-          <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
+          <Hero id="fox" size={48} />
           <p>{t(solved ? "Hamma juftlikni topding!" : "Karta och. Soʻzni eshit va mos rasmni top.")}</p>
         </div>
         <MemoryMatchGame

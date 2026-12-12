@@ -7,10 +7,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5ebd5",
-  "theme_color": "#f5ebd5",
+  "background_color": "#edf5ff",
+  "theme_color": "#edf5ff",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "/art/tilchi-mascot.jpg", "sizes": "256x256", "type": "image/jpeg" }
+    { "src": "/flight-icon.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
