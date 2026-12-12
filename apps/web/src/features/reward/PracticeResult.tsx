@@ -1,3 +1,4 @@
+import { WordRescue } from "./WordRescue";
 import { useState } from "react";
 import type { LessonDetail, ParentProfile, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
@@ -46,6 +47,9 @@ export function PracticeResult({ lesson, practice, profile, drops, vocab, muted,
       ))}
     </div>}
     {words.length > 0 && <p role="status">{silent && t("Ovoz ishlamadi. ")}{t(translation || (muted ? "Tarjimasini koʻrish uchun soʻzni bos." : "Yana eshitish uchun soʻzni bos."))}</p>}
+    {practice.reviewWordIds.length > 0 && words.length > 0 && (
+      <WordRescue vocab={vocab} reviewIds={practice.reviewWordIds} lessonIds={[...ids]} muted={muted} t={t} />
+    )}
     {unlocked.length > 0 && <strong>{t(`Yangi meva: ${unlocked.map(d => d.title).join(", ")}!`)}</strong>}
   </>;
 }
