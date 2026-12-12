@@ -23,10 +23,11 @@ import { SayGame } from "./features/lesson/games/SayGame";
 import { PracticeResult } from "./features/reward/PracticeResult";
 import { RoundStars } from "./features/lesson/RoundStars";
 import { LessonRoom } from "./features/lesson/LessonRoom";
-import { course, courseName, switchCourse } from "./course";
+import { course, courseName, switchCourse, rememberCourse } from "./course";
 import { checkpointKey, readCheckpoint, saveCheckpoint, clearDeviceProgress } from "./checkpoint";
 import { OnboardingView, Wordmark } from "./features/onboarding/OnboardingView";
 import { ParentView } from "./features/parent/ParentView";
+import { questionPosition, resumeStation } from "./features/path/nextVisit";
 import { LearnPathView } from "./features/path/LearnPathView";
 import { QuestsView } from "./features/quests/QuestsView";
 import { TrainingDeck } from "./features/training/TrainingDeck";
@@ -226,6 +227,7 @@ export function App({ welcome }: { welcome: boolean }) {
   useEffect(() => () => stopSpeech(), []);
 
   function rememberWelcome() {
+    rememberCourse();
     try {
       window.localStorage.setItem(WELCOME_KEY, "seen");
     } catch {
@@ -267,7 +269,7 @@ export function App({ welcome }: { welcome: boolean }) {
     setPairMistake(!!c?.pairMistake);
     if (c?.correct) setCheckResult({ correct: true, feedbackUz: "Topding! Barakalla!" });
     window.scrollTo(0, 0);
-    if (mode === "onboard") rememberWelcome();
+    rememberWelcome();
     window.history.replaceState(null, "", window.location.pathname + window.location.search + "#learn");
     setMode("lesson");
   }
@@ -748,6 +750,7 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   function openTab(nextTab: Tab, showMap = false) {
+    if (nextTab === "learn") rememberWelcome();
     setMapRequested(showMap);
     window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + nextTab);
     if (nextTab === "parent") {
@@ -782,9 +785,9 @@ export function App({ welcome }: { welcome: boolean }) {
 
   function beginJourney(value?: Learner) {
     const topics = journeyTopics(pathQuery.data?.topics ?? [], value);
-    const pending = progressKey && readCheckpoint(progressKey);
+    const pending = resumeStation(topics, progressKey ? readCheckpoint(progressKey) : undefined);
     const first = topics.flatMap(topic => topic.lessons).find(entry => !entry.completed);
-    startLessonMut.mutate((pending && pending.lessonId) || first?.id || "colors-1");
+    startLessonMut.mutate(pending?.id ?? first?.id ?? "colors-1");
   }
 
   if (setup) {
@@ -808,8 +811,14 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   if (mode === "onboard") {
+    const resume = progressKey && data ? resumeStation(data.topics, readCheckpoint(progressKey)) : undefined;
+    const other = course === "en" ? "ru" : "en";
+    const otherId = other === "ru" ? owner + ":ru" : owner;
+    const paused = owner ? readCheckpoint(checkpointKey(otherId, other)) : undefined;
     return (
       <OnboardingView
+        resume={resume}
+        otherProgress={paused && questionPosition(paused)}
         t={t}
         scriptPicker={scriptPicker}
         busy={busy}
@@ -822,13 +831,10 @@ export function App({ welcome }: { welcome: boolean }) {
           }
           setErrorMsg(null);
           stopSpeech();
-          if (learner) beginJourney(learner);
+          if (learner || resume) beginJourney(learner);
           else setSetup(true);
         }}
-        onOpenLibrary={() => {
-          rememberWelcome();
-          openTab("learn", true);
-        }}
+        onOpenLibrary={() => openTab("learn", true)}
         onOpenParent={() => openTab("parent")}
       />
     );

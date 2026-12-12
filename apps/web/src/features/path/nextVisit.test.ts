@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Checkpoint } from "../../checkpoint";
-import { pendingRound } from "./nextVisit";
+import type { PathTopic } from "../../api";
+import { pendingRound, resumeStation } from "./nextVisit";
 
 const saved: Checkpoint = {
   lessonId: "colors-1", attemptId: "att-ff", itemIds: ["a", "b", "c", "d", "e"],
@@ -17,4 +18,16 @@ it("shows review progress, including the final answer awaiting completion", () =
   const review = { ...saved, step: 0, inReview: true, correct: true, drops: 3 };
   expect(pendingRound(review, 2)).toMatchObject({ status: "Takrorlash 1/1 · Topding!", fresh: 1, last: true });
   expect(pendingRound(review, 4).fresh).toBe(0);
+});
+
+it("only advertises a known station with the expected number of questions", () => {
+  const topics = [{
+    id: "topic-colors", titleUz: "Ranglar", order: 1, descriptionUz: "", titleEn: "Colors", artUrl: "",
+    lessons: [{ id: saved.lessonId, titleUz: "Ranglar bogʻi", order: 1, gameType: "learn_card", itemCount: 5, completed: false }],
+  }] satisfies PathTopic[];
+  expect(resumeStation(topics, saved)).toEqual({ id: saved.lessonId, title: "Ranglar bogʻi", status: "Savol 3/5" });
+  expect(resumeStation(topics, { ...saved, itemIds: ["a", "b", "c"] })).toBeUndefined();
+  expect(resumeStation(topics, { ...saved, lessonId: "gone" })).toBeUndefined();
+  expect(resumeStation(topics, { ...saved, lessonId: "boss:topic-colors", inReview: true, step: 0 }))
+    .toMatchObject({ title: "Ranglar · Yakuniy sinov", status: "Takrorlash 1/1" });
 });

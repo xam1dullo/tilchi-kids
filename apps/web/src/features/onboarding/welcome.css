@@ -51,6 +51,8 @@
 .cover-entry h1 { line-height: 1.06; letter-spacing: -.045em }
 .cover-entry h1 span { display: block }
 .cover-entry p { margin-top: 16px; line-height: 1.5 }
+.cover-resume span { display: block; color: var(--brand) }
+.course-options #other-progress { color: var(--brand); font-weight: 700 }
 .cover-entry fieldset { border: 0; padding: 0; margin: 28px 0 20px; min-width: 0 }
 .cover-entry legend { font-weight: 700; margin-bottom: 12px; padding: 0 }
 .course-options {
@@ -163,6 +165,7 @@
   .intro-row { display: flex; flex-direction: column; gap: 28px; max-width: 460px }
   .intro-row > * { width: 100% }
   .intro-sample { padding: 20px }
+  .flight-cover .cover-play, .flight-cover .first-word-start { padding-inline: 8px; gap: 8px }
   .cover-entry { text-align: center }
   .cover-entry h1 span { display: inline }
   .cover-entry p { font-size: var(--t-sm); margin-top: 8px }
