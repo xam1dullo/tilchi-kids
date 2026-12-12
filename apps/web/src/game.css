@@ -520,7 +520,13 @@
   gap: 12px;
 }
 
-.pavilion-entry {
+.island-mini-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.island-mini-game {
   font-size: var(--t-sm);
   min-height: 48px;
   padding-inline: 12px;
@@ -721,5 +727,62 @@
 
   .pavilion-table h1 {
     font-size: var(--t-lg);
+  }
+}
+
+
+.say-picture {
+  display: grid;
+  justify-self: center;
+  place-items: center;
+  width: 144px;
+  height: 144px;
+  border-radius: var(--radius-cover);
+  background: var(--white);
+  font-size: var(--t-xl);
+  box-shadow: 0 5px 0 var(--surface-lip);
+}
+
+.say-picture .fruit-art {
+  width: 112px;
+  height: 112px;
+}
+
+.say-word {
+  justify-self: center;
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--t-lg);
+}
+
+.say-stage .say-correct {
+  background: var(--green);
+  color: var(--action-ink);
+}
+
+.say-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-panel);
+  background: var(--white);
+}
+
+.say-controls .btn {
+  padding-inline: 12px;
+}
+
+.say-controls .say-next,
+.say-controls .btn-green,
+.say-controls small,
+.say-controls .echo-practice {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 400px) {
+  .say-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

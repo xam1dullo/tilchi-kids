@@ -195,7 +195,14 @@ export function listenForEnglishWord(callbacks: {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) return null;
   stopSpeech();
-  const recognition = new Ctor();
+  let recognition: InstanceType<SpeechRecognitionCtor>;
+  try {
+    recognition = new Ctor();
+  } catch {
+    callbacks.onError("start_failed");
+    callbacks.onEnd();
+    return null;
+  }
   recognition.lang = "en-US";
   recognition.interimResults = false;
   recognition.maxAlternatives = 3;

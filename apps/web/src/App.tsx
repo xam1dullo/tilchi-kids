@@ -12,6 +12,7 @@ import {
 } from "./api";
 import { WordVisual } from "./components/WordVisual";
 import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
+import { SayGame } from "./features/lesson/games/SayGame";
 import { RoundStars } from "./features/lesson/RoundStars";
 import { LessonRoom } from "./features/lesson/LessonRoom";
 import { OnboardingView } from "./features/onboarding/OnboardingView";
@@ -34,7 +35,7 @@ import { toUzScript, type UzScript } from "./script";
 import { playTone, speakEnglish, stopSpeech } from "./sound";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
-type Mode = "onboard" | "shell" | "lesson" | "training" | "memory" | "done" | "paywall";
+type Mode = "onboard" | "shell" | "lesson" | "training" | "memory" | "say" | "done" | "paywall";
 
 const WELCOME_KEY = "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
@@ -65,7 +66,7 @@ export function App() {
   const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
 
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
-  const [pavilion, setPavilion] = useState<{ topicId: string; words: VocabEntry[] }>();
+  const [miniGame, setMiniGame] = useState<{ topicId: string; words: VocabEntry[] }>();
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [claimedCard, setClaimedCard] = useState<{ id: string; isNew: boolean } | null>(null);
@@ -694,18 +695,33 @@ export function App() {
     );
   }
 
-  if (mode === "memory" && pavilion) {
+  if (mode === "say" && miniGame) {
     return (
-      <MemoryPavilion
+      <SayGame
         t={t}
-        words={pavilion.words}
-        topicId={pavilion.topicId}
-        topicName={data?.topics.find((topic) => topic.id === pavilion.topicId)?.titleUz ?? ""}
-        initialBest={profile?.bestMemoryPairs?.[pavilion.topicId] ?? 0}
+        words={miniGame.words}
         muted={muted}
         onToggleMute={() => setMuted((value) => !value)}
         onExit={() => {
-          setPavilion(undefined);
+          setMiniGame(undefined);
+          openTab("learn");
+        }}
+      />
+    );
+  }
+
+  if (mode === "memory" && miniGame) {
+    return (
+      <MemoryPavilion
+        t={t}
+        words={miniGame.words}
+        topicId={miniGame.topicId}
+        topicName={data?.topics.find((topic) => topic.id === miniGame.topicId)?.titleUz ?? ""}
+        initialBest={profile?.bestMemoryPairs?.[miniGame.topicId] ?? 0}
+        muted={muted}
+        onToggleMute={() => setMuted((value) => !value)}
+        onExit={() => {
+          setMiniGame(undefined);
           openTab("learn");
         }}
       />
@@ -958,9 +974,9 @@ export function App() {
             vocab={vocab}
             selectedTopicId={selectedMapTopic}
             onSelectTopic={setSelectedMapTopic}
-            onStartMemory={(topicId, words) => {
-              setPavilion({ topicId, words });
-              setMode("memory");
+            onStartMiniGame={(game, topicId, words) => {
+              setMiniGame({ topicId, words });
+              setMode(game);
               window.scrollTo(0, 0);
             }}
             onStartLesson={(id) => startLessonMut.mutate(id)}

@@ -1,5 +1,5 @@
 import type { PathResponse, VocabEntry } from "../../api";
-import { IconCards, IconCheck, IconCrown, IconDrop, IconFlame, IconLock, IconNext, IconPlay } from "../../icons";
+import { IconCards, IconCheck, IconCrown, IconDrop, IconFlame, IconLock, IconMic, IconNext, IconPlay } from "../../icons";
 import { RoundStars } from "../lesson/RoundStars";
 
 type Props = {
@@ -9,13 +9,13 @@ type Props = {
   vocab: VocabEntry[];
   selectedTopicId?: string;
   onSelectTopic: (topicId: string) => void;
-  onStartMemory: (topicId: string, words: VocabEntry[]) => void;
+  onStartMiniGame: (mode: "memory" | "say", topicId: string, words: VocabEntry[]) => void;
   onStartLesson: (lessonId: string) => void;
   onStartBoss: (topicId: string) => void;
 };
 
 export function LearnPathView({
-  t, data, busy, vocab, selectedTopicId, onSelectTopic, onStartMemory, onStartLesson, onStartBoss,
+  t, data, busy, vocab, selectedTopicId, onSelectTopic, onStartMiniGame, onStartLesson, onStartBoss,
 }: Props) {
   const { profile, topics } = data;
   const activeIndex = topics.findIndex((topic) => topic.lessons.some((lesson) => !lesson.completed));
@@ -80,16 +80,29 @@ export function LearnPathView({
             <strong>{t(tree)}</strong>
             <span>{Math.min(treeDrops, 8)}/8 {t("tomchi")}</span>
           </div>
-          {words.length >= 2 && (
-            <button
-              type="button"
-              className="btn pavilion-entry"
-              disabled={busy}
-              onClick={() => onStartMemory(topic.id, words)}
-            >
-              <IconCards size={20} />
-              {t("Juftini top")}
-            </button>
+          {words.length > 0 && (
+            <div className="island-mini-games">
+              {words.length >= 2 && (
+                <button
+                  type="button"
+                  className="btn island-mini-game"
+                  disabled={busy}
+                  onClick={() => onStartMiniGame("memory", topic.id, words)}
+                >
+                  <IconCards size={20} />
+                  {t("Juftini top")}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn island-mini-game"
+                disabled={busy}
+                onClick={() => onStartMiniGame("say", topic.id, words)}
+              >
+                <IconMic size={20} />
+                {t("Ayt")}
+              </button>
+            </div>
           )}
         </div>
 
