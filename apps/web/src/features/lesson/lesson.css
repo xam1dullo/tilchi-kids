@@ -347,6 +347,31 @@
   color: var(--brand);
 }
 
+.study-sheet .arena-feedback:has(.answer-fireworks) {
+  --burst-size: clamp(36px, 11.5vw, 76px);
+  --burst-space: calc(var(--burst-size) + 8px);
+  text-wrap: balance;
+  position: relative;
+  max-width: calc(100% - 2 * var(--burst-space));
+}
+
+.answer-fireworks {
+  position: absolute;
+  inset: 0 calc(-1 * var(--burst-space));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.answer-fireworks svg {
+  width: var(--burst-size);
+}
+
+.answer-fireworks svg:last-child {
+  transform: scaleX(-1);
+}
+
 .study-sheet .arena-feedback small {
   display: block;
 }

@@ -26,7 +26,49 @@ for (const [width, height] of [[320,568], [390,844], [568,320], [844,390], [768,
     await page.getByRole("button", {name:"Rus tili", exact:true}).click();
     await expect(page.getByRole("button", {name:"Rus tili", exact:true})).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", {name:"Xarita", exact:true}).click();
+    await expect(page.locator("#map-title")).toBeInViewport();
+    await page.getByRole("button", {name: "Darsga qaytish"}).click();
     await expect(page.locator(".world-start")).toBeVisible();
     await expect(page.locator(".course-select")).toHaveValue("ru");
+  });
+}
+
+for (const [width, height] of [[320, 568], [1440, 900]]) {
+  test(`journey map and confirmed answer feedback at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width, height});
+    const press = (name: string) => page.getByRole("button", {name, exact: true}).click();
+    await page.goto("/?course=en#learn");
+    const map = page.locator(".world-map-link");
+    const start = page.locator(".world-start");
+    await expect(map).toBeInViewport({ratio: 1});
+    await expect(start).toBeInViewport({ratio: 1});
+    if (width === 320) {
+      const rail = (await page.locator(".rail").boundingBox())!;
+      const button = (await start.boundingBox())!;
+      expect(button.y + button.height).toBeLessThanOrEqual(rail.y);
+    }
+    await map.click();
+    const atlas = page.locator(".world-atlas");
+    const current = atlas.locator('button[aria-pressed="true"]');
+    await expect(current).toBeInViewport();
+    await expect(current.locator(".atlas-art")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(atlas.locator("button[aria-pressed]:disabled").first()).toBeDisabled();
+    await current.click();
+    await expect(start).toBeInViewport({ratio: 1});
+    await start.click();
+    await press("Tushundim");
+    const burst = page.locator(".answer-fireworks");
+    await expect(burst).toHaveCount(0);
+    await press("Koʻk rezavor");
+    await expect(page.getByRole("status").filter({hasText: "degani qizil"})).toBeVisible();
+    await expect(burst).toHaveCount(0);
+    await press("Qizil olma");
+    await expect(burst.first()).toBeVisible();
+    await expect(burst.first()).toHaveAttribute("aria-hidden", "true");
+    await press("Davom etish");
+    await expect(burst).toHaveCount(0);
+    await expect(page.getByRole("button", {name:"Koʻk",exact:true})).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
