@@ -1,3 +1,5 @@
+import { course, coursePath } from "./course";
+
 const API_URL =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
@@ -29,6 +31,7 @@ export type ParentProfile = {
   roundScores?: Record<string, { stars: 1 | 2 | 3; drops: number }>;
   bestMemoryPairs?: Record<string, number>;
   dailyLessonsUsed: number;
+  lastLessonDay?: string;
   completedLessonIds: string[];
   mistakeWordIds: string[];
   albumIds: string[];
@@ -76,6 +79,7 @@ export type PathTopic = {
 };
 
 export type PathResponse = {
+  course: "en" | "ru";
   signedIn: boolean;
   googleEnabled: boolean;
   profile: ParentProfile;
@@ -201,7 +205,7 @@ export type LessonDetail = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${API_URL}${coursePath(path)}`, {
     ...init,
     credentials: "include",
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,
@@ -239,9 +243,10 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 export const kidsApi = {
   getPath: async () => {
     const result = await req<Omit<PathResponse, "googleEnabled">>("/v1/path");
+    if ((result.course ?? "en") !== course) throw new Error("course_unavailable");
     return { ...result, googleEnabled: (await session()).googleEnabled };
   },
-  googleLogin: `${API_URL}/v1/auth/google/start`,
+  googleLogin: `${API_URL}${coursePath("/v1/auth/google/start")}`,
   logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
   deleteAccount: () => req<{ ok: boolean }>("/v1/account/delete", { method: "POST" }),
   getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
@@ -283,6 +288,7 @@ export const kidsApi = {
       correctAnswer: string;
       correctOptionId?: string;
       firstStatus?: "independent" | "assisted" | "missed";
+      roundDrops?: number;
       feedbackUz: string;
     }>(`/v1/lessons/${encodeURIComponent(lessonId)}/check`, {
       method: "POST",

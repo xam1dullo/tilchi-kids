@@ -1,5 +1,7 @@
+import { speechLocale } from "./course";
+
 let audioCtx: AudioContext | null = null;
-let currentAudio: HTMLAudioElement | null = null;
+let cancelPlayback: (() => void) | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -8,7 +10,12 @@ function getCtx(): AudioContext | null {
     (window as unknown as { webkitAudioContext?: typeof AudioContext })
       .webkitAudioContext;
   if (!Ctx) return null;
-  if (!audioCtx) audioCtx = new Ctx();
+  try {
+    if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
+  } catch {
+    // A denied audio device must not prevent the next exercise.
+    return null;
+  }
   if (audioCtx.state === "suspended") {
     audioCtx.resume().catch(() => {});
   }
@@ -45,14 +52,77 @@ export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
 }
 
 export function stopSpeech() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    currentAudio = null;
+  cancelPlayback?.();
+}
+
+// The API keeps the historical "En" field names for both courses. A recording
+// belongs to the active course, and its fallback must use the same language.
+function playSpeech(
+  text: string,
+  slow: boolean,
+  audioUrl?: string | null,
+  onFailure?: () => void,
+  onFinish?: () => void,
+): boolean {
+  stopSpeech();
+  let audio: HTMLAudioElement | undefined;
+  let utterance: SpeechSynthesisUtterance | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
+  function finish(failed = false) {
+    if (cancelPlayback !== cancel) return;
+    cancelPlayback = null;
+    clearTimeout(timeout);
+    if (failed) onFailure?.();
+    onFinish?.();
   }
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+
+  function cancel(failed = false) {
+    finish(failed);
+    audio?.pause();
+    if (utterance) window.speechSynthesis.cancel();
   }
+
+  function synthesize() {
+    try {
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = speechLocale;
+        utterance.rate = slow ? 0.58 : 0.88;
+        utterance.onend = () => finish();
+        utterance.onerror = ({ error }) => finish(error !== "canceled" && error !== "interrupted");
+        window.speechSynthesis.speak(utterance);
+        return true;
+      }
+    } catch {
+      // Some browsers expose the interfaces but disable speech in settings.
+    }
+    finish(true);
+    return false;
+  }
+
+  cancelPlayback = cancel;
+  if (onFinish) timeout = setTimeout(() => cancel(true), 6000);
+
+  if (audioUrl && typeof Audio !== "undefined") {
+    try {
+      audio = new Audio(audioUrl);
+      audio.playbackRate = slow ? 0.72 : 1;
+      const fallback = () => {
+        // Both the error event and the play promise can report one failure.
+        if (!audio || cancelPlayback !== cancel) return;
+        audio = undefined;
+        synthesize();
+      };
+      audio.onended = () => finish();
+      audio.onerror = fallback;
+      audio.play().catch(fallback);
+      return true;
+    } catch {
+      audio = undefined;
+    }
+  }
+  return synthesize();
 }
 
 export function speakEnglish(
@@ -61,84 +131,17 @@ export function speakEnglish(
   onFailure?: () => void,
   audioUrl?: string | null,
 ): boolean {
-  stopSpeech();
-  if (audioUrl && typeof Audio !== "undefined") {
-    try {
-      const audio = new Audio(audioUrl);
-      audio.playbackRate = slow ? 0.72 : 1;
-      currentAudio = audio;
-      audio.onerror = () => {
-        currentAudio = null;
-        speakEnglish(text, slow, onFailure, null);
-      };
-      audio.play().catch(() => {
-        currentAudio = null;
-        speakEnglish(text, slow, onFailure, null);
-      });
-      return true;
-    } catch {
-      // Fall through to Web Speech API
-    }
-  }
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return false;
-  }
-  const u = new SpeechSynthesisUtterance(text);
-  u.onerror = (event) => {
-    if (event.error !== "canceled" && event.error !== "interrupted") onFailure?.();
-  };
-  u.lang = "en-US";
-  u.rate = slow ? 0.58 : 0.88;
-  window.speechSynthesis.speak(u);
-  return true;
+  return playSpeech(text, slow, audioUrl, onFailure);
 }
 
 export function speakEnglishAsync(
   text: string,
   slow = false,
   audioUrl?: string | null,
+  onFailure?: () => void,
 ): Promise<void> {
   return new Promise((resolve) => {
-    stopSpeech();
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      resolve();
-    };
-    const timer = setTimeout(finish, 4500);
-    const done = () => {
-      clearTimeout(timer);
-      finish();
-    };
-
-    if (audioUrl && typeof Audio !== "undefined") {
-      try {
-        const audio = new Audio(audioUrl);
-        audio.playbackRate = slow ? 0.72 : 1;
-        currentAudio = audio;
-        audio.onended = done;
-        audio.onerror = () => {
-          currentAudio = null;
-          done();
-        };
-        audio.play().catch(done);
-        return;
-      } catch {
-        // Fall through
-      }
-    }
-
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      done();
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    u.rate = slow ? 0.58 : 0.88;
-    u.onend = done;
-    u.onerror = done;
-    window.speechSynthesis.speak(u);
+    playSpeech(text, slow, audioUrl, onFailure, resolve);
   });
 }
 
@@ -173,7 +176,10 @@ export function isSpeechRecognitionSupported(): boolean {
 export function normalizeSpokenWord(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s']/g, " ")
+    .normalize("NFC")
+    .replace(/ё/g, "е")
+    .replace(/[’‘]/g, "'")
+    .replace(/[^a-zа-я0-9\s']/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -182,9 +188,9 @@ export function matchesSpokenWord(transcript: string, target: string): boolean {
   const spoken = normalizeSpokenWord(transcript);
   const expected = normalizeSpokenWord(target);
   if (!spoken || !expected) return false;
-  if (spoken === expected) return true;
+  if (` ${spoken} `.includes(` ${expected} `)) return true;
+  if (!/^[a-z]+$/.test(expected)) return false;
   const tokens = spoken.split(" ");
-  if (tokens.includes(expected)) return true;
   // Allow plural/singular close match for young learners (e.g. "apples" vs "apple")
   return tokens.some((tok) => tok === `${expected}s` || `${tok}s` === expected);
 }
@@ -207,7 +213,7 @@ export function listenForEnglishWord(callbacks: {
     callbacks.onEnd();
     return null;
   }
-  recognition.lang = "en-US";
+  recognition.lang = speechLocale;
   recognition.interimResults = false;
   recognition.maxAlternatives = 3;
   recognition.continuous = false;
@@ -238,6 +244,8 @@ export function listenForEnglishWord(callbacks: {
   return {
     stop: () => recognition.stop(),
     abort: () => {
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      recognition.onaudiostart = recognition.onaudioend = null;
       try {
         recognition.abort();
       } catch {

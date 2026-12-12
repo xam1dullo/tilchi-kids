@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { preload } from "react-dom";
+import { course, courseName, switchCourse } from "../../course";
 import { IconFamily, IconPath, IconPlay } from "../../icons";
+import "./welcome.css";
 
 type Props = {
   t: (text: string) => string;
@@ -12,34 +14,49 @@ type Props = {
   onOpenParent: () => void;
 };
 
+export function Wordmark() {
+  return <strong className="wordmark"><img src="/art/fruit/apple.webp" alt="" width="40" height="40" />Tilchi Kids</strong>;
+}
+
 export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
   preload("/art/orchard-story.webp", { as: "image", fetchPriority: "high" });
   return (
-    <main className="game-opening">
-      <header className="game-opening-header">
-        <strong>Tilchi Kids</strong>
-        <div className="welcome-tools">
-          <button type="button" className="btn" onClick={onOpenParent} disabled={busy}>
-            <IconFamily size={20} />
-            {t("Ota-ona")}
-          </button>
+    <main className="orchard-cover">
+      <header className="cover-tools">
+        <Wordmark />
+        <div>
           {scriptPicker}
+          <button type="button" className="cover-link" onClick={onOpenParent} disabled={busy}>
+            <IconFamily size={20} />{t("Ota-ona")}
+          </button>
         </div>
       </header>
-
-      <section className="game-start">
-        <h1>{t("Olma bogʻi")}</h1>
-        <p>{t("Qani, Tilchi bilan bogʻdagi mevalarni topamiz!")}</p>
-        <button type="button" className="btn btn-green" disabled={busy} onClick={onStartFirstLesson}>
-          <IconPlay />
-          {t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}
-        </button>
-        <button type="button" className="btn btn-surface" disabled={busy} onClick={onOpenLibrary}>
-          <IconPath size={20} />
-          {t("Xarita")}
-        </button>
-        {errorMsg && <p role="alert">{t(errorMsg)}</p>}
-      </section>
+      <div className="cover-story">
+        <img className="cover-art" src="/art/orchard-story.webp" alt="" fetchPriority="high" />
+        <section className="cover-entry">
+          <h1>{t("Olma bogʻi")}</h1>
+          <p>{t("Tilchiga rangli mevalarni topishga yordam ber!")}</p>
+          <fieldset>
+            <legend>{t("Qaysi tilni oʻrganamiz?")}</legend>
+            <div className="course-options">
+              {(["en", "ru"] as const).map(id => (
+                <button key={id} type="button" disabled={busy} aria-pressed={course === id}
+                  onClick={() => switchCourse(id)}>
+                  <span aria-hidden="true" className="course-sample" lang={id}>{id === "en" ? "Aa" : "Яя"}</span>
+                  {t(courseName[id])}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <button type="button" className="btn cover-play" disabled={busy} onClick={onStartFirstLesson}>
+            <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}
+          </button>
+          {errorMsg && <p role="alert">{t(errorMsg)}</p>}
+          <button type="button" className="cover-link cover-map" disabled={busy} onClick={onOpenLibrary}>
+            <IconPath size={20} />{t("Xarita")}
+          </button>
+        </section>
+      </div>
     </main>
   );
 }

@@ -12,6 +12,7 @@
     "lint:ui:brief": "node e2e/brief.mjs"
   },
   "dependencies": {
+    "@fontsource/nunito": "^5.3.1",
     "@tanstack/react-query": "5.107.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

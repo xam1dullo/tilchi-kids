@@ -1,52 +1,10 @@
-.game-opening {
-  min-height: 100svh;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 5vw, 72px) max(24px, env(safe-area-inset-bottom));
-  background: var(--forest) url("/art/orchard-story.webp") 64% center / cover no-repeat;
-}
-
-.game-opening-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.game-opening-header > strong {
-  padding: 10px 16px;
-  border-radius: var(--radius-control);
-  background: var(--white);
-  font-size: var(--t-lg);
-}
-
-.game-start {
-  align-self: center;
-  display: grid;
-  justify-items: stretch;
-  width: min(100%, 380px);
-  gap: 12px;
-  padding: clamp(20px, 4vw, 36px);
-  background: var(--white);
-  border-radius: var(--radius-cover);
-  box-shadow: 0 8px 0 var(--surface-lip);
-}
-
-.game-start .btn-green {
-  margin-block-start: 8px;
-}
-
 .play-shell {
   max-width: 1024px;
   margin-inline: auto;
   padding: max(16px, env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
 }
 
-.game-header,
-.welcome-tools {
+.game-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -390,17 +348,6 @@
   width: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .choice-won .visual-lg,
-  .arena-win .arena-feedback img,
-  .reward-room > .round-stars {
-    animation: game-pop 180ms ease-out;
-  }
-
-  @keyframes game-pop {
-    40% { transform: scale(1.10); }
-  }
-}
 
 @media (max-width: 600px) {
   .stage h1 {
@@ -411,33 +358,11 @@
     width: 100%;
   }
 
-  .game-opening {
-    background-position: 68% center;
-  }
 
-  .game-start {
-    align-self: end;
-    justify-self: center;
-  }
 
-  .game-opening-header {
-    justify-content: flex-end;
-  }
 
-  .game-opening-header > strong {
-    margin-inline-end: auto;
-    font-size: var(--t-sm);
-  }
 
-  .game-opening-header .btn {
-    padding-inline: 12px;
-    font-size: var(--t-sm);
-  }
 
-  .game-opening-header .script-switch {
-    gap: 8px;
-    padding: 4px;
-  }
 
   .game-island {
     min-height: 510px;
@@ -465,13 +390,7 @@
 }
 
 @media (max-width: 389px) {
-  .game-opening-header > strong {
-    padding-inline: 8px;
-  }
 
-  .game-opening-header .script-btn {
-    min-width: 44px;
-  }
 }
 
 .island-tree {
@@ -709,16 +628,6 @@
   gap: 12px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fruit-basket .basket-fruit {
-    animation: fruit-in-basket 220ms ease-in both;
-  }
-
-  @keyframes fruit-in-basket {
-    from { transform: translateY(-42px); opacity: 0; }
-    35% { opacity: 1; }
-  }
-}
 
 @media (max-width: 600px) {
   .orchard-island {
@@ -785,4 +694,31 @@
   .say-controls {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.game-header { flex-wrap:wrap }
+.game-header .wordmark { margin-right:auto }
+.course-select {
+  border:none;
+  border-radius:var(--radius-control);
+  padding:0 10px;
+  background:var(--white);
+  color:var(--ink);
+  font:inherit;
+  font-size:var(--t-sm);
+  font-weight:700;
+  min-height:48px;
+  cursor:pointer;
+}
+.game-header .script-switch { padding:0 }
+@media (max-width:560px) {
+  .game-header .wordmark { font-size:var(--t-md) }
+  .game-header .wordmark img { display:none }
+  .game-header { gap:8px }
+  .game-header .script-btn { min-width:44px; padding:0 9px }
+  .game-header .header-actions { margin-left:auto }
+}
+@media (max-width:435px) {
+  .game-header .wordmark { display:none }
+  .game-header .course-select { flex:1; max-width:180px }
 }

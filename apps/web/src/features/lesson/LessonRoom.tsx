@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { IconButton } from "../../components/IconButton";
-import type { GameItem, LessonDetail } from "../../api";
+import type { GameItem, LessonDetail, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import {
   IconClose,
@@ -10,14 +10,19 @@ import {
   IconSpeaker,
   IconSpeakerOff,
 } from "../../icons";
-import { speakEnglish } from "../../sound";
+import { course } from "../../course";
+import { LearnWord } from "./LearnWord";
+import { RetryHint } from "./RetryHint";
 import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { MemoryMatchGame } from "./games/MemoryMatchGame";
 import { SentenceBuilderGame } from "./games/SentenceBuilderGame";
 
+import "./lesson.css";
+
 type Props = {
   t: (text: string) => string;
   lesson: LessonDetail;
+  vocab?: VocabEntry[];
   currentItem: GameItem;
   step: number;
   totalSteps: number;
@@ -64,6 +69,7 @@ type Props = {
 export function LessonRoom({
   t,
   lesson,
+  vocab,
   currentItem,
   step,
   totalSteps,
@@ -104,10 +110,15 @@ export function LessonRoom({
 }: Props) {
   const checkpoints = lesson.items.filter((item) => item.type !== "learn_card");
   const isGarden = lesson.topicId === "topic-colors" || lesson.topicId === "topic-fruits";
-  const isHarvest = currentItem.type === "listen_pick" && !inReview
-    && (currentItem.id === "c1-1" || lesson.topicId === "topic-fruits");
+  const isHarvest = lesson.id === "colors-1" && !inReview;
+  const question = currentItem.type === "listen_pick" && currentItem.id === "c1-1"
+    ? inReview ? "Eshit va rangni top" : "Tilchi uchun meva ter!"
+    : currentItem.promptUz;
+  const progress = inReview ? step + Number(Boolean(checkResult?.correct)) : openedCheckpoints.length;
+  const goal = inReview ? totalSteps : checkpoints.length;
   const isInstantChoice = currentItem.type === "picture_pick" || currentItem.type === "listen_pick";
-  const completedCheckpoints = openedCheckpoints.length;
+  const prompt = currentItem.type === "listen_pick" ? currentItem.speakText
+    : currentItem.type === "picture_pick" ? currentItem.targetEn : "";
   const showModel = !checkResult && modelAnswer;
 
   const canCheck = currentItem.type === "learn_card"
@@ -117,8 +128,7 @@ export function LessonRoom({
   const canHelp =
     !checkResult &&
     !modelAnswer &&
-    (currentItem.type === "picture_pick" ||
-      currentItem.type === "listen_pick" ||
+    (isInstantChoice ||
       currentItem.type === "word_build" ||
       currentItem.type === "sentence_build");
 
@@ -126,210 +136,127 @@ export function LessonRoom({
     currentItem.type === "match_pair" || currentItem.type === "memory_match";
 
   return (
-    <main className={`lesson-stage play-arena${isGarden ? " lesson-garden" : ""}`}>
-      <header className="lesson-header">
-        <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
-          <IconClose />
-        </IconButton>
-        <strong>{t(lesson.titleUz)}</strong>
-        <IconButton
-          label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
-          aria-pressed={muted}
-          onClick={onToggleMute}
-        >
-          {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
-        </IconButton>
-        <span className="num stat-key">
-          {inReview && t("Takrorlash ")}
-          {step + 1}/{totalSteps}
-        </span>
-      </header>
+    <main className={`study-scene${isGarden ? " study-orchard" : ""}`}>
+      <div className="lesson-stage play-arena study-sheet">
+        <header className="lesson-header">
+          <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
+            <IconClose />
+          </IconButton>
+          <strong>
+            {t(inReview ? "Takrorlash" : lesson.titleUz)}
+            <span className="num stat-key">{step + 1}/{totalSteps}</span>
+          </strong>
+          <IconButton
+            label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
+            aria-pressed={muted}
+            onClick={onToggleMute}
+          >
+            {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
+          </IconButton>
+        </header>
 
-      <div className="arena-progress">
-        <div
-          className="track arena-track"
-          role="progressbar"
-          aria-label={t("Raund progressi")}
-          aria-valuemin={0}
-          aria-valuemax={checkpoints.length || 1}
-          aria-valuenow={completedCheckpoints}
-        >
-          <div className="fill" style={{ width: `${(completedCheckpoints / Math.max(1, checkpoints.length)) * 100}%` }} />
+        <div className="arena-progress">
+          <div
+            className="track arena-track"
+            role="progressbar"
+            aria-label={t("Raund progressi")}
+            aria-valuemin={0}
+            aria-valuemax={goal || 1}
+            aria-valuenow={progress}
+          >
+            <div className="fill" style={{ width: `${(progress / Math.max(1, goal)) * 100}%` }} />
+          </div>
+          <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
         </div>
-        <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
-      </div>
 
-      {(inReview || combo >= 2) && (
-        <div className="row arena-combo">
-          {inReview && <span>{t("Yana bir sinab koʻr!")}</span>}
-          {combo >= 2 && <strong>{t(`${combo} ketma-ket!`)}</strong>}
-        </div>
-      )}
+        {isHarvest && <FruitHarvestGame t={t} opened={openedCheckpoints} />}
 
-      <div className={`lesson-body arena-body${isHarvest ? " harvest-round" : ""}`} aria-busy={checking}>
-        {errorMsg && (
-          <div className="card">
-            <p role="alert">{t(errorMsg)}</p>
-          </div>
-        )}
-        <h1 ref={questionRef} tabIndex={-1}>
-          {t(isHarvest ? "Tilchi uchun meva ter!" : currentItem.promptUz)}
-        </h1>
-        {showModel && (
-          <div className="hint-box" role="status">
-            <p>
-              {t(
-                "Birga koʻramiz. Endi shu javobni oʻzing tanla yoki yasab koʻr.",
-              )}
-            </p>
-            <strong
-              lang={
-                currentItem.type === "word_build" ||
-                currentItem.type === "sentence_build"
-                  ? "en"
-                  : undefined
-              }
-            >
-              {showModel.visual && <WordVisual visual={showModel.visual} />}{" "}
-              {currentItem.type === "word_build" ||
-              currentItem.type === "sentence_build"
-                ? showModel.label
-                : t(showModel.label)}
-            </strong>
-          </div>
-        )}
-
-        {currentItem.type === "learn_card" && (
-          <div className="learn-card">
-            <div className="learn-visual-stage">
-              <WordVisual visual={currentItem.visual} />
+        <div className="lesson-body arena-body" aria-busy={checking}>
+          {errorMsg && (
+            <div className="card">
+              <p role="alert">{t(errorMsg)}</p>
             </div>
-            <h2 lang="en">{currentItem.wordEn}</h2>
-            <span className="phonetic">[{t(currentItem.phoneticUz)}]</span>
-            <h2>{t(currentItem.wordUz)}</h2>
-            <div className="speaker-row">
-              <button
-                type="button"
-                className="btn btn-blue"
-                onClick={() => speakEnglish(currentItem.wordEn, false)}
-              >
-                <IconSpeaker />
-                <span>{t("Soʻzni eshitish")}</span>
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => speakEnglish(currentItem.wordEn, true)}
-              >
-                {t("Sekin")}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => speakEnglish(currentItem.exampleEn, true)}
-              >
-                {t("Gapni eshitish")}
-              </button>
-            </div>
-            <div className="example-box">
-              <strong lang="en">{currentItem.exampleEn}</strong>
-              <p>{t(currentItem.exampleUz)}</p>
-            </div>
-          </div>
-        )}
-
-        {currentItem.type === "picture_pick" && (
-          <>
-            <div className="speaker-row">
-              <button
-                type="button"
-                className="btn btn-blue speaker-hero"
-                onClick={() => speakEnglish(currentItem.targetEn, false)}
-              >
-                <IconSpeaker />
-                <span lang="en">{currentItem.targetEn}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-surface"
-                onClick={() => speakEnglish(currentItem.targetEn, true)}
-              >
-                {t("Sekin")}
-              </button>
-            </div>
-            <div className="choice-grid">
-              {(inReview
-                ? currentItem.options.slice().reverse()
-                : currentItem.options
-              ).map((opt, idx) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={busy || Boolean(checkResult)}
-                  aria-pressed={selectedChoice === opt.id}
-                  className={`choice-tile${selectedChoice === opt.id ? ` choice-tile-selected${checkResult?.correct ? " choice-won" : needsRetry && !checking ? " choice-retry" : ""}` : ""}`}
-                  onClick={() => onSelectChoice(opt.id)}
-                >
-                  <span className="tile-key num">{idx + 1}</span>
-                  <span className="visual-lg">
-                    <WordVisual visual={opt.visual} />
-                  </span>
-                  <span>{t(opt.label)}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {currentItem.type === "listen_pick" && (
-          <>
-            <div className="speaker-row">
-              <button
-                type="button"
-                className="btn btn-blue speaker-hero"
-                onClick={() => onPlayPrompt(currentItem.speakText)}
-              >
-                <IconSpeaker />
-                <span>{t("Tinglash")}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-surface"
-                onClick={() => onPlayPrompt(currentItem.speakText, true)}
-              >
-                {t("Sekin")}
-              </button>
-            </div>
-            {audioFallback && (
-              <p className="prompt-transcript" role="status">
-                <strong lang="en">{audioFallback}</strong>
+          )}
+          <h1 ref={questionRef} tabIndex={-1}>
+            {t(question)}
+          </h1>
+          {showModel && (
+            <div className="hint-box" role="status">
+              <p>
+                {t(isInstantChoice ? "Endi shu javobni tanla." : "Mana namuna. Oʻzing tuzib koʻr.")}
               </p>
-            )}
-            {isHarvest ? (
-              <FruitHarvestGame
-                t={t}
-                options={currentItem.options}
-                selected={selectedChoice}
-                busy={busy}
-                won={Boolean(checkResult?.correct)}
-                retry={needsRetry}
-                onPick={onSelectChoice}
-              />
-            ) : (
-              <div className={`choice-grid${isGarden ? " garden-choices" : ""}`}>
-                {(inReview
-                  ? currentItem.options.slice().reverse()
-                  : currentItem.options
-                ).map((opt, idx) => (
+              <strong
+                lang={
+                  currentItem.type === "word_build" ||
+                  currentItem.type === "sentence_build"
+                    ? course
+                    : undefined
+                }
+              >
+                {showModel.visual && <WordVisual visual={showModel.visual} />}{" "}
+                {currentItem.type === "word_build" ||
+                currentItem.type === "sentence_build"
+                  ? showModel.label
+                  : t(showModel.label)}
+              </strong>
+            </div>
+          )}
+
+          {currentItem.type === "learn_card" && (
+            <LearnWord
+              key={currentItem.id}
+              t={t}
+              item={currentItem}
+              word={vocab?.find((word) => word.id === currentItem.wordId)}
+            />
+          )}
+
+          {isInstantChoice && (
+            <>
+              <div className="speaker-row">
+                <button
+                  type="button"
+                  className="btn btn-blue speaker-hero"
+                  onClick={() => onPlayPrompt(prompt)}
+                >
+                  <IconSpeaker />
+                  {currentItem.type === "picture_pick"
+                    ? <span lang={course}>{currentItem.targetEn}</span>
+                    : t("Tinglash")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-surface"
+                  onClick={() => onPlayPrompt(prompt, true)}
+                >
+                  {t("Sekin")}
+                </button>
+              </div>
+              {currentItem.type === "listen_pick" && (audioFallback || muted) && (
+                <p className="prompt-transcript" role="status">
+                  <strong lang={course}>{currentItem.speakText}</strong>
+                </p>
+              )}
+              {currentItem.type === "picture_pick" && audioFallback && (
+                <small role="status">{t("Ovoz ishlamadi. Yuqoridagi soʻzga mos rasmni tanla.")}</small>
+              )}
+              <div className="choice-grid" data-count={currentItem.options.length}>
+                {(inReview ? currentItem.options.slice().reverse() : currentItem.options).map((opt, idx) => (
                   <button
                     key={opt.id}
                     type="button"
                     disabled={busy || Boolean(checkResult)}
                     aria-pressed={selectedChoice === opt.id}
-                    className={`choice-tile${selectedChoice === opt.id ? ` choice-tile-selected${checkResult?.correct ? " choice-won" : needsRetry && !checking ? " choice-retry" : ""}` : ""}`}
+                    aria-keyshortcuts={String(idx + 1)}
+                    className={[
+                      "choice-tile",
+                      selectedChoice === opt.id && "choice-tile-selected",
+                      selectedChoice === opt.id && checkResult?.correct && "choice-won",
+                      selectedChoice === opt.id && needsRetry && !checking && "choice-retry",
+                    ].filter(Boolean).join(" ")}
                     onClick={() => onSelectChoice(opt.id)}
                   >
-                    {!isGarden && <span className="tile-key num">{idx + 1}</span>}
+                    <span className="tile-key num" aria-hidden="true">{idx + 1}</span>
                     <span className="visual-lg" aria-hidden="true">
                       <WordVisual visual={opt.visual} />
                     </span>
@@ -337,197 +264,191 @@ export function LessonRoom({
                   </button>
                 ))}
               </div>
-            )}
-          </>
-        )}
+            </>
+          )}
 
-        {currentItem.type === "word_build" && (
-          <>
-            <div className="card">
-              <div className="row">
-                <span className="visual-lg">
-                  <WordVisual visual={currentItem.visual} />
-                </span>
-                <h2>{t(currentItem.hintUz)}</h2>
+          {currentItem.type === "word_build" && (
+            <>
+              <div className="card">
+                <div className="row">
+                  <span className="visual-lg">
+                    <WordVisual visual={currentItem.visual} />
+                  </span>
+                  <h2>{t(currentItem.hintUz)}</h2>
+                </div>
               </div>
-            </div>
-            <div className="word-tray" aria-label={t("Tanlangan harflar")}>
-              {builtLetters.map((letterIdx, pos) => (
-                <button
-                  key={`slot-${pos}`}
-                  type="button"
-                  disabled={busy || Boolean(checkResult)}
-                  aria-label={`${currentItem.letters[letterIdx]} — ${t("olib tashlash")}`}
-                  className="letter-tile"
-                  onClick={() => onRemoveLetterAt(pos)}
-                >
-                  {currentItem.letters[letterIdx]}
-                </button>
-              ))}
-              {Array.from({
-                length: Math.max(
-                  0,
-                  currentItem.letters.length - builtLetters.length,
-                ),
-              }).map((_, emptyIdx) => (
-                <span
-                  key={`empty-${emptyIdx}`}
-                  className="letter-slot-empty"
-                  aria-hidden="true"
-                />
-              ))}
-            </div>
-            <div className="letter-bank" aria-label={t("Harflar banki")}>
-              {currentItem.letters.map((ch, idx) => {
-                const used = builtLetters.includes(idx);
-                return (
+              <div className="word-tray" aria-label={t("Tanlangan harflar")}>
+                {builtLetters.map((letterIdx, pos) => (
                   <button
-                    key={`bank-${idx}`}
+                    key={`slot-${pos}`}
                     type="button"
-                    disabled={used || Boolean(checkResult)}
-                    aria-label={`${ch} — ${t("qoʻshish")}`}
-                    className="letter-tile letter-tile-bank"
-                    onClick={() => onAddLetter(idx)}
+                    disabled={busy || Boolean(checkResult)}
+                    aria-label={`${currentItem.letters[letterIdx]}, ${t("olib tashlash")}`}
+                    className="letter-tile"
+                    onClick={() => onRemoveLetterAt(pos)}
                   >
-                    {ch}
+                    {currentItem.letters[letterIdx]}
                   </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {currentItem.type === "sentence_build" && (
-          <SentenceBuilderGame
-            t={t}
-            item={currentItem}
-            placedIndices={sentenceIndices}
-            disabled={busy || Boolean(checkResult)}
-            onAddWord={onAddSentenceWord}
-            onRemoveWordAt={onRemoveSentenceWordAt}
-            onClear={onClearSentenceWords}
-          />
-        )}
-
-        {currentItem.type === "match_pair" && (
-          <div className="match-columns">
-            <div className="match-col">
-              {currentItem.pairs.map((pair) => {
-                const done = matchedIds.includes(pair.id);
-                const selected = selectedEn === pair.id;
-                return (
-                  <button
-                    key={`en-${pair.id}`}
-                    type="button"
-                    disabled={done || Boolean(checkResult)}
-                    aria-pressed={selected}
-                    className={`choice-tile match-tile ${done ? "choice-tile-done" : selected ? "choice-tile-selected" : ""}`}
-                    onClick={() => onPairPick(currentItem, "en", pair.id)}
-                  >
-                    <span className="visual-lg">
-                      <WordVisual visual={pair.visual} />
-                    </span>
-                    <span lang="en">{pair.en}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="match-col">
-              {currentItem.pairs
-                .slice()
-                .reverse()
-                .map((pair) => {
-                  const done = matchedIds.includes(pair.id);
+                ))}
+                {Array.from({
+                  length: Math.max(
+                    0,
+                    currentItem.letters.length - builtLetters.length,
+                  ),
+                }).map((_, emptyIdx) => (
+                  <span
+                    key={`empty-${emptyIdx}`}
+                    className="letter-slot-empty"
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+              <div className="letter-bank" aria-label={t("Harflar banki")}>
+                {currentItem.letters.map((ch, idx) => {
+                  const used = builtLetters.includes(idx);
                   return (
                     <button
-                      key={`uz-${pair.id}`}
+                      key={`bank-${idx}`}
                       type="button"
-                      disabled={done || Boolean(checkResult)}
-                      className={`choice-tile match-tile ${done ? "choice-tile-done" : ""}`}
-                      onClick={() => onPairPick(currentItem, "uz", pair.id)}
+                      disabled={busy || used || Boolean(checkResult)}
+                      aria-label={`${ch}, ${t("qoʻshish")}`}
+                      className="letter-tile letter-tile-bank"
+                      onClick={() => onAddLetter(idx)}
                     >
-                      <span>{t(pair.uz)}</span>
+                      {ch}
                     </button>
                   );
                 })}
-            </div>
-          </div>
-        )}
+              </div>
+            </>
+          )}
 
-        {currentItem.type === "memory_match" && (
-          <MemoryMatchGame
-            t={t}
-            item={currentItem}
-            disabled={busy || Boolean(checkResult)}
-            muted={muted}
-            onSolved={(hadMistake) => onMemorySolved(currentItem, hadMistake)}
-          />
-        )}
+          {currentItem.type === "sentence_build" && (
+            <SentenceBuilderGame
+              t={t}
+              item={currentItem}
+              placedIndices={sentenceIndices}
+              disabled={busy || Boolean(checkResult)}
+              onAddWord={onAddSentenceWord}
+              onRemoveWordAt={onRemoveSentenceWordAt}
+              onClear={onClearSentenceWords}
+            />
+          )}
 
-        {canHelp && (
-          <div className="helper-row">
-            <button
-              type="button"
-              className="btn btn-surface"
-              disabled={busy}
-              onClick={onHint}
-            >
-              <IconHint size={20} />
-              {t("Eslatma")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-surface"
-              disabled={busy}
-              onClick={onDontKnow}
-            >
-              <IconHelp size={20} />
-              {t("Bilmayman")}
-            </button>
-          </div>
-        )}
-
-        {hintText && (
-          <div className="hint-box">
-            <strong>{t(hintText)}</strong>
-          </div>
-        )}
-      </div>
-
-      <footer
-        className={`dock arena-dock${checkResult?.correct ? " dock-ok arena-win" : needsRetry || checkResult ? " dock-hint" : ""}`}
-      >
-        <div className="dock-inner">
-          {(checkResult || needsRetry) && (
-            <div className="arena-feedback">
-              <img src="/art/tilchi-mascot.jpg" alt="" width="48" height="48" />
-              <h2 role="status">{t(checkResult?.feedbackUz ?? "Yana urinib koʻr!")}</h2>
+          {currentItem.type === "match_pair" && (
+            <div className="match-columns">
+              <div className="match-col">
+                {currentItem.pairs.map((pair) => {
+                  const done = matchedIds.includes(pair.id);
+                  const selected = selectedEn === pair.id;
+                  return (
+                    <button
+                      key={`en-${pair.id}`}
+                      type="button"
+                      disabled={busy || done || Boolean(checkResult)}
+                      aria-pressed={selected}
+                      className={`choice-tile match-tile ${done ? "choice-tile-done" : selected ? "choice-tile-selected" : ""}`}
+                      onClick={() => onPairPick(currentItem, "en", pair.id)}
+                    >
+                      <span className="visual-lg">
+                        <WordVisual visual={pair.visual} />
+                      </span>
+                      <span lang={course}>{pair.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="match-col">
+                {currentItem.pairs
+                  .slice()
+                  .reverse()
+                  .map((pair) => {
+                    const done = matchedIds.includes(pair.id);
+                    return (
+                      <button
+                        key={`uz-${pair.id}`}
+                        type="button"
+                        disabled={busy || done || Boolean(checkResult)}
+                        className={`choice-tile match-tile ${done ? "choice-tile-done" : ""}`}
+                        onClick={() => onPairPick(currentItem, "uz", pair.id)}
+                      >
+                        <span>{t(pair.uz)}</span>
+                      </button>
+                    );
+                  })}
+              </div>
             </div>
           )}
-          {!checkResult && !isAutoCompleteGame && !isInstantChoice && (
-            <button
-              type="button"
-              disabled={!canCheck || busy}
-              className="btn btn-green"
-              onClick={onCheck}
-            >
-              {t(
-                currentItem.type === "learn_card" ? "Tushundim" : "Tekshirish",
-              )}
-            </button>
+
+          {currentItem.type === "memory_match" && (
+            <MemoryMatchGame
+              t={t}
+              item={currentItem}
+              disabled={busy || Boolean(checkResult)}
+              muted={muted}
+              saveFailed={Boolean(errorMsg)}
+              onSolved={(hadMistake) => onMemorySolved(currentItem, hadMistake)}
+            />
           )}
-          {checkResult && (
-            <button
-              type="button"
-              disabled={busy}
-              className="btn"
-              onClick={onNext}
-            >
-              {t("Davom etish")}
-            </button>
+
+          {needsRetry && !checking && !hintText && (
+            <div className="retry-hint" role="status">
+              <RetryHint item={currentItem} selected={selectedChoice} t={t} />
+            </div>
+          )}
+
+          {canHelp && (
+            <div className="helper-row">
+              <button
+                type="button"
+                className="btn btn-surface"
+                disabled={busy}
+                onClick={onHint}
+              >
+                <IconHint size={20} />
+                {t("Eslatma")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-surface"
+                disabled={busy}
+                onClick={onDontKnow}
+              >
+                <IconHelp size={20} />
+                {t("Bilmayman")}
+              </button>
+            </div>
+          )}
+
+          {hintText && (
+            <div className="hint-box" role="status">
+              <strong>{t(hintText)}</strong>
+            </div>
           )}
         </div>
-      </footer>
+
+        {(checkResult || (!isAutoCompleteGame && !isInstantChoice)) && (
+          <footer className="study-footer">
+            {checkResult && (
+              <div className="arena-feedback" role="status">
+                <img src="/art/tilchi-mascot.jpg" alt="" width="48" height="48" />
+                <div>
+                  <strong>{t(inReview && checkResult.correct ? "Eslab qolding!" : checkResult.feedbackUz)}</strong>
+                  {combo >= 2 && <small>{t(`${combo} ketma-ket!`)}</small>}
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={busy || (!checkResult && !canCheck)}
+              className="btn btn-green"
+              onClick={checkResult ? onNext : onCheck}
+            >
+              {t(checkResult ? "Davom etish" : currentItem.type === "learn_card" ? "Tushundim" : "Tekshirish")}
+            </button>
+          </footer>
+        )}
+      </div>
     </main>
   );
 }

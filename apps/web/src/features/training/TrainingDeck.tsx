@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReviewRating, TrainingCard } from "../../api";
+import { course } from "../../course";
+import "./training.css";
 import { WordVisual } from "../../components/WordVisual";
 import { IconCheck, IconClose, IconSpeaker, IconSpeakerOff } from "../../icons";
 import { playTone, speakEnglish, stopSpeech } from "../../sound";
@@ -9,6 +11,7 @@ type Props = {
   cards: TrainingCard[];
   muted: boolean;
   busy: boolean;
+  errorMsg?: string | null;
   onToggleMute: () => void;
   onFinish: (reviews: Array<{ wordId: string; rating: ReviewRating }>) => void;
   onExit: () => void;
@@ -19,6 +22,7 @@ export function TrainingDeck({
   cards,
   muted,
   busy,
+  errorMsg,
   onToggleMute,
   onFinish,
   onExit,
@@ -28,17 +32,38 @@ export function TrainingDeck({
   const [reviews, setReviews] = useState<Array<{ wordId: string; rating: ReviewRating }>>([]);
   const [done, setDone] = useState(false);
 
+  const [audioFailed, setAudioFailed] = useState(false);
+  const ratings = useRef<HTMLDivElement>(null);
   const current = cards[index];
 
+  function play(slow = false, sentence = false) {
+    const { word } = current;
+    setAudioFailed(false);
+    speakEnglish(
+      sentence ? word.exampleEn : word.en,
+      slow,
+      () => setAudioFailed(true),
+      sentence ? word.sentenceAudioEnUrl : word.audioEnUrl,
+    );
+  }
+
   useEffect(() => {
-    if (!current || done || muted) return;
-    speakEnglish(current.word.en, false, undefined, current.word.audioEnUrl);
+    setAudioFailed(false);
+    if (current && !done && !muted) play();
     return () => stopSpeech();
   }, [current, done, muted]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [index, done]);
+
+  useEffect(() => {
+    if (revealed) ratings.current?.scrollIntoView({ block: "nearest" });
+  }, [revealed, audioFailed]);
+
   if (cards.length === 0) {
     return (
-      <main className="lesson-stage">
+      <main className="lesson-stage training-deck">
         <header className="lesson-header">
           <button
             type="button"
@@ -48,11 +73,11 @@ export function TrainingDeck({
           >
             <IconClose />
           </button>
-          <strong>{t("Fleshkarta takrorlash")}</strong>
+          <strong>{t("Kartochkalar")}</strong>
         </header>
         <section className="card">
           <h1>{t("Hozircha takrorlash uchun karta yoʻq")}</h1>
-          <p>{t("Yangi dars boshlang va soʻzlar bu yerga qoʻshiladi.")}</p>
+          <p>{t("Yangi darsni tugatsang, bu yerda soʻzlar paydo boʻladi.")}</p>
           <button type="button" className="btn btn-blue" onClick={onExit}>
             {t("Orqaga")}
           </button>
@@ -67,13 +92,28 @@ export function TrainingDeck({
     const againCount = reviews.filter((r) => r.rating === "again").length;
 
     return (
-      <main className="lesson-stage">
+      <main className="lesson-stage training-deck">
         <section className="card confetti-stage">
           <IconCheck size={48} />
           <h1>{t("Takrorlash yakunlandi!")}</h1>
-          <p className="num">
-            {t(`Oson: ${easyCount} · Qiyin: ${hardCount} · Yana: ${againCount}`)}
-          </p>
+          {errorMsg && <p role="alert">{t(errorMsg)}</p>}
+          <dl className="practice-results">
+            <div><dt>{t("Oson")}</dt><dd>{easyCount}</dd></div>
+            <div><dt>{t("Qiyin")}</dt><dd>{hardCount}</dd></div>
+            <div><dt>{t("Yana")}</dt><dd>{againCount}</dd></div>
+          </dl>
+          {againCount > 0 && (
+            <p>
+              {t("Yana mashq qilamiz")}
+              <br />
+              <strong lang={course}>
+                {cards
+                  .filter((_, i) => reviews[i]?.rating === "again")
+                  .map(({ word }) => word.en)
+                  .join(", ")}
+              </strong>
+            </p>
+          )}
           <button
             type="button"
             disabled={busy}
@@ -89,7 +129,7 @@ export function TrainingDeck({
 
   function handleRate(rating: ReviewRating) {
     if (!current) return;
-    playTone(rating === "again" ? "bad" : "ok", muted);
+    playTone(rating === "easy" ? "ok" : "tap", muted);
     const nextReviews = [...reviews, { wordId: current.word.id, rating }];
     setReviews(nextReviews);
     setRevealed(false);
@@ -111,7 +151,7 @@ export function TrainingDeck({
           : "Yangi";
 
   return (
-    <main className="lesson-stage">
+    <main className="lesson-stage training-deck">
       <header className="lesson-header">
         <button
           type="button"
@@ -124,7 +164,7 @@ export function TrainingDeck({
         >
           <IconClose />
         </button>
-        <strong>{t("Fleshkarta takrorlash")}</strong>
+        <strong>{t("Kartochkalar")}</strong>
         <button
           type="button"
           aria-label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
@@ -152,87 +192,78 @@ export function TrainingDeck({
 
       <section className="flashcard">
         <div className="row-between" style={{ width: "100%" }}>
-          <span className="review-banner">{t(levelLabel)}</span>
-          {current.lapses > 0 && (
-            <span className="stat-key num">
-              {t("Takrorlash")}: {current.lapses}
-            </span>
-          )}
+          <span className="stat-key">{t(levelLabel)}</span>
+          {current.due && <span className="stat-key">{t("Takrorlash vaqti")}</span>}
         </div>
 
-        <div className="learn-visual-stage">
-          <WordVisual visual={current.word.visual} imageUrl={current.word.imageUrl} />
+        <div className="training-word" aria-live="polite">
+          <div className="visual-lg">
+            <WordVisual visual={current.word.visual} imageUrl={current.word.imageUrl} />
+          </div>
+          <h1 lang={course}>{current.word.en}</h1>
         </div>
-
-        <h1 lang="en">{current.word.en}</h1>
 
         <div className="speaker-row">
           <button
             type="button"
-            className="btn btn-blue"
-            onClick={() =>
-              speakEnglish(current.word.en, false, undefined, current.word.audioEnUrl)
-            }
+            className="btn btn-surface"
+            onClick={() => play()}
           >
             <IconSpeaker />
             <span>{t("Soʻzni eshitish")}</span>
           </button>
           <button
             type="button"
-            className="btn"
-            onClick={() =>
-              speakEnglish(current.word.en, true, undefined, current.word.audioEnUrl)
-            }
+            className="btn btn-surface"
+            onClick={() => play(true)}
           >
             {t("Sekin")}
           </button>
         </div>
 
+        {audioFailed && <p role="status">{t("Ovoz chiqmadi. Soʻzni oʻqib koʻr.")}</p>}
         {revealed ? (
-          <div className="example-box">
+          <div className="training-answer" aria-live="polite">
             <h2>{t(current.word.uz)}</h2>
-            <span className="phonetic">[{t(current.word.phoneticUz)}]</span>
-            <strong lang="en">{current.word.exampleEn}</strong>
+            {current.word.phoneticUz && <small>[{t(current.word.phoneticUz)}]</small>}
+            <strong lang={course}>{current.word.exampleEn}</strong>
             <p>{t(current.word.exampleUz)}</p>
             <button
               type="button"
               className="btn btn-surface"
-              onClick={() =>
-                speakEnglish(
-                  current.word.exampleEn,
-                  true,
-                  undefined,
-                  current.word.sentenceAudioEnUrl,
-                )
-              }
+              onClick={() => play(true, true)}
             >
               <IconSpeaker />
               <span>{t("Gapni eshitish")}</span>
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="btn btn-green btn-full"
-            onClick={() => setRevealed(true)}
-          >
-            {t("Tarjimasini koʻrish")}
-          </button>
+          <>
+            <p>{t("Bu soʻz oʻzbekchada nima?")}</p>
+            <button
+              type="button"
+              className="btn btn-green btn-full"
+              onClick={() => setRevealed(true)}
+            >
+              {t("Tarjimasini koʻrish")}
+            </button>
+          </>
         )}
       </section>
 
       {revealed && (
-        <div className="flashcard-actions" role="group" aria-label={t("Esda qolish darajasi")}>
+        <div ref={ratings} className="flashcard-actions" role="group" aria-label={t("Esda qolish darajasi")}>
+          <strong>{t("Eslay oldingmi?")}</strong>
           <button
             type="button"
-            className="btn btn-surface"
+            className="btn"
             onClick={() => handleRate("again")}
           >
             {t("Yana")}
           </button>
           <button
             type="button"
-            className="btn btn-blue"
+            className="btn"
             onClick={() => handleRate("hard")}
           >
             {t("Qiyin")}

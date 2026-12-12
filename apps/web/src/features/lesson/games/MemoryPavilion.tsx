@@ -51,7 +51,7 @@ export function MemoryPavilion({
   useEffect(() => () => stopSpeech(), []);
 
   return (
-    <main className="lesson-stage play-arena memory-pavilion">
+    <main className="lesson-stage play-arena study-game memory-pavilion">
       <header className="lesson-header">
         <IconButton label={t("Chiqish")} disabled={saveRound.isPending} onClick={onExit}><IconClose /></IconButton>
         <strong>{t(topicName)}</strong>

@@ -31,6 +31,12 @@ type ItemEvidence = {
   recalled: boolean;
 };
 
+// Count current, distinct questions from durable evidence. A replayed check
+// or a transferred review cannot increment this score a second time.
+function independentCount(items: GameItem[], evidence: Map<string, ItemEvidence>): number {
+  return items.filter((item) => item.type !== "learn_card" && evidence.get(item.id)?.first === "independent").length;
+}
+
 export type ParentProfile = {
   id: string;
   parentName: string;
@@ -352,9 +358,9 @@ export class KidsStore {
     };
   }
 
-  canStartLesson(parentId: string, nowMs: number = Date.now()): boolean {
+  canStartLesson(parentId: string, lessonId: string, nowMs: number = Date.now()): boolean {
     const profile = this.getOrCreate(parentId);
-    if (profile.plan === "premium") return true;
+    if (profile.plan === "premium" || profile.completedLessonIds.includes(lessonId)) return true;
     return this.dailySnapshot(profile, nowMs).usedToday < FREE_DAILY_LIMIT;
   }
 
@@ -366,16 +372,21 @@ export class KidsStore {
     nowMs: number = Date.now(),
     attemptId?: string,
     phase: PracticePhase = "first",
+    bypassFreeLimit = false,
   ) {
     const lesson = this.findLesson(lessonId);
     if (!lesson)
       return { ok: false as const, error: "lesson_not_found" as const };
+    if (!bypassFreeLimit && !this.canStartLesson(parentId, lessonId, nowMs)) {
+      return { ok: false as const, error: "free_limit_reached" as const };
+    }
     const item = lesson.items.find((i) => i.id === itemId);
     if (!item) return { ok: false as const, error: "item_not_found" as const };
 
     const profile = this.getOrCreate(parentId);
     const snap = this.dailySnapshot(profile, nowMs);
     let firstStatus: ItemEvidence["first"] | undefined;
+    let roundDrops: number | undefined;
     let correct = false;
     let correctAnswer = "";
     let correctOptionId: string | undefined;
@@ -429,6 +440,7 @@ export class KidsStore {
           if (phase === "review") prior.recalled = true;
         }
         firstStatus = attempt.get(itemId)?.first;
+        roundDrops = independentCount(lesson.items, attempt);
         this.practiceAttempts.set(key, { expiresAt: nowMs + 60 * 60_000, items: attempt });
       }
     } else if (correct) {
@@ -447,6 +459,7 @@ export class KidsStore {
       correctAnswer,
       correctOptionId,
       firstStatus,
+      roundDrops,
       feedbackUz: correct
         ? "Barakalla! Toʻgʻri javob."
         : `Toʻgʻri javob: ${correctAnswer}`,
@@ -502,12 +515,7 @@ export class KidsStore {
     const snap = this.dailySnapshot(profile, nowMs);
     const alreadyCompleted = profile.completedLessonIds.includes(lessonId);
 
-    if (
-      profile.plan === "free" &&
-      !bypassFreeLimit &&
-      !alreadyCompleted &&
-      snap.usedToday >= FREE_DAILY_LIMIT
-    ) {
+    if (!bypassFreeLimit && !this.canStartLesson(parentId, lessonId, nowMs)) {
       return { ok: false as const, error: "free_limit_reached" as const };
     }
 
@@ -520,7 +528,7 @@ export class KidsStore {
     }
     const safeTotal = evidence ? Math.max(1, assessedItems.length) : Math.max(1, Math.min(maxItems, totalCount));
     const safeCorrect = evidence
-      ? [...evidence.values()].filter((item) => item.first === "independent").length
+      ? independentCount(assessedItems, evidence)
       : Math.max(0, Math.min(safeTotal, correctCount));
     const isBoss = lessonId.startsWith("boss:");
     const xpEarned = alreadyCompleted ? 10 : (isBoss ? 30 : 20) + safeCorrect * 10;

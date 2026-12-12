@@ -48,7 +48,6 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole("heading", { name: "Ota-ona uchun kirish" })).toBeVisible();
   },
   privacy: async (page) => {
-    // Vite dev falls back to the SPA for /privacy; Workers assets serve this file there in production.
     await page.goto("/privacy.html");
     await expect(page).toHaveTitle("Maxfiylik siyosati | Tilchi Kids");
     await expect(page.locator("h1")).toBeVisible();
@@ -89,7 +88,7 @@ test("garden round gives feedback, saves rewards, and opens the next checkpoint"
   await expect(wrong).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".arena-body")).toHaveAttribute("aria-busy", "true");
   releaseAnswer();
-  await expect(page.getByRole("status").filter({ hasText: "Yana urinib koʻr!" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "degani qizil" })).toBeVisible();
 
   for (const choice of ["Qizil olma", "Koʻk", "Sariq", "Qizil qulupnay", "Qizil atirgul"]) {
     await page.getByRole("button", { name: choice, exact: true }).click();

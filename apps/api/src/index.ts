@@ -1,7 +1,8 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
-import { deleteAccount, ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
+import { courseProgressId, deleteAccount, ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
+import { russianBank } from "./data/russian";
 import type { GameItem, GameType } from "./data/curriculum-types";
 import {
   createDrizzle,
@@ -90,6 +91,11 @@ const AdminLessonSchema = z.object({
   items: z.array(z.record(z.string(), z.unknown())).min(1).max(30),
 });
 
+async function courseBank(c: Context<KidsEnv>, db = createDrizzle(c.env.DB)) {
+  const bank = await loadCurriculumBank(db);
+  return c.get("course") === "ru" ? russianBank(bank) : bank;
+}
+
 export function createKidsApp() {
   const app = new Hono<KidsEnv>();
   const allowedOrigin = (origin: string, configured?: string) =>
@@ -174,9 +180,16 @@ export function createKidsApp() {
   });
 
   app.use("/v1/*", async (c, next) => {
+    const courses = c.req.queries("course") ?? [];
+    const course = courses[0] ?? "en";
+    if (courses.length > 1 || (course !== "en" && course !== "ru")) {
+      return c.json({ error: "invalid_course" }, 400);
+    }
     const actor = await getActor(c);
     if (!actor) return c.json({ error: "session_required" }, 401);
     c.set("ownerId", actor.owner_id);
+    c.set("course", course);
+    c.set("progressId", courseProgressId(actor.owner_id, course));
     c.set("signedIn", actor.kind === "parent");
     await next();
   });
@@ -184,40 +197,46 @@ export function createKidsApp() {
   app.post("/v1/account/delete", deleteAccount);
 
   app.get("/v1/path", async (c) => {
-    const ownerId = c.get("ownerId");
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const ownerId = c.get("progressId");
+    const bank = await courseBank(c);
     const store = await readStore(c.env.DB, ownerId, bank);
-    return c.json({ ...store.getPath(ownerId), signedIn: c.get("signedIn") });
+    return c.json({ ...store.getPath(ownerId), course: c.get("course"), signedIn: c.get("signedIn") });
   });
 
   app.get("/v1/vocabulary", async (c) => {
-    const ownerId = c.get("ownerId");
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const ownerId = c.get("progressId");
+    const bank = await courseBank(c);
     const store = await readStore(c.env.DB, ownerId, bank);
     return c.json(store.getVocabulary(ownerId));
   });
 
-  app.get("/v1/topics/:topicId/boss", async (c) => {
-    const ownerId = c.get("ownerId");
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
-    const store = await readStore(c.env.DB, ownerId, bank);
-    const lesson = store.getPublicLesson(`boss:${c.req.param("topicId")}`);
-    if (!lesson) return c.json({ error: "topic_not_found" }, 404);
+  const openLesson = async (c: Context<KidsEnv>, lessonId: string, missing: "lesson_not_found" | "topic_not_found") => {
+    const progressId = c.get("progressId");
+    const bank = await courseBank(c);
+    const store = await readStore(c.env.DB, progressId, bank);
+    const lesson = store.getPublicLesson(lessonId);
+    if (!lesson) return c.json({ error: missing }, 404);
+    if (c.env.ENVIRONMENT !== "development" && !store.canStartLesson(progressId, lesson.id)) {
+      return c.json({ error: "free_limit_reached" }, 402);
+    }
     return c.json({ lesson });
-  });
+  };
+
+  app.get("/v1/topics/:topicId/boss", (c) => openLesson(c, `boss:${c.req.param("topicId")}`, "topic_not_found"));
+  app.get("/v1/lessons/:id", (c) => openLesson(c, c.req.param("id"), "lesson_not_found"));
 
   app.post("/v1/mini-games/memory", async (c) => {
     const parsed = MemoryRoundSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
     const { topicId, pairs } = parsed.data;
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const bank = await courseBank(c);
     if (!bank.topics.some((topic) => topic.id === topicId)) {
       return c.json({ error: "topic_not_found" }, 404);
     }
     if (bank.vocabulary.filter((word) => word.topicId === topicId).length < pairs) {
       return c.json({ error: "not_enough_words" }, 400);
     }
-    const ownerId = c.get("ownerId");
+    const ownerId = c.get("progressId");
     const result = await writeProgress(
       c.env.DB,
       ownerId,
@@ -228,9 +247,9 @@ export function createKidsApp() {
   });
 
   app.get("/v1/training/cards", async (c) => {
-    const ownerId = c.get("ownerId");
+    const ownerId = c.get("progressId");
     const db = createDrizzle(c.env.DB);
-    const bank = await loadCurriculumBank(db);
+    const bank = await courseBank(c, db);
     const store = await readStore(c.env.DB, ownerId, bank);
     const topicId = c.req.query("topicId") || undefined;
     const limitParam = Number(c.req.query("limit") || 12);
@@ -244,12 +263,12 @@ export function createKidsApp() {
   });
 
   app.post("/v1/training/review", async (c) => {
-    const ownerId = c.get("ownerId");
+    const ownerId = c.get("progressId");
     const body = await c.req.json().catch(() => null);
     const parsed = TrainingReviewSchema.safeParse(body);
     if (!parsed.success) return c.json({ error: "invalid_payload" }, 400);
     const db = createDrizzle(c.env.DB);
-    const bank = await loadCurriculumBank(db);
+    const bank = await courseBank(c, db);
     const validIds = new Set(bank.vocabulary.map((w) => w.id));
     const validReviews = parsed.data.reviews.filter((r) => validIds.has(r.wordId));
     if (validReviews.length === 0) return c.json({ error: "word_not_found" }, 404);
@@ -264,23 +283,14 @@ export function createKidsApp() {
     return c.json({ ok: true, results, ...progress });
   });
 
-  app.get("/v1/lessons/:id", async (c) => {
-    const ownerId = c.get("ownerId");
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
-    const store = await readStore(c.env.DB, ownerId, bank);
-    const lesson = store.getPublicLesson(c.req.param("id"));
-    if (!lesson) return c.json({ error: "lesson_not_found" }, 404);
-    return c.json({ lesson });
-  });
-
   app.post("/v1/lessons/:id/check", async (c) => {
-    const pid = c.get("ownerId");
+    const pid = c.get("progressId");
     const body = await c.req.json().catch(() => null);
     const parsed = CheckSchema.safeParse(body);
     if (!parsed.success) {
       return c.json({ error: "invalid_payload" }, 400);
     }
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const bank = await courseBank(c);
     const res = await writeProgress(
       c.env.DB,
       pid,
@@ -293,21 +303,22 @@ export function createKidsApp() {
           undefined,
           parsed.data.attemptId,
           parsed.data.phase,
+          c.env.ENVIRONMENT === "development",
         ),
       bank,
     );
-    if (!res.ok) return c.json({ error: res.error }, 404);
+    if (!res.ok) return c.json({ error: res.error }, res.error === "free_limit_reached" ? 402 : 404);
     return c.json(res);
   });
 
   app.post("/v1/lessons/:id/complete", async (c) => {
-    const pid = c.get("ownerId");
+    const pid = c.get("progressId");
     const body = await c.req.json().catch(() => null);
     const parsed = CompleteSchema.safeParse(body);
     if (!parsed.success) {
       return c.json({ error: "invalid_payload" }, 400);
     }
-    const bank = await loadCurriculumBank(createDrizzle(c.env.DB));
+    const bank = await courseBank(c);
     const bypassFreeLimit = c.env.ENVIRONMENT === "development";
     const res = await writeProgress(
       c.env.DB,
@@ -338,7 +349,7 @@ export function createKidsApp() {
 
   app.patch("/v1/parent/settings", async (c) => {
     if (!c.get("signedIn")) return c.json({ error: "parent_required" }, 403);
-    const pid = c.get("ownerId");
+    const pid = c.get("progressId");
     const body = await c.req.json().catch(() => null);
     const parsed = SettingsSchema.safeParse(body);
     if (!parsed.success) {

@@ -1,3 +1,4 @@
+import { course } from "../../../course";
 import type { GameItem } from "../../../api";
 import { WordVisual } from "../../../components/WordVisual";
 
@@ -44,11 +45,11 @@ export function SentenceBuilderGame({
             key={`sent-slot-${pos}`}
             type="button"
             disabled={disabled}
-            aria-label={`${item.words[wordIdx]} — ${t("olib tashlash")}`}
+            aria-label={`${item.words[wordIdx]}, ${t("olib tashlash")}`}
             className="word-chip word-chip-placed"
             onClick={() => onRemoveWordAt(pos)}
           >
-            <span lang="en">{item.words[wordIdx]}</span>
+            <span lang={course}>{item.words[wordIdx]}</span>
           </button>
         ))}
       </div>
@@ -73,11 +74,11 @@ export function SentenceBuilderGame({
               key={`sent-bank-${idx}`}
               type="button"
               disabled={used || disabled}
-              aria-label={`${word} — ${t("qoʻshish")}`}
+              aria-label={`${word}, ${t("qoʻshish")}`}
               className="word-chip"
               onClick={() => onAddWord(idx)}
             >
-              <span lang="en">{word}</span>
+              <span lang={course}>{word}</span>
             </button>
           );
         })}

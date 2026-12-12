@@ -1,7 +1,10 @@
-import type React from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { course, courseName } from "../../course";
+import { practiceReport, reviewWords } from "./report";
+import "./parent.css";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
 import { IconCertificate, IconSpeaker } from "../../icons";
-import { speakEnglish } from "../../sound";
+import { speakEnglish, stopSpeech } from "../../sound";
 
 type Props = {
   t: (text: string) => string;
@@ -15,10 +18,11 @@ type Props = {
   busy: boolean;
   onChangeChildInput: (value: string) => void;
   onChangeGoalInput: (value: number) => void;
-  onSaveSettings: (e: React.FormEvent) => void;
+  onSaveSettings: (e: FormEvent) => void;
   onSetCopiedReport: (value: boolean) => void;
   onSetParentNotice: (value: string | null) => void;
   onLogout: () => void;
+  onOpenMap?: () => void;
   onDeleteData: () => void;
 };
 
@@ -38,221 +42,262 @@ export function ParentView({
   onSetCopiedReport,
   onSetParentNotice,
   onLogout,
+  onOpenMap,
   onDeleteData,
 }: Props) {
   const { profile } = data;
   const learnedWords = vocab.filter((word) => word.learned);
   const practice = profile.lastPractice;
-  const reviewLines = (practice?.reviewWordIds ?? []).flatMap((id) => {
-    const word = vocab.find((entry) => entry.id === id);
-    return word ? [word] : [];
-  });
-  const reportText = practice
-    ? [
-        `Tilchi Kids · ${profile.childName}`,
-        t(`Oxirgi oʻyin: ${practice.lessonTitleUz}`),
-        t(
-          `Mustaqil: ${practice.independent}. Yordam bilan: ${practice.assisted}. Topilmagan: ${practice.missed}.`,
-        ),
-        t(`Qayta mashqda yordamsiz: ${practice.recalled}.`),
-        ...reviewLines.map(
-          (word) =>
-            `${t("Takrorlash")}: ${word.en}. ${t("Birga ayting")}: ${word.exampleEn}`,
-        ),
-      ].join("\n")
-    : "";
+  const reviewLines = reviewWords(practice, vocab);
+  const language = courseName[course];
+  const reportText = practice ? practiceReport(practice, reviewLines, language, t) : "";
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [audioFailed, setAudioFailed] = useState(false);
+  const [shared, setShared] = useState<"copied" | "manual" | null>(null);
+  const lessons = profile.completedLessonIds.length;
+  const rank = lessons >= 6 ? "Oltin daraja" : lessons >= 2 ? "Kumush daraja" : "Bronza daraja";
+  const courseUrl = `https://kids.tilchi.uz/?course=${course}`;
+  useEffect(() => () => stopSpeech(), []);
 
-  const rank =
-    profile.completedLessonIds.length >= 6
-      ? "Oltin daraja"
-      : profile.completedLessonIds.length >= 2
-        ? "Kumush daraja"
-        : "Bronza daraja";
+  async function shareCourse() {
+    setShared(null);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Tilchi Kids", text: t(language), url: courseUrl });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(courseUrl);
+      setShared("copied");
+    } catch {
+      setShared("manual");
+    }
+  }
+
+  function playExample(word: VocabEntry) {
+    setAudioFailed(false);
+    if (!speakEnglish(word.exampleEn, false, () => setAudioFailed(true), word.sentenceAudioEnUrl)) {
+      setAudioFailed(true);
+    }
+  }
 
   return (
-    <section className="card">
-      {!data.signedIn ? (
-        <>
-          <h1>{t("Ota-ona uchun kirish")}</h1>
-          <p>
-            {t(
-              "Natijalarni boshqa qurilmada davom ettirish va sozlamalarni boshqarish uchun kiring.",
-            )}
-          </p>
-          {loginResult === "#parent-login-error" && (
-            <p role="alert">
-              {t("Google orqali kirib boʻlmadi. Qayta urinib koʻring.")}
-            </p>
-          )}
-          {data.googleEnabled ? (
-            <a className="btn btn-blue" href={kidsApi.googleLogin}>
-              {t("Google orqali kirish")}
-            </a>
-          ) : (
-            <p role="status">{t("Google orqali kirish hozircha sozlanmagan.")}</p>
-          )}
-        </>
-      ) : (
-        <>
-          <h1>{t("Ota-ona paneli")}</h1>
-          <div className="stat-grid num">
-            <div className="stat-cell">
-              <span className="stat-value">{profile.xp}</span>
-              <span className="stat-key">{t("Jami")} XP</span>
-            </div>
-            <div className="stat-cell">
-              <span className="stat-value">
-                {profile.completedLessonIds.length}
-              </span>
-              <span className="stat-key">{t("Darslar")}</span>
-            </div>
-            <div className="stat-cell">
-              <span className="stat-value">{profile.streakDays}</span>
-              <span className="stat-key">{t("Kun")}</span>
-            </div>
-          </div>
-          <form onSubmit={onSaveSettings} className="parent-form">
-            <label className="parent-field">
-              {t("Bolaning ismi")}
-              <input
-                className="input"
-                value={childInput}
-                maxLength={40}
-                required
-                onChange={(e) => onChangeChildInput(e.target.value)}
-              />
-            </label>
-            <label className="parent-field">
-              {t("Kunlik mashq maqsadi")}
-              <select
-                className="input"
-                value={goalInput}
-                onChange={(e) => onChangeGoalInput(Number(e.target.value))}
-              >
-                <option value={10}>{t("10 daqiqa")}</option>
-                <option value={15}>{t("15 daqiqa")}</option>
-                <option value={20}>{t("20 daqiqa")}</option>
-              </select>
-            </label>
-            <button type="submit" disabled={busy} className="btn btn-blue">
-              {t("Saqlash")}
-            </button>
-          </form>
-          {parentNotice && <p>{t(parentNotice)}</p>}
+    <section className="family-view">
+      <header className="family-intro">
+        <h1>{t("Ota-ona paneli")}</h1>
+        <p>{t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}</p>
+      </header>
 
-          <div className="tg-report">
-            <h2>{t("Oxirgi oʻyin natijasi")}</h2>
+      <div className="family-columns">
+        <div className="family-stack">
+          <section className="family-block family-paper">
             {practice ? (
               <>
+                <h2>{t("Oxirgi oʻyin natijasi")}</h2>
                 <strong>{t(practice.lessonTitleUz)}</strong>
                 <dl className="practice-results num">
-                  <div>
-                    <dt>{t("Mustaqil")}</dt>
-                    <dd>{practice.independent}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("Yordam bilan")}</dt>
-                    <dd>{practice.assisted}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("Topilmagan")}</dt>
-                    <dd>{practice.missed}</dd>
-                  </div>
+                  <div><dt>{t("Mustaqil")}</dt><dd>{practice.independent}</dd></div>
+                  <div><dt>{t("Yordam bilan")}</dt><dd>{practice.assisted}</dd></div>
+                  <div><dt>{t("Topilmagan")}</dt><dd>{practice.missed}</dd></div>
                 </dl>
-                <p>{t(`Qayta mashqda yordamsiz: ${practice.recalled}.`)}</p>
-                {reviewLines.length > 0 && (
-                  <>
-                    <h3>{t("Keyingi mashq")}</h3>
-                    <ul className="practice-review">
-                      {reviewLines.map((word) => (
-                        <li key={word.id}>
-                          <button
-                            type="button"
-                            className="btn btn-surface"
-                            onClick={() =>
-                              speakEnglish(
-                                word.exampleEn,
-                                false,
-                                undefined,
-                                word.sentenceAudioEnUrl,
-                              )
-                            }
-                          >
-                            <IconSpeaker />
-                            <span lang="en">{word.exampleEn}</span>
-                          </button>
-                          <span>{t(word.exampleUz)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p>
-                      {t(
-                        "Gapni birga ayting, keyin boladan soʻzni boshqa rasmda topishini soʻrang.",
-                      )}
-                    </p>
-                  </>
+                {practice.recalled > 0 && (
+                  <p>{t(`Qayta mashqda ${practice.recalled} ta javobni yordamsiz topdi.`)}</p>
                 )}
+              </>
+            ) : (
+              <>
+                <h2>{t("Farzandingiz qanday oʻrganadi?")}</h2>
+                <p>{t("Bola soʻzni tinglab, rasmni topadi. Darsdan soʻng mustaqil javoblar sonini shu yerda koʻrasiz.")}</p>
+              </>
+            )}
+
+            <h3>{t("Uyda birga mashq qiling")}</h3>
+            {reviewLines.length > 0 ? (
+              <>
+                <p>{t("Gapni birga ayting. Soʻng boladan shu soʻzga mos boshqa rasm topishini soʻrang.")}</p>
+                <ul className="practice-review">
+                  {reviewLines.map((word) => (
+                    <li key={word.id}>
+                      <button type="button" className="btn btn-surface" onClick={() => playExample(word)}>
+                        <IconSpeaker />
+                        <span lang={course}>{word.exampleEn}</span>
+                      </button>
+                      <span>{t(word.exampleUz)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Gapni birga oʻqib koʻring.")}</p>}
+              </>
+            ) : practice ? (
+              <p>{t("Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.")}</p>
+            ) : (
+              <p>
+                {t("Farzandingizga")} <strong lang={course}>{course === "ru" ? "«красный»" : "«red»"}</strong>{" "}
+                {t("deb ayting. Xonadan qizil buyum topishini soʻrang. Keyin rollarni almashtiring.")}
+              </p>
+            )}
+
+            {onOpenMap && (
+              <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
+                {t("Xaritani ochish")}
+              </button>
+            )}
+            {practice && (
+              <>
                 <button
                   type="button"
-                  className="btn btn-blue"
+                  className="btn btn-surface"
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(reportText);
+                      setCopyFailed(false);
                       onSetCopiedReport(true);
                     } catch {
-                      onSetParentNotice("Hisobotdan nusxa olib boʻlmadi.");
+                      onSetCopiedReport(false);
+                      setCopyFailed(true);
                     }
                   }}
                 >
-                  {t(copiedReport ? "Nusxalandi!" : "Telegram uchun nusxalash")}
+                  {t("Telegram uchun nusxalash")}
                 </button>
+                <small role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</small>
+                {copyFailed && (
+                  <label className="parent-field">
+                    {t("Hisobotni quyidan nusxalang.")}
+                    <textarea readOnly rows={6} value={reportText} onFocus={(e) => e.target.select()} />
+                  </label>
+                )}
+              </>
+            )}
+          </section>
+
+          {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
+            <section className="family-block">
+              <h2>{t("Umumiy natijalar")}</h2>
+              <dl className="practice-results num">
+                <div><dt>{t("Darslar")}</dt><dd>{lessons}</dd></div>
+                <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
+                <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
+              </dl>
+              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz mashq qilindi.`)}</p>}
+            </section>
+          )}
+
+          {data.signedIn && (
+            <section className="cert-card">
+              <IconCertificate size={36} />
+              <h2>{t("Tilchi Kids Sertifikati")}</h2>
+              <p className="cert-name">{profile.childName}</p>
+              <p>{t(language)} · {t(rank)} · {profile.xp} XP</p>
+              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz mashq qilindi.`)}</p>}
+              <button type="button" className="btn btn-green" onClick={() => window.print()}>
+                {t("Sertifikatni chop etish")}
+              </button>
+            </section>
+          )}
+        </div>
+
+        <div className="family-stack">
+          <section className="family-block">
+            {!data.signedIn ? (
+              <>
+                <h2>{t("Ota-ona uchun kirish")}</h2>
+                <p>{t("Oʻyin uchun hisob shart emas. Boshqa qurilmada davom etish uchun kiring.")}</p>
+                {loginResult === "#parent-login-error" && (
+                  <p role="alert">{t("Google orqali kirib boʻlmadi. Qayta urinib koʻring.")}</p>
+                )}
+                {data.googleEnabled ? (
+                  <a className="btn btn-blue" href={kidsApi.googleLogin}>{t("Google orqali kirish")}</a>
+                ) : (
+                  <p role="status">{t("Google orqali kirish hozircha sozlanmagan.")}</p>
+                )}
               </>
             ) : (
-              <p>{t("Birinchi oʻyin tugagach, javoblar shu yerda koʻrinadi.")}</p>
+              <>
+                <h2>{t("Mashq sozlamalari")}</h2>
+                <form onSubmit={onSaveSettings} className="parent-form">
+                  <label className="parent-field">
+                    {t("Bolaning ismi")}
+                    <input
+                      className="input"
+                      value={childInput}
+                      maxLength={40}
+                      required
+                      onChange={(e) => onChangeChildInput(e.target.value)}
+                    />
+                    <small>{t("Taxallus ham ishlatishingiz mumkin.")}</small>
+                  </label>
+                  <label className="parent-field">
+                    {t("Kunlik mashq maqsadi")}
+                    <select className="input" value={goalInput} onChange={(e) => onChangeGoalInput(Number(e.target.value))}>
+                      {[10, 15, 20].map((n) => <option key={n} value={n}>{t(`${n} daqiqa`)}</option>)}
+                    </select>
+                  </label>
+                  <button type="submit" disabled={busy || !childInput.trim()} className="btn btn-blue">
+                    {t("Saqlash")}
+                  </button>
+                </form>
+                <button type="button" disabled={busy} className="btn" onClick={onLogout}>
+                  {t("Akkauntdan chiqish")}
+                </button>
+              </>
             )}
-          </div>
+            {parentNotice && <p role="status">{t(parentNotice)}</p>}
+          </section>
 
-          <div className="cert-card">
-            <IconCertificate size={36} />
-            <h2>{t("Tilchi Kids Sertifikati")}</h2>
-            <p className="cert-name">{profile.childName}</p>
-            <p>
-              {t(`${rank} · ${learnedWords.length} ta inglizcha soʻz`)} ·{" "}
-              {profile.xp} XP
-            </p>
-            <button
-              type="button"
-              className="btn btn-green"
-              onClick={() => window.print()}
-            >
-              {t("Sertifikatni chop etish")}
+          <section className="family-block family-paper">
+            <h2>{t("Ota-onalar savollari")}</h2>
+            <details>
+              <summary>{t("Oʻyin kimga mos?")}</summary>
+              <p>{t("Darslar 6 yoshdan 10 yoshgacha boʻlgan bolalarga moʻljallangan. Oʻqishni endi oʻrganayotgan bolaga birinchi darsda yonida oʻtirib yordam bering.")}</p>
+            </details>
+            <details>
+              <summary>{t("Nechta dars bepul?")}</summary>
+              <p>{t(`Bepul rejada har bir til uchun kuniga ${data.freeDailyLimit} ta yangi dars oʻtish mumkin.`)}</p>
+              {data.remainingFreeLessons !== null && <p>{t(`Bugun ${data.remainingFreeLessons} ta yangi dars qoldi.`)}</p>}
+            </details>
+            <details>
+              <summary>{t("Mikrofon kerakmi?")}</summary>
+              <p>{t("Tinglash va rasm tanlash uchun mikrofon kerak emas. Nutqni tanish uchun ruxsat bersangiz, brauzer ovozni tashqi xizmatga yuborishi mumkin.")}</p>
+            </details>
+            <details>
+              <summary>{t("Natijalar qayerda saqlanadi?")}</summary>
+              <p>{t("Natijalar serverda saqlanadi. Mehmon profilini brauzerdagi cookie orqali aniqlaymiz. Cookie oʻchirilsa, mehmon profiliga kirish yoʻqolishi mumkin.")}</p>
+            </details>
+            <a href="/privacy.html">{t("Maxfiylik siyosati")}</a>
+          </section>
+
+          <section className="family-block">
+            <button type="button" className="btn" onClick={shareCourse}>
+              {t("Kurs havolasini ulashish")}
             </button>
-          </div>
-
-          <button
-            type="button"
-            disabled={busy}
-            className="btn btn-surface"
-            onClick={onLogout}
-          >
-            {t("Akkauntdan chiqish")}
-          </button>
-        </>
-      )}
-
-      <p>
-        <a href="/privacy">{t("Maxfiylik siyosati")}</a>
-      </p>
-      <button
-        type="button"
-        disabled={busy}
-        className="btn btn-surface"
-        onClick={() => {
-          if (window.confirm(t("Bolaning barcha natijalari butunlay oʻchiriladi. Davom etasizmi?"))) onDeleteData();
-        }}
-      >
-        {t("Maʼlumotlarni oʻchirish")}
-      </button>
+            <small role="status">{t(shared === "copied" ? "Havola nusxalandi." : "Havolada bolaning ismi va natijalari yoʻq.")}</small>
+            {shared === "manual" && (
+              <label className="parent-field">
+                {t("Havolani quyidan nusxalang.")}
+                <input className="input" readOnly value={courseUrl} onFocus={(e) => e.target.select()} />
+              </label>
+            )}
+            <details>
+              <summary>{t("Maʼlumotlarni oʻchirish")}</summary>
+              <p>{t("Ikkala kursdagi natijalar ham oʻchadi. Ularni tiklab boʻlmaydi.")}</p>
+              <button
+                type="button"
+                disabled={busy}
+                className="btn"
+                onClick={() => {
+                  if (window.confirm(t("Har ikki kursdagi barcha natijalar butunlay oʻchiriladi. Davom etasizmi?"))) onDeleteData();
+                }}
+              >
+                {t("Maʼlumotlarni oʻchirish")}
+              </button>
+            </details>
+          </section>
+        </div>
+      </div>
     </section>
   );
 }

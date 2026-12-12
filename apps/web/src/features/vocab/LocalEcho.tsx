@@ -4,7 +4,10 @@ import { stopSpeech } from "../../sound";
 
 type Recording = { recorder: MediaRecorder; timer: ReturnType<typeof setTimeout> };
 
-export function LocalEcho({ t }: { t: (text: string) => string }) {
+export function LocalEcho({ t, onStart }: {
+  t: (text: string) => string;
+  onStart?: () => void;
+}) {
   const [pending, setPending] = useState(false);
   const [recording, setRecording] = useState(false);
   const [clip, setClip] = useState<string>();
@@ -34,6 +37,7 @@ export function LocalEcho({ t }: { t: (text: string) => string }) {
   }
 
   async function start() {
+    onStart?.();
     const run = ++revision.current;
     setError(false);
     setPending(true);
@@ -50,10 +54,18 @@ export function LocalEcho({ t }: { t: (text: string) => string }) {
         recorder.ondataavailable = (event) => {
           if (event.data.size) chunks.push(event.data);
         };
+        recorder.onerror = () => {
+          if (run !== revision.current) return;
+          stop();
+          setRecording(false);
+          setError(true);
+        };
         recorder.onstop = () => {
           if (run !== revision.current) return;
+          stop();
           setRecording(false);
-          if (chunks.length) setClip(URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })));
+          if (!chunks.length) setError(true);
+          else setClip(URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })));
         };
         stopSpeech();
         recorder.start();
@@ -72,11 +84,21 @@ export function LocalEcho({ t }: { t: (text: string) => string }) {
 
   return (
     <div className="echo-practice">
-      <button type="button" className="btn btn-surface" disabled={pending} onClick={recording ? stop : start}>
+      <button type="button" className="btn btn-surface" onClick={() => {
+        if (pending) {
+          revision.current++;
+          setPending(false);
+        } else if (recording) {
+          stop();
+        } else {
+          void start();
+        }
+      }}>
         <IconMic size={20} />
-        {t(recording ? "Yozishni tugatish" : "Ayt va ovozingni eshit")}
+        {t(pending ? "Bekor qilish" : recording ? "Yozishni tugatish" : "Ayt va ovozingni eshit")}
       </button>
-      {clip && <audio controls src={clip} aria-label={t("Yozilgan ovoz")} />}
+      {pending && <small role="status">{t("Mikrofon uchun ruxsat kutilmoqda.")}</small>}
+      {clip && <audio controls onPlay={() => { onStart?.(); stopSpeech(); }} src={clip} aria-label={t("Yozilgan ovoz")} />}
       {error && <p role="status">{t("Mikrofon ochilmadi. Soʻzni eshit va ovoz chiqarib qaytar.")}</p>}
     </div>
   );

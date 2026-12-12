@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import type { VocabEntry } from "../../api";
+import { weekNumber, weeklyWords } from "./weeklyWords";
+
+function word(en: string, uz: string, learned = true): VocabEntry {
+  return { en, uz, learned, id: en, needsReview: false, topicId: "colors", visual: "",
+    exampleEn: "", exampleUz: "", phoneticUz: "" };
+}
+
+describe("weekly garden challenge", () => {
+  it("rolls over at midnight on Monday in Tashkent", () => {
+    const monday = Date.parse("2026-12-14T00:00:00+05:00");
+    expect(weekNumber(monday)).toBe(weekNumber(monday - 1) + 1);
+    expect(weekNumber(monday)).toBe(weekNumber(monday + 6 * 86_400_000));
+  });
+  it("never asks ambiguous questions or includes unseen words", () => {
+    const words = [word("Красный", "Qizil"), word("Синий", "Koʻk"), word("Голубой", "Koʻk"),
+      word("Красный", "Oq"), word("Жёлтый", "Sariq", false)];
+    expect(weeklyWords(words, 1)).toHaveLength(0);
+    words.push(word("Зелёный", "Yashil"));
+    expect(weeklyWords(words, 1).map((w) => w.uz)).toEqual(["Qizil", "Koʻk", "Yashil"]);
+    words.push(word("Чёрный", "Qora"));
+    expect(weeklyWords(words, 1)).not.toEqual(weeklyWords(words, 2));
+  });
+});
