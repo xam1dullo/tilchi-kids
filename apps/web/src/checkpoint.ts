@@ -1,5 +1,5 @@
 import type { LessonDetail } from "./api";
-import { course } from "./course";
+import { course, type Course } from "./course";
 
 export type Checkpoint = {
   lessonId: string;
@@ -17,8 +17,8 @@ export type Checkpoint = {
   pairMistake?: boolean;
 };
 
-export function checkpointKey(profileId: string) {
-  return "tilchi_kids_checkpoint_" + course + "_" + profileId;
+export function checkpointKey(profileId: string, language: Course = course) {
+  return "tilchi_kids_checkpoint_" + language + "_" + profileId;
 }
 
 export function readCheckpoint(key: string, lesson?: LessonDetail): Checkpoint | undefined {
@@ -48,9 +48,9 @@ export function saveCheckpoint(key: string, value?: Checkpoint) {
 export function clearDeviceProgress(owner: string) {
   try {
     localStorage.removeItem("tilchi_kids_speech:" + owner);
-    for (const language of ["en", "ru"]) {
+    for (const language of ["en", "ru"] as const) {
       const id = language === "ru" ? owner + ":ru" : owner;
-      localStorage.removeItem("tilchi_kids_checkpoint_" + language + "_" + id);
+      localStorage.removeItem(checkpointKey(id, language));
       for (const name of ["garden", "weekly", "recall"]) {
         const key = "tilchi_kids_" + name + ":" + language + ":" + id;
         localStorage.removeItem(key);

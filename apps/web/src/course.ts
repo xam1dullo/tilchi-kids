@@ -3,12 +3,17 @@ const key = "tilchi_kids_course";
 
 function selectedCourse(): Course {
   if (typeof window === "undefined") return "en";
-  const requested = new URLSearchParams(window.location.search).get("course");
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("course");
+  if (requested === "en" || requested === "ru") {
+    // An invitation previews a language until the learner enters the course.
+    if (params.get("intro") !== "1") rememberCourse(requested);
+    return requested;
+  }
   try {
-    if (requested === "en" || requested === "ru") localStorage.setItem(key, requested);
     return localStorage.getItem(key) === "ru" ? "ru" : "en";
   } catch {
-    return requested === "ru" ? "ru" : "en";
+    return "en";
   }
 }
 
@@ -23,14 +28,18 @@ export let course = selectedCourse();
 export let speechLocale = course === "ru" ? "ru-RU" : "en-US";
 export const courseName = { en: "Ingliz tili", ru: "Rus tili" } as const;
 
+export function rememberCourse(selected: Course = course) {
+  try { localStorage.setItem(key, selected); } catch { /* URL still identifies the course. */ }
+}
+
 export function switchCourse(next: Course, section = "") {
   if (next === course) return;
   const url = new URL(window.location.href);
   url.searchParams.set("course", next);
   url.hash = section;
   window.history.replaceState(window.history.state, "", url);
-  try { localStorage.setItem(key, next); } catch { /* URL still identifies the course. */ }
   course = next;
+  if (section || url.searchParams.get("intro") !== "1") rememberCourse();
   speechLocale = next === "ru" ? "ru-RU" : "en-US";
   listeners.forEach(listener => listener());
 }

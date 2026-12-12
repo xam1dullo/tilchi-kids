@@ -14,6 +14,8 @@ type Props = {
   busy: boolean;
   waiting: boolean;
   errorMsg: string | null;
+  resume?: { title: string; status: string };
+  otherProgress?: string;
   onStartFirstLesson: () => void;
   onOpenLibrary: () => void;
   onOpenParent: () => void;
@@ -37,7 +39,9 @@ function jump(selector: string) {
   target?.scrollIntoView({ block: "center" });
 }
 
-export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
+export function OnboardingView({
+  t, scriptPicker, busy, waiting, errorMsg, resume, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
+}: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const params = new URLSearchParams(window.location.search);
   const campaign = params.get("intro") === "1" && params.get("course") === course;
@@ -65,18 +69,26 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
           <h1>{campaign
             ? <>{t(course === "ru" ? "Rus tilini" : "Ingliz tilini")} <span>{t("oʻrganamiz!")}</span></>
             : <>{t("Oʻynab")} <span>{t("til oʻrganamiz!")}</span></>}</h1>
-          <p>{t(campaign
+          {resume ? (
+            <p className="cover-resume" id="cover-resume">
+              <strong>{t(resume.title)}</strong>
+              <span>{t(resume.status)}</span>
+            </p>
+          ) : <p>{t(campaign
             ? "6–10 yoshli bolalar uchun har kuni 3 ta bepul dars. Izohlar oʻzbek tilida."
-            : "6–10 yoshli bolalar uchun ingliz va rus tili. Kuniga 3 ta dars bepul.")}</p>
+            : "6–10 yoshli bolalar uchun ingliz va rus tili. Kuniga 3 ta dars bepul.")}</p>}
           <fieldset aria-labelledby="course-label">
             <legend id="course-label">{t("Qaysi tilni oʻrganamiz?")}</legend>
             <div className="course-options">
               {(["en", "ru"] as const).map(id => (
                 <button key={id} type="button" disabled={busy} aria-pressed={course === id}
+                  aria-describedby={id !== course && otherProgress ? "other-progress" : undefined}
                   onClick={() => { stopSpeech(); switchCourse(id); }}>
                   {course === id && <IconCheck size={20} />}
                   {t(courseName[id])}
-                  <span aria-hidden="true" lang={id}>{greetings[id]}</span>
+                  {id !== course && otherProgress
+                    ? <span id="other-progress" aria-hidden="true">{t("Davom")} · {otherProgress}</span>
+                    : <span aria-hidden="true" lang={id}>{greetings[id]}</span>}
                 </button>
               ))}
               <IconButton disabled={busy} label={t("Salomlashishni eshitish")}
@@ -89,8 +101,9 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
             </div>
             {unavailable && <p role="status">{t("Ovoz chiqmadi. Salomlashish soʻzi")} <b lang={course}>{greetings[course]}</b></p>}
           </fieldset>
-          <button type="button" className="btn cover-play" disabled={busy || waiting} onClick={onStartFirstLesson}>
-            <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}
+          <button type="button" className="btn cover-play" disabled={busy || waiting}
+            aria-describedby={resume ? "cover-resume" : undefined} onClick={onStartFirstLesson}>
+            <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : resume ? "Darsni davom ettirish" : "Oʻyinni boshlash")}
           </button>
           {errorMsg && <p role="alert">{t(errorMsg)}</p>}
           <button type="button" className="cover-link intro-tour" onClick={() => jump("#demo")}>
@@ -116,7 +129,7 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
           <p>{t("Soʻzni bosib eshit. Keyin unga mos mevani tanla. Adashsang, oʻzbekcha yordam beramiz.")}</p>
           <small>{t("Bu mashq kunlik darslar hisobiga kirmaydi.")}</small>
         </div>
-        <FirstWord t={t} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
+        <FirstWord t={t} resuming={!!resume} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
       </section>
       <section className="intro-row intro-family">
         <div className="intro-copy">
