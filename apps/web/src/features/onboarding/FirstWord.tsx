@@ -14,12 +14,12 @@ const rounds = [fruits[1], fruits[2], fruits[0]];
 type Props = {
   t: (text: string) => string;
   onStart: () => void;
-  resuming: boolean;
+  returnAction?: string;
   disabled: boolean;
   errorMsg: string | null;
 };
 
-export function FirstWord({ t, onStart, resuming, disabled, errorMsg }: Props) {
+export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Props) {
   const [round, setRound] = useState(0);
   const [choice, setChoice] = useState<string>();
   const [silent, setSilent] = useState(false);
@@ -71,7 +71,7 @@ export function FirstWord({ t, onStart, resuming, disabled, errorMsg }: Props) {
           ))}
         </div>
         <button type="button" className="btn btn-green btn-full first-word-start" onClick={onStart} disabled={disabled}>
-          <IconPlay />{t(resuming ? "Darsni davom ettirish" : "Darsga oʻtish")}
+          <IconPlay />{t(returnAction ?? "Darsga oʻtish")}
         </button>
         {errorMsg && <small role="alert">{t(errorMsg)}</small>}
         <button type="button" className="btn first-word-next" onClick={advance} disabled={disabled}>

@@ -15,6 +15,7 @@ type Props = {
   waiting: boolean;
   errorMsg: string | null;
   resume?: { title: string; status: string };
+  restartTitle?: string;
   otherProgress?: string;
   onStartFirstLesson: () => void;
   onOpenLibrary: () => void;
@@ -40,11 +41,13 @@ function jump(selector: string) {
 }
 
 export function OnboardingView({
-  t, scriptPicker, busy, waiting, errorMsg, resume, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
+  t, scriptPicker, busy, waiting, errorMsg, resume, restartTitle, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
 }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const params = new URLSearchParams(window.location.search);
   const campaign = params.get("intro") === "1" && params.get("course") === course;
+  const lastLesson = resume ?? (restartTitle ? { title: restartTitle, status: "Bu darsni yana birga oʻynaymiz!" } : undefined);
+  const returnAction = resume ? "Darsni davom ettirish" : restartTitle ? "Boshidan boshlash" : undefined;
   const greetings = { en: "Hello!", ru: "Привет!" };
   const openParent = () => {
     stopSpeech();
@@ -69,10 +72,10 @@ export function OnboardingView({
           <h1>{campaign
             ? <>{t(course === "ru" ? "Rus tilini" : "Ingliz tilini")} <span>{t("oʻrganamiz!")}</span></>
             : <>{t("Oʻynab")} <span>{t("til oʻrganamiz!")}</span></>}</h1>
-          {resume ? (
+          {lastLesson ? (
             <p className="cover-resume" id="cover-resume">
-              <strong>{t(resume.title)}</strong>
-              <span>{t(resume.status)}</span>
+              <strong>{t(lastLesson.title)}</strong>
+              <span>{t(lastLesson.status)}</span>
             </p>
           ) : <p>{t(campaign
             ? "6–10 yoshli bolalar uchun har kuni 3 ta bepul dars. Izohlar oʻzbek tilida."
@@ -102,8 +105,8 @@ export function OnboardingView({
             {unavailable && <p role="status">{t("Ovoz chiqmadi. Salomlashish soʻzi")} <b lang={course}>{greetings[course]}</b></p>}
           </fieldset>
           <button type="button" className="btn cover-play" disabled={busy || waiting}
-            aria-describedby={resume ? "cover-resume" : undefined} onClick={onStartFirstLesson}>
-            <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : resume ? "Darsni davom ettirish" : "Oʻyinni boshlash")}
+            aria-describedby={lastLesson ? "cover-resume" : undefined} onClick={onStartFirstLesson}>
+            <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : returnAction ?? "Oʻyinni boshlash")}
           </button>
           {errorMsg && <p role="alert">{t(errorMsg)}</p>}
           <button type="button" className="cover-link intro-tour" onClick={() => jump("#demo")}>
@@ -129,7 +132,7 @@ export function OnboardingView({
           <p>{t("Soʻzni bosib eshit. Keyin unga mos mevani tanla. Adashsang, oʻzbekcha yordam beramiz.")}</p>
           <small>{t("Bu mashq kunlik darslar hisobiga kirmaydi.")}</small>
         </div>
-        <FirstWord t={t} resuming={!!resume} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
+        <FirstWord t={t} returnAction={returnAction} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
       </section>
       <section className="intro-row intro-family">
         <div className="intro-copy">
