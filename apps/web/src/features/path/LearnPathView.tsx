@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 import type { Checkpoint } from "../../checkpoint";
 import { pendingRound } from "./nextVisit";
 import { returnWords } from "./returnWords";
@@ -10,6 +10,22 @@ import { RoundStars } from "../lesson/RoundStars";
 import { gardenState } from "./garden";
 import { Orchard } from "./Orchard";
 import "./world.css";
+
+// Keep artwork tied to topic IDs when the passport reorders the journey.
+const landmarks = [
+  "colors", "animals", "numbers", "family", "fruits", "school",
+  "food", "body", "nature", "actions", "clothes", "home",
+  "weather", "sea", "jobs", "sports", "city", "kitchen",
+  "toys", "transport", "seasons", "feelings", "shapes", "vegetables",
+].map(id => "topic-" + id);
+
+function Landmark({ id, fallback }: { id: string; fallback: string }) {
+  const cell = landmarks.indexOf(id);
+  if (cell < 0) return <img loading="lazy" src={fallback} alt="" />;
+  const x = cell % 6 * 20;
+  const y = Math.floor(cell / 6) * 100 / 3;
+  return <span className="atlas-art" style={{ backgroundPosition: x + "% " + y + "%" }} />;
+}
 
 type Props = {
   t: (text: string) => string;
@@ -48,7 +64,7 @@ export function LearnPathView({
   onStartLesson, onStartBoss, onStartTraining,
 }: Props) {
   const hero = useRef<HTMLHeadingElement>(null);
-  const atlas = useRef<HTMLDetailsElement>(null);
+  const atlas = useRef<HTMLHeadingElement>(null);
   const { profile, topics } = data;
   const activeIndex = topics.findIndex((topic) => topic.lessons.some((lesson) => !lesson.completed));
   const activeTopic = topics[activeIndex] ?? topics.at(-1);
@@ -94,6 +110,11 @@ export function LearnPathView({
       : first ? `${current.titleUz} · ${next.itemCount} ta topshiriq`
         : !next ? "Mavzudagi soʻzlarni birga eslaymiz."
           : `${next.itemCount} ta topshiriq`;
+  const backToLesson = () => {
+    hero.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  };
+  const completedTopics = topics.filter((world) => world.lessons.every((lesson) => lesson.completed)).length;
   return (
     <div className="tilchi-world">
       <section className={`game-island world-hero${isOrchard ? " orchard-island" : ""}`}>
@@ -102,9 +123,15 @@ export function LearnPathView({
           : topic.id === "topic-sea" ? <WhaleCover />
           : <img className="world-picture" src={topic.artUrl} alt="" />}
         <div className="garden-copy">
-          <strong className="world-kicker">
-            <IconQuest size={20} /> {t(topic.titleUz)} · {t(`${position}-bekat`)}
-          </strong>
+          <button className="world-map-link" type="button" aria-controls="journey-map" onClick={() => {
+            atlas.current?.focus({ preventScroll: true });
+            atlas.current?.scrollIntoView({ block: "start" });
+          }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M2 5 8 2v17l-6 3zm8-3 5 3v17l-5-3zm7 3 5-3v17l-5 3z" />
+            </svg>
+            {t("Sayohat xaritasi")} <IconNext size={18} />
+          </button>
           <h1 ref={hero} tabIndex={-1}>{t(title)}</h1>
           {pending && <strong className="world-question num">{t(pending.status)}</strong>}
           <p>{t(detail)}</p>
@@ -116,7 +143,7 @@ export function LearnPathView({
           >
             {practice ? <IconCards /> : <IconPlay />} {t(action)}
           </button>
-          <small>{t(note)}</small>
+          <small>{t(topic.titleUz)} · {t(`${position}-bekat`)} · {t(note)}</small>
         </div>
       </section>
       {recall.length > 0 && (
@@ -206,38 +233,46 @@ export function LearnPathView({
           </div>
         </section>
       )}
-      <details className="world-atlas" ref={atlas}>
-        <summary>
-          <IconPath /> {t("Sayohat xaritasi")}
-          <span>{topics.length} {t("mavzu")}</span>
-          <IconNext />
-        </summary>
-        <p>{t("Bekatlardan oʻtib, yangi mavzularni och.")}</p>
-        <div>
+      <section className="world-atlas" id="journey-map" aria-labelledby="map-title">
+        <div className="atlas-heading">
+          <h2 id="map-title" tabIndex={-1} ref={atlas}><IconPath />{t("Sayohat xaritasi")}</h2>
+          <button type="button" onClick={backToLesson}><IconNext size={18} />{t("Darsga qaytish")}</button>
+        </div>
+        <p>{t(`${topics.length} ta mavzudan ${completedTopics} tasi tugadi.`)}</p>
+        <ol>
           {topics.map((world, index) => {
-            const started = world.lessons.some((lesson) => lesson.completed);
-            const locked = activeIndex >= 0 && index > activeIndex && !started;
+            const done = world.lessons.filter((lesson) => lesson.completed).length;
+            const locked = activeIndex >= 0 && index > activeIndex && !done;
+            const complete = done === world.lessons.length;
+            const selected = world.id === topic.id;
+            // Reverse every other row while retaining the reading and tab order.
+            const column = (width: number) => Math.floor(index / width) % 2
+              ? width - index % width : index % width + 1;
             return (
-              <button
-                key={world.id}
-                type="button"
-                aria-pressed={world.id === topic.id}
-                disabled={locked}
-                onClick={() => {
-                  onSelectTopic(world.id);
-                  if (atlas.current) atlas.current.open = false;
-                  hero.current?.focus({ preventScroll: true });
-                  window.scrollTo({ top: 0 });
-                }}
-              >
-                <span className="num">{String(index + 1).padStart(2, "0")}</span>
-                <strong>{t(world.titleUz)}</strong>
-                {locked ? <IconLock size={18} /> : world.id === topic.id ? <IconCheck size={18} /> : <IconNext size={18} />}
-              </button>
+              <li key={world.id} data-complete={complete}
+                style={{ "--wide": column(4), "--narrow": column(2) } as CSSProperties}>
+                <svg className="atlas-road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 0 Q50 130 100 0" vectorEffect="non-scaling-stroke" />
+                  <path d="M0 0 C120 0 120 100 0 100" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <button type="button" aria-pressed={selected} disabled={locked || busy}
+                  aria-current={index === activeIndex ? "location" : undefined}
+                  onClick={() => {
+                    onSelectTopic(world.id);
+                    backToLesson();
+                  }}>
+                  <span className="atlas-landmark" aria-hidden="true">
+                    <Landmark id={world.id} fallback={world.artUrl} />
+                    <span>{locked ? <IconLock size={18} /> : complete ? <IconCheck size={18} /> : <IconQuest size={18} />}</span>
+                  </span>
+                  <strong>{index + 1}. {t(world.titleUz)}</strong>
+                  <small>{locked ? t("Yopiq") : complete ? t("Tugadi") : t(`${done}/${world.lessons.length} dars`)}</small>
+                </button>
+              </li>
             );
           })}
-        </div>
-      </details>
+        </ol>
+      </section>
     </div>
   );
 }

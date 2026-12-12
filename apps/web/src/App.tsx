@@ -77,6 +77,7 @@ export function App({ welcome }: { welcome: boolean }) {
   });
   const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
 
+  const [mapRequested, setMapRequested] = useState(false);
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
   const [miniGame, setMiniGame] = useState<{ topicId: string; words: VocabEntry[] }>();
   const [muted, setMuted] = useState(() => {
@@ -178,6 +179,13 @@ export function App({ welcome }: { welcome: boolean }) {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = preview ?? learner?.theme ?? "garden";
   }, [learner, preview]);
+  useLayoutEffect(() => {
+    if (!mapRequested || !data || mode !== "shell" || tab !== "learn") return;
+    const heading = document.getElementById("map-title");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+    setMapRequested(false);
+  }, [mapRequested, data, mode, tab]);
   const recallKey = "tilchi_kids_recall:" + course + ":" + data?.profile.id;
   const recalledToday = useMemo(() => {
     if (mode !== "shell") return false;
@@ -739,7 +747,8 @@ export function App({ welcome }: { welcome: boolean }) {
     settingsMut.mutate({ childName: trimmed, dailyGoalMin: goalInput });
   }
 
-  function openTab(nextTab: Tab) {
+  function openTab(nextTab: Tab, showMap = false) {
+    setMapRequested(showMap);
     window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + nextTab);
     if (nextTab === "parent") {
       void queryClient.invalidateQueries({ queryKey: ["kids", "path"] });
@@ -818,7 +827,7 @@ export function App({ welcome }: { welcome: boolean }) {
         }}
         onOpenLibrary={() => {
           rememberWelcome();
-          openTab("learn");
+          openTab("learn", true);
         }}
         onOpenParent={() => openTab("parent")}
       />
@@ -986,7 +995,7 @@ export function App({ welcome }: { welcome: boolean }) {
             type="button"
             aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
             className={`nav-item ${tab === "learn" && mode === "shell" ? "nav-item-active" : ""}`}
-            onClick={() => openTab("learn")}
+            onClick={() => openTab("learn", tab === "learn" && mode === "shell")}
           >
             <IconPath />
             <span>{t("Xarita")}</span>
