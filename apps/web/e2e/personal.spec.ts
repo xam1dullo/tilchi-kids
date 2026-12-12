@@ -18,6 +18,11 @@ test("local introduction changes first lesson and survives course changes withou
   await expect(page.locator(".learn-definition")).toContainText(/whale/i);
   await tap(page, "Chiqish");
   await expect(page.locator(".learner-identity")).toContainText("Zukkoy");
+  await page.evaluate(() => document.fonts.ready);
+  const clearance = await page.evaluate(() =>
+    document.querySelector(".rail")!.getBoundingClientRect().top -
+    document.querySelector(".world-start")!.getBoundingClientRect().bottom);
+  expect(clearance).toBeGreaterThanOrEqual(0);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ocean");
   await page.locator(".course-select").selectOption("ru");

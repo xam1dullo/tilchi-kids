@@ -26,3 +26,13 @@
 .learner-identity > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .learner-identity small { display: block; font-size: var(--t-sm) }
 .learner-identity > svg { flex: none }
+
+/* Reserve the first screen for the active station above the fixed navigation. */
+@media (max-width: 800px) and (max-height: 740px) {
+  .stage:has(.learner-identity) { gap: 12px }
+  .learner-identity { margin-bottom: 0 }
+  .tilchi-world .world-picture { width: min(28%, 96px); margin-top: 8px; border-radius: var(--radius-panel) }
+  .tilchi-world .world-hero .garden-copy { padding: 12px 16px; gap: 6px }
+  .tilchi-world .world-hero .world-start { min-height: 50px; margin: 0 }
+  .tilchi-world .world-hero .garden-scene::before { padding-block-start: 34% }
+}
