@@ -117,7 +117,7 @@ export function VocabView({
     setAutoPlaying(false);
     setSpeechMsg(null);
     setListening(true);
-    const stop = listenForEnglishWord({
+    const session = listenForEnglishWord({
       onResult: (transcript) => {
         if (matchesSpokenWord(transcript, word.en)) {
           playTone("ok", muted);
@@ -151,8 +151,8 @@ export function VocabView({
         setListening(false);
       },
     });
-    stopListenRef.current = stop;
-    if (!stop) setListening(false);
+    stopListenRef.current = session?.abort ?? null;
+    if (!session) setListening(false);
   }
 
   const reviewCount = byTopic.filter((w) => w.needsReview).length;

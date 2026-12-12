@@ -59,6 +59,45 @@ test("Ayt gives feedback on a phone and advances to the next picture", async ({ 
   await expect(page.getByRole("button", { name: "Ayt", exact: true })).toBeVisible();
 });
 
+for (const repliesAfterStop of [true, false]) {
+  test(`Ayt ${repliesAfterStop ? "accepts a result after listening stops" : "offers recording when a result never arrives"}`, async ({ page }) => {
+    await page.addInitScript((replies) => {
+      class Recognition {
+        onaudiostart?: () => void;
+        onaudioend?: () => void;
+        onresult?: (event: { results: Array<Array<{ transcript: string }>> }) => void;
+
+        start() {
+          queueMicrotask(() => this.onaudiostart?.());
+        }
+
+        stop() {
+          this.onaudioend?.();
+          if (replies) setTimeout(() => this.onresult?.({ results: [[{ transcript: "red" }]] }), 500);
+        }
+
+        abort() {}
+      }
+      Object.defineProperty(window, "SpeechRecognition", { value: Recognition });
+    }, repliesAfterStop);
+
+    await openSayGame(page);
+    await page.clock.install();
+    await page.getByRole("button", { name: "Inglizcha ayt", exact: true }).tap();
+    const feedback = page.getByRole("status");
+    await expect(feedback).toHaveText("Tinglayapman. Qani, ayt!");
+    await page.clock.fastForward(10100);
+    await expect(feedback).toHaveText("Tekshiryapman…");
+    await page.clock.fastForward(repliesAfterStop ? 600 : 4100);
+
+    if (repliesAfterStop) {
+      await expect(feedback).toHaveText("Zoʻr! Toʻgʻri aytding.");
+    } else {
+      await expect(page.getByRole("button", { name: "Ayt va ovozingni eshit" })).toBeVisible();
+    }
+  });
+}
+
 for (const failure of ["network", "constructor"] as const) {
   test(`Ayt offers local recording after a ${failure} failure`, async ({ page }) => {
     await page.addInitScript((kind) => {

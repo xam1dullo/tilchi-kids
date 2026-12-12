@@ -150,6 +150,8 @@ type SpeechRecognitionCtor = new () => {
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onaudiostart: (() => void) | null;
+  onaudioend: (() => void) | null;
   start(): void;
   stop(): void;
   abort(): void;
@@ -191,7 +193,9 @@ export function listenForEnglishWord(callbacks: {
   onResult: (transcript: string) => void;
   onError: (code: string) => void;
   onEnd: () => void;
-}): (() => void) | null {
+  onAudioStart?: () => void;
+  onAudioEnd?: () => void;
+}): { stop: () => void; abort: () => void } | null {
   const Ctor = getSpeechRecognitionCtor();
   if (!Ctor) return null;
   stopSpeech();
@@ -220,6 +224,8 @@ export function listenForEnglishWord(callbacks: {
   };
   recognition.onerror = (event) => callbacks.onError(event.error);
   recognition.onend = () => callbacks.onEnd();
+  recognition.onaudiostart = callbacks.onAudioStart ?? null;
+  recognition.onaudioend = callbacks.onAudioEnd ?? null;
 
   try {
     recognition.start();
@@ -229,11 +235,14 @@ export function listenForEnglishWord(callbacks: {
     return null;
   }
 
-  return () => {
-    try {
-      recognition.abort();
-    } catch {
-      // Ignore abort errors
-    }
+  return {
+    stop: () => recognition.stop(),
+    abort: () => {
+      try {
+        recognition.abort();
+      } catch {
+        // Ignore abort errors
+      }
+    },
   };
 }

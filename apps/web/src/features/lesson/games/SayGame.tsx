@@ -21,8 +21,17 @@ type Props = {
   onExit: () => void;
 };
 
-type Feedback = "ready" | "listening" | "correct" | "retry" | "quiet" | "local";
-type Listening = { abort?: () => void; timeout?: number };
+type Feedback = "ready" | "connecting" | "listening" | "checking" | "correct" | "retry" | "quiet" | "local";
+type Listening = {
+  session?: NonNullable<ReturnType<typeof listenForEnglishWord>>;
+  timeout?: number;
+  waitingForResult?: boolean;
+  stopped?: boolean;
+};
+
+const microphoneTimeoutMs = 15000;
+const listeningTimeoutMs = 10000;
+const resultTimeoutMs = 4000;
 
 const colorPictures = new Map([
   ["w-red", "🍎"],
@@ -33,7 +42,9 @@ const colorPictures = new Map([
 
 const feedbackText: Record<Feedback, string> = {
   ready: "Rasmga qara va soʻzni inglizcha ayt.",
+  connecting: "Mikrofonni kutyapman…",
   listening: "Tinglayapman. Qani, ayt!",
+  checking: "Tekshiryapman…",
   correct: "Zoʻr! Toʻgʻri aytding.",
   retry: "Yana bir bor aytib koʻr!",
   quiet: "Ovozingni eshitmadim. Yana aytib koʻr!",
@@ -52,6 +63,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
   const soundMuted = useRef(muted);
   const word = round[step];
   const recordingMode = local || !recognitionAvailable;
+  const busy = feedback === "connecting" || feedback === "listening" || feedback === "checking";
   const isColor = word?.topicId === "topic-colors";
   const statusText = recordingMode
     ? isColor ? "Rangini inglizcha ayt. Keyin ovozingni eshit." : feedbackText.local
@@ -64,7 +76,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
     listening.current = null;
     if (!attempt) return;
     window.clearTimeout(attempt.timeout);
-    attempt.abort?.();
+    attempt.session?.abort();
   }
 
   useEffect(() => {
@@ -80,7 +92,12 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
     if (listening.current) return;
     const attempt: Listening = {};
     listening.current = attempt;
-    setFeedback("listening");
+    setFeedback("connecting");
+
+    function setDeadline(callback: () => void, delay: number) {
+      window.clearTimeout(attempt.timeout);
+      attempt.timeout = window.setTimeout(callback, delay);
+    }
 
     function finish(result: Feedback) {
       if (listening.current !== attempt) return;
@@ -94,17 +111,38 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
       }
     }
 
-    const abort = listenForEnglishWord({
+    function waitForResult() {
+      if (listening.current !== attempt || attempt.waitingForResult) return;
+      attempt.waitingForResult = true;
+      setFeedback("checking");
+      setDeadline(() => finish("local"), resultTimeoutMs);
+    }
+
+    setDeadline(() => finish("local"), microphoneTimeoutMs);
+    const session = listenForEnglishWord({
+      onAudioStart: () => {
+        if (listening.current !== attempt || attempt.waitingForResult) return;
+        setFeedback("listening");
+        setDeadline(() => {
+          attempt.stopped = true;
+          waitForResult();
+          try {
+            attempt.session?.stop();
+          } catch {
+            finish("local");
+          }
+        }, listeningTimeoutMs);
+      },
+      onAudioEnd: waitForResult,
       onResult: (answer) => finish(matchesSpokenWord(answer, currentWord.en) ? "correct" : "retry"),
       onError: (code) => finish(code === "no-speech" ? "quiet" : "local"),
-      onEnd: () => finish("quiet"),
+      onEnd: () => finish(attempt.stopped ? "local" : "quiet"),
     });
 
     if (listening.current !== attempt) {
-      abort?.();
-    } else if (abort) {
-      attempt.abort = abort;
-      attempt.timeout = window.setTimeout(() => finish("quiet"), 8000);
+      session?.abort();
+    } else if (session) {
+      attempt.session = session;
     } else {
       finish("local");
     }
@@ -158,11 +196,11 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
                   <button
                     type="button"
                     className="btn btn-green"
-                    disabled={feedback === "listening"}
+                    disabled={busy}
                     onClick={() => startListening(word)}
                   >
                     <IconMic size={20} />
-                    {t(feedback === "listening" ? "Tinglayapman…" : "Inglizcha ayt")}
+                    {t(busy ? "Biroz kut…" : "Inglizcha ayt")}
                   </button>
                   <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
                   <button type="button" className="btn btn-surface" onClick={() => {
@@ -174,7 +212,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
                   </button>
                 </>
               )}
-              <button type="button" className="btn btn-surface" disabled={feedback === "listening"} onClick={() => {
+              <button type="button" className="btn btn-surface" disabled={busy} onClick={() => {
                 setShowWord(true);
                 speakEnglish(word.en, false, undefined, word.audioEnUrl);
               }}>
