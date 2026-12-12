@@ -13,6 +13,7 @@
 .vocab-page .vocab-focus {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  scroll-margin: 12px 0 100px;
   gap: 16px;
   padding: clamp(14px, 3vw, 24px);
   border-radius: var(--radius-panel);
@@ -59,6 +60,10 @@
 }
 
 @media (min-width: 760px) {
+  .vocab-page .vocab-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .vocab-page .vocab-focus {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
@@ -73,14 +78,6 @@
   .vocab-page .vocab-word .fruit-art {
     width: 96px;
     height: 96px;
-  }
-
-  .vocab-page .vocab-word h2 {
-    font-size: var(--t-xl);
-  }
-
-  .vocab-page .mic-feedback {
-    grid-column: 1 / -1;
   }
 }
 
@@ -121,14 +118,60 @@
 }
 
 .vocab-page .word-pages {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.vocab-page .word-pages .btn {
-  padding:8px 12px;
-  font-size:var(--t-sm);
+
+.vocab-page .vocab-voice .btn,
+.vocab-page .word-pages .btn,
+.vocab-page .vocab-return {
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: var(--t-sm);
 }
-.vocab-page .vocab-grid { scroll-margin-top:16px }
-.vocab-page input[type=search] { background:var(--white); width:100% }
+
+.vocab-page .vocab-focus:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.vocab-page .vocab-focus :is(.vocab-return, .mic-feedback, .vocab-notice) {
+  grid-column: 1 / -1;
+}
+
+.vocab-page .vocab-voice {
+  display: grid;
+  gap: 4px;
+}
+
+.vocab-page .vocab-voice .btn,
+.vocab-page .vocab-return {
+  justify-self: start;
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.vocab-page .vocab-notice {
+  font-size: var(--t-sm);
+}
+
+.vocab-page input[type=search] {
+  background: var(--white);
+  width: 100%;
+}
+
+.vocab-page :is(button, select, input, .mic-feedback, .vocab-notice) {
+  scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+@media (max-height: 700px) {
+  .vocab-page .vocab-focus {
+    gap: 10px;
+  }
+}

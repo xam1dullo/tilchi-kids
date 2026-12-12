@@ -117,3 +117,73 @@ it("does not interrupt a game if access to audio devices is blocked", async () =
   const { playTone } = await import("./sound");
   expect(() => playTone("ok", false)).not.toThrow();
 });
+
+describe("speech startup", () => {
+  function installVoice() {
+    vi.useFakeTimers();
+    const speak = vi.fn<(voice: SpeechSynthesisUtterance) => void>();
+    const cancel = vi.fn();
+    vi.stubGlobal("SpeechSynthesisUtterance", class {});
+    vi.stubGlobal("window", { location: { search: "" }, speechSynthesis: { speak, cancel } });
+    return { speak, cancel };
+  }
+
+  it("shows fallback once if ordinary speech silently stalls", async () => {
+    const { speak, cancel } = installVoice();
+    const fallback = vi.fn();
+    const sound = await import("./sound");
+    expect(sound.speakEnglish("Find blue.", false, fallback)).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fallback).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledOnce();
+    speak.mock.calls[0][0].onend?.({} as SpeechSynthesisEvent);
+    expect(fallback).toHaveBeenCalledOnce();
+  });
+
+  it("does not interrupt a long sentence that already started", async () => {
+    const { speak, cancel } = installVoice();
+    const sound = await import("./sound");
+    const fallback = vi.fn();
+    sound.speakEnglish("This sentence takes a long time to say.", true, fallback);
+    const utterance = speak.mock.calls[0][0];
+    utterance.onstart?.({} as SpeechSynthesisEvent);
+    await vi.advanceTimersByTimeAsync(9000);
+    utterance.onend?.({} as SpeechSynthesisEvent);
+    expect(fallback).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it("cancels the first watchdog when moving to a new question", async () => {
+    const { cancel } = installVoice();
+    const sound = await import("./sound");
+    const previous = vi.fn();
+    const current = vi.fn();
+    sound.speakEnglish("Red", false, previous);
+    await vi.advanceTimersByTimeAsync(1000);
+    sound.speakEnglish("Blue", false, current);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(previous).not.toHaveBeenCalled();
+    expect(current).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(current).toHaveBeenCalledOnce();
+  });
+
+  it("switches from a stalled recording to speech, then to text", async () => {
+    const { speak } = installVoice();
+    const pause = vi.fn();
+    vi.stubGlobal("Audio", class {
+      pause = pause;
+      play = () => new Promise<void>(() => {});
+    });
+    const sound = await import("./sound");
+    const fallback = vi.fn();
+    sound.speakEnglish("Red", false, fallback, "/red.mp3");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pause).toHaveBeenCalledOnce();
+    expect(speak).toHaveBeenCalledOnce();
+    expect(fallback).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fallback).toHaveBeenCalledOnce();
+  });
+});

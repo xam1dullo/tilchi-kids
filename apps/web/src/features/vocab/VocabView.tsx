@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PathTopic, ReviewRating, VocabEntry } from "../../api";
 import { course } from "../../course";
 import "./vocab.css";
-import { LocalEcho } from "./LocalEcho";
+import { indexWords, searchWords } from "./search";
+import { type EchoControl, LocalEcho } from "./LocalEcho";
 import { WordVisual } from "../../components/WordVisual";
 import {
   IconCards,
@@ -22,9 +23,6 @@ import {
 } from "../../sound";
 
 const PAGE_SIZE = 8;
-const normalize = (text: string) =>
-  text.trim().toLowerCase().replace(/ё/g, "е").replace(/[ʻʼ’‘']/g, "");
-
 type VocabFilter = "all" | "learned" | "new" | "review";
 
 type Props = {
@@ -46,13 +44,19 @@ export function VocabView({
 }: Props) {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
-  const grid = useRef<HTMLDivElement>(null);
+  const details = useRef<HTMLElement>(null);
+  const selectedTile = useRef<HTMLButtonElement>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const [focusTarget, setFocusTarget] = useState<"word" | "tile" | null>(null);
   const [vocabFilter, setVocabFilter] = useState<VocabFilter>("all");
   const [vocabTopicId, setVocabTopicId] = useState<string>("all");
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [autoPlaying, setAutoPlaying] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechUnavailable, setSpeechUnavailable] = useState(false);
+  const [localOnly, setLocalOnly] = useState(false);
+  const echo = useRef<EchoControl>(null);
   const [speechMsg, setSpeechMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [audioFailed, setAudioFailed] = useState(false);
   const missCountRef = useRef<Record<string, number>>({});
@@ -60,26 +64,23 @@ export function VocabView({
   const autoPlayRunId = useRef(0);
 
   const speechSupported = !speechUnavailable && isSpeechRecognitionSupported();
+  const checkSpeech = speechSupported && !localOnly;
 
+  const index = useMemo(() => indexWords(vocab), [vocab]);
   const byTopic =
     vocabTopicId === "all"
       ? vocab
       : vocab.filter((w) => w.topicId === vocabTopicId);
 
-  const matching = byTopic.filter((w) =>
-    vocabFilter === "learned"
-      ? w.learned
-      : vocabFilter === "new"
-        ? !w.learned
-        : vocabFilter === "review"
-          ? w.needsReview
-          : true,
-  );
+  const matching = index.filter(({ word }) => {
+    if (vocabTopicId !== "all" && word.topicId !== vocabTopicId) return false;
+    if (vocabFilter === "learned") return word.learned;
+    if (vocabFilter === "new") return !word.learned;
+    if (vocabFilter === "review") return word.needsReview;
+    return true;
+  });
 
-  const query = normalize(search);
-  const filtered = query ? matching.filter(word =>
-    [word.en, word.uz, t(word.uz)].some(text => normalize(text).includes(query)),
-  ) : matching;
+  const filtered = searchWords(matching, search);
   const pages = Math.ceil(filtered.length / PAGE_SIZE);
   const currentPage = Math.max(0, Math.min(page, pages - 1));
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
@@ -89,8 +90,27 @@ export function VocabView({
     resetPractice();
     setPage(next);
     setActiveWordId(null);
-    grid.current?.focus();
-    grid.current?.scrollIntoView({ block: "start" });
+    setFocusTarget("tile");
+  }
+
+  // Focus after React has rendered the new word or page. Returning to the
+  // selected tile lets keyboard users continue with the next word.
+  useLayoutEffect(() => {
+    if (!focusTarget) return;
+    const target = focusTarget === "word" ? details.current : selectedTile.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: focusTarget === "word" ? "start" : "center" });
+    setFocusTarget(null);
+  }, [focusTarget]);
+
+  useLayoutEffect(() => {
+    if (audioFailed) notice.current?.scrollIntoView({ block: "nearest" });
+    if (speechMsg) feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [audioFailed, speechMsg]);
+
+  function returnToWords() {
+    resetPractice();
+    setFocusTarget("tile");
   }
 
   useEffect(() => {
@@ -101,7 +121,12 @@ export function VocabView({
     };
   }, []);
 
-  function resetPractice() {
+  useEffect(() => {
+    if (muted) resetPractice();
+  }, [muted]);
+
+  function resetPractice(keepEcho = false) {
+    if (!keepEcho) echo.current?.cancel();
     autoPlayRunId.current++;
     stopListenRef.current?.();
     stopListenRef.current = null;
@@ -115,6 +140,7 @@ export function VocabView({
   function play(word: VocabEntry, sentence = false, slow = false) {
     resetPractice();
     setActiveWordId(word.id);
+    if (muted) return;
     speakEnglish(
       sentence ? word.exampleEn : word.en,
       slow,
@@ -125,19 +151,20 @@ export function VocabView({
 
   async function togglePlaylist() {
     resetPractice();
-    if (autoPlaying) return;
+    if (autoPlaying || muted) return;
     setAutoPlaying(true);
     const run = autoPlayRunId.current;
-    for (const word of visible) {
+    for (const [i, word] of visible.entries()) {
       if (run !== autoPlayRunId.current) return;
       setActiveWordId(word.id);
       await speakEnglishAsync(word.en, false, word.audioEnUrl, () => {
+        if (run !== autoPlayRunId.current) return;
         setAudioFailed(true);
         setAutoPlaying(false);
         autoPlayRunId.current++;
       });
       if (run !== autoPlayRunId.current) return;
-      await new Promise((resolve) => setTimeout(resolve, 750));
+      if (i + 1 < visible.length) await new Promise((resolve) => setTimeout(resolve, 750));
     }
     if (run === autoPlayRunId.current) setAutoPlaying(false);
   }
@@ -150,13 +177,17 @@ export function VocabView({
       resetPractice();
       setSpeechMsg({ ok: false, text: t("Ovozingni eshitmadim. Yana aytib koʻr.") });
     }, 15000);
+    let finished = false;
     function finish() {
+      if (finished) return false;
+      finished = true;
       window.clearTimeout(timer);
       setListening(false);
+      return true;
     }
     const session = listenForEnglishWord({
       onResult: (transcript) => {
-        finish();
+        if (!finish()) return;
         if (matchesSpokenWord(transcript, word.en)) {
           playTone("ok", muted);
           missCountRef.current[word.id] = 0;
@@ -179,8 +210,7 @@ export function VocabView({
         }
       },
       onError: (code) => {
-        finish();
-        if (code === "aborted") return;
+        if (!finish() || code === "aborted") return;
         if (code !== "no-speech") setSpeechUnavailable(true);
         setSpeechMsg({
           ok: false,
@@ -189,7 +219,9 @@ export function VocabView({
             : "Talaffuzni tekshira olmadim. Soʻzni tinglab takrorla."),
         });
       },
-      onEnd: finish,
+      onEnd: () => {
+        if (finish()) setSpeechMsg({ ok: false, text: t("Ovozingni eshitmadim. Yana aytib koʻr.") });
+      },
     });
     if (!session) {
       finish();
@@ -197,6 +229,7 @@ export function VocabView({
       return;
     }
     stopListenRef.current = () => {
+      finished = true;
       window.clearTimeout(timer);
       session.abort();
     };
@@ -213,11 +246,13 @@ export function VocabView({
             type="button"
             aria-pressed={autoPlaying}
             className={`btn ${autoPlaying ? "btn-green" : "btn-surface"}`}
-            disabled={!filtered.length}
+            disabled={!visible.length || muted}
             onClick={togglePlaylist}
           >
             {autoPlaying ? <IconPause size={18} /> : <IconPlay size={18} />}
-            <span>{t(autoPlaying ? "Toʻxtatish" : "Tinglash")}</span>
+            <span>{autoPlaying
+              ? t(`Toʻxta ${visible.indexOf(spotlight) + 1}/${visible.length}`)
+              : t(visible.length ? `${visible.length} ta soʻzni eshit` : "Tinglash")}</span>
           </button>
           <button
             type="button"
@@ -278,7 +313,7 @@ export function VocabView({
       </div>
 
       <input className="input" type="search" aria-label={t("Soʻz qidirish")}
-        placeholder={t("Soʻz yoki tarjimani qidir")} value={search}
+        placeholder={t("Soʻz, tarjima yoki talaffuzni qidir")} value={search}
         onChange={event => {
           resetPractice();
           setSearch(event.target.value);
@@ -290,13 +325,21 @@ export function VocabView({
       {filtered.length === 0 && <p role="status">{t("Soʻz topilmadi. Yozuvni yoki mavzuni tekshir.")}</p>}
 
       {spotlight && (
-        <article className="vocab-focus">
+        <article
+          className="vocab-focus"
+          ref={details}
+          tabIndex={-1}
+          aria-labelledby="vocab-current"
+          onKeyDown={event => {
+            if (event.key === "Escape") returnToWords();
+          }}
+        >
           <div className="vocab-word" aria-live="polite">
             <span className="visual-lg">
               <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />
             </span>
             <div>
-              <h2 lang={course}>{spotlight.en}</h2>
+              <h2 id="vocab-current" lang={course}>{spotlight.en}</h2>
               <p>{t(spotlight.uz)}</p>
               {spotlight.phoneticUz && <small>[{t(spotlight.phoneticUz)}]</small>}
             </div>
@@ -304,6 +347,7 @@ export function VocabView({
               type="button"
               className="btn btn-green icon-btn"
               aria-label={t("Soʻzni eshitish")}
+              disabled={muted}
               onClick={() => play(spotlight)}
             >
               <IconSpeaker />
@@ -317,14 +361,16 @@ export function VocabView({
             <button
               type="button"
               className="btn btn-surface"
+              disabled={muted}
               onClick={() => play(spotlight, true, true)}
             >
               <IconSpeaker />
               <span>{t("Gapni eshitish")}</span>
             </button>
-            {speechSupported ? (
+            {checkSpeech ? (
               <button
                 type="button"
+                aria-describedby="vocab-mic-notice"
                 aria-pressed={listening}
                 className={`btn ${listening ? "btn-green" : "btn-surface"}`}
                 onClick={() => handleMicPractice(spotlight)}
@@ -333,22 +379,48 @@ export function VocabView({
                 <span>{t(listening ? "Toʻxtatish" : "Aytib koʻr")}</span>
               </button>
             ) : (
-              <LocalEcho key={spotlight.id} t={t} onStart={resetPractice} />
+              <LocalEcho
+                key={spotlight.id}
+                ref={echo}
+                muted={muted}
+                t={t}
+                onStart={() => resetPractice(true)}
+              />
             )}
           </div>
           {speechSupported && (
-            <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
+            <div className="vocab-voice">
+              <small id="vocab-mic-notice">
+                {t(checkSpeech
+                  ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
+                  : "Ovozing faqat shu qurilmada qoladi.")}
+              </small>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  resetPractice();
+                  setLocalOnly(!localOnly);
+                }}
+              >
+                {t(checkSpeech ? "Faqat shu qurilmada yozish" : "Talaffuzni tekshirishga qaytish")}
+              </button>
+            </div>
           )}
-          {audioFailed && (
-            <p role="status">{t("Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}</p>
+          {(muted || audioFailed) && (
+            <p ref={notice} className="vocab-notice" role="status">
+              {t(muted ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
+                : "Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}
+            </p>
           )}
           {speechMsg && (
             <div
+              ref={feedback}
               className={`mic-feedback ${speechMsg.ok ? "mic-feedback-ok" : "mic-feedback-retry"}`}
               role="status"
             >
               <span>{speechMsg.text}</span>
-              {!speechMsg.ok && (
+              {!speechMsg.ok && !muted && (
                 <button
                   type="button"
                   className="btn btn-surface"
@@ -360,10 +432,15 @@ export function VocabView({
               )}
             </div>
           )}
+          {activeWordId && !autoPlaying && (
+            <button type="button" className="btn vocab-return" onClick={returnToWords}>
+              {t("Soʻzlarga qaytish")}
+            </button>
+          )}
         </article>
       )}
 
-      <div ref={grid} tabIndex={-1} className="vocab-grid">
+      <div className="vocab-grid">
         {visible.map((w) => {
           const isActive = spotlight?.id === w.id;
           return (
@@ -372,7 +449,11 @@ export function VocabView({
               type="button"
               aria-pressed={isActive}
               className={`vocab-tile ${isActive ? "vocab-tile-active" : w.learned ? "vocab-tile-learned" : ""}`}
-              onClick={() => play(w)}
+              ref={isActive ? selectedTile : null}
+              onClick={() => {
+                play(w);
+                setFocusTarget("word");
+              }}
             >
               <span className="visual-lg">
                 <WordVisual visual={w.visual} imageUrl={w.imageUrl} />

@@ -192,10 +192,10 @@ p {
   box-shadow: 0 5px 0 var(--surface-lip);
 }
 
-.btn-green {
-  background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 var(--green-lip);
+.btn.btn-green {
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: none;
 }
 
 .btn-blue {
@@ -280,7 +280,7 @@ p {
   cursor: pointer;
 }
 
-.node-btn:hover:not(:disabled, [aria-disabled="true"]) {
+.node-btn:not(.btn-green):hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--surface);
 }
 

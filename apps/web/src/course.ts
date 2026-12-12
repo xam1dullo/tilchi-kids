@@ -12,9 +12,15 @@ function selectedCourse(): Course {
   }
 }
 
-// Each course owns one page lifetime, including its speech engine and query cache.
-export const course = selectedCourse();
-export const speechLocale = course === "ru" ? "ru-RU" : "en-US";
+const listeners = new Set<() => void>();
+export function subscribeCourse(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+export const currentCourse = () => course;
+
+export let course = selectedCourse();
+export let speechLocale = course === "ru" ? "ru-RU" : "en-US";
 export const courseName = { en: "Ingliz tili", ru: "Rus tili" } as const;
 
 export function switchCourse(next: Course, section = "") {
@@ -22,9 +28,13 @@ export function switchCourse(next: Course, section = "") {
   const url = new URL(window.location.href);
   url.searchParams.set("course", next);
   url.hash = section;
-  window.location.assign(url);
+  window.history.replaceState(window.history.state, "", url);
+  try { localStorage.setItem(key, next); } catch { /* URL still identifies the course. */ }
+  course = next;
+  speechLocale = next === "ru" ? "ru-RU" : "en-US";
+  listeners.forEach(listener => listener());
 }
 
-export function coursePath(path: string) {
-  return course === "ru" ? path + (path.includes("?") ? "&" : "?") + "course=ru" : path;
+export function coursePath(path: string, selected = course) {
+  return selected === "ru" ? path + (path.includes("?") ? "&" : "?") + "course=ru" : path;
 }

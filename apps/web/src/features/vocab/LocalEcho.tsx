@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { IconMic } from "../../icons";
 import { stopSpeech } from "../../sound";
 
 type Recording = { recorder: MediaRecorder; timer: ReturnType<typeof setTimeout> };
 
-export function LocalEcho({ t, onStart }: {
+export type EchoControl = { cancel: () => void };
+
+export function LocalEcho({ t, onStart, ref, muted }: {
+  ref?: Ref<EchoControl>;
+  muted?: boolean;
   t: (text: string) => string;
   onStart?: () => void;
 }) {
@@ -14,6 +18,17 @@ export function LocalEcho({ t, onStart }: {
   const [error, setError] = useState(false);
   const active = useRef<Recording | null>(null);
   const revision = useRef(0);
+  const replay = useRef<HTMLAudioElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    cancel() {
+      revision.current++;
+      stop();
+      replay.current?.pause();
+      setRecording(false);
+      setPending(false);
+    },
+  }));
 
   function stop() {
     const session = active.current;
@@ -98,7 +113,15 @@ export function LocalEcho({ t, onStart }: {
         {t(pending ? "Bekor qilish" : recording ? "Yozishni tugatish" : "Ayt va ovozingni eshit")}
       </button>
       {pending && <small role="status">{t("Mikrofon uchun ruxsat kutilmoqda.")}</small>}
-      {clip && <audio controls onPlay={() => { onStart?.(); stopSpeech(); }} src={clip} aria-label={t("Yozilgan ovoz")} />}
+      {clip && !muted && (
+        <audio
+          ref={replay}
+          controls
+          onPlay={() => { onStart?.(); stopSpeech(); }}
+          src={clip}
+          aria-label={t("Yozilgan ovoz")}
+        />
+      )}
       {error && <p role="status">{t("Mikrofon ochilmadi. Soʻzni eshit va ovoz chiqarib qaytar.")}</p>}
     </div>
   );

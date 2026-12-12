@@ -41,10 +41,7 @@ const colorPictures = new Map([
   ["w-yellow", "🍋"],
 ]);
 
-const language = course === "ru" ? "ruscha" : "inglizcha";
-
-const feedbackText: Record<Feedback, string> = {
-  ready: `Rasmga qara va soʻzni ${language} ayt.`,
+const feedbackText: Record<Exclude<Feedback, "ready">, string> = {
   connecting: "Mikrofonni kutyapman…",
   listening: "Tinglayapman. Qani, ayt!",
   checking: "Tekshiryapman…",
@@ -61,17 +58,19 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
   const [recognitionAvailable, setRecognitionAvailable] = useState(isSpeechRecognitionSupported);
   const [local, setLocal] = useState(false);
   const [showWord, setShowWord] = useState(false);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>("ready");
   const listening = useRef<Listening | null>(null);
   const soundMuted = useRef(muted);
   const word = round[step];
   const recordingMode = local || !recognitionAvailable;
   const busy = feedback === "connecting" || feedback === "listening" || feedback === "checking";
+  const language = course === "ru" ? "ruscha" : "inglizcha";
   const isColor = word?.topicId === "topic-colors";
   const statusText = recordingMode
     ? isColor ? `Rangini ${language} ayt. Keyin ovozingni eshit.` : feedbackText.local
-    : feedback === "ready" && isColor
-      ? `Rasmga qara. Rangini ${language} ayt.`
+    : feedback === "ready"
+      ? `Rasmga qara. ${isColor ? "Rangini" : "Soʻzni"} ${language} ayt.`
       : feedbackText[feedback];
 
   function cancelListening() {
@@ -95,6 +94,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
     if (listening.current) return;
     const attempt: Listening = {};
     listening.current = attempt;
+    setPlaybackFailed(false);
     setFeedback("connecting");
 
     function setDeadline(callback: () => void, delay: number) {
@@ -156,6 +156,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
     stopSpeech();
     setFeedback("ready");
     setShowWord(false);
+    setPlaybackFailed(false);
     setStep(next);
   }
 
@@ -188,7 +189,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
             )}
             <div className={`tilchi-dialogue${feedback === "correct" ? " say-correct" : ""}`}>
               <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
-              <p role="status">{t(statusText)}</p>
+              <p role="status">{t(playbackFailed ? "Ovoz ishlamadi. Soʻzni oʻqib koʻr." : statusText)}</p>
             </div>
 
             <div className="say-controls">
@@ -209,6 +210,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
                   <button type="button" className="btn btn-surface" onClick={() => {
                     cancelListening();
                     setFeedback("ready");
+                    setPlaybackFailed(false);
                     setLocal(true);
                   }}>
                     {t("Shu qurilmada yozish")}
@@ -217,7 +219,8 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
               )}
               <button type="button" className="btn btn-surface" disabled={busy} onClick={() => {
                 setShowWord(true);
-                speakEnglish(word.en, false, undefined, word.audioEnUrl);
+                setPlaybackFailed(false);
+                speakEnglish(word.en, false, () => setPlaybackFailed(true), word.audioEnUrl);
               }}>
                 <IconSpeaker size={20} />
                 {t("Soʻzni eshitish")}

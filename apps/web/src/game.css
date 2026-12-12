@@ -722,3 +722,47 @@
   .game-header .wordmark { display:none }
   .game-header .course-select { flex:1; max-width:180px }
 }
+
+.practice-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.practice-words button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 60px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.practice-words .fruit-art { width: 44px; height: 44px }
+.practice-words + p { font-size: var(--t-sm) }
+.reward-room .chest-box {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  text-align: left;
+  gap: 0 12px;
+  background: var(--surface);
+  padding: 12px;
+  box-shadow: none;
+}
+.chest-box .visual-lg { grid-row: span 2 }
+.chest-box .visual-lg, .chest-box .visual-lg .fruit-art { width: 64px; height: 64px }
+.chest-box h2 { overflow-wrap: anywhere }
+@media (max-width: 600px), (max-height: 720px) {
+  .reward-room { padding: 12px; gap: 8px }
+  .reward-room h1 { font-size: var(--t-lg) }
+  .practice-words button { font-size: var(--t-sm) }
+}

@@ -494,3 +494,52 @@
 .market-stalls button { cursor:pointer }
 .market-stalls button:disabled { opacity:.5; cursor:default }
 .market-stalls .fruit-art { width:min(100%,96px); height:auto; aspect-ratio:1 }
+
+.study-sheet .show-transcript {
+  justify-self: center;
+  font-size: var(--t-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+}
+
+.study-sheet .prompt-transcript {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-height: 48px;
+}
+
+@media (max-height: 740px) and (max-width: 640px) {
+  .study-game .say-stage,
+  .study-game .say-controls {
+    gap: 8px;
+  }
+
+  .study-game .say-picture {
+    width: clamp(84px, 16svh, 112px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .study-game .say-picture .fruit-art {
+    width: 88%;
+    height: 88%;
+  }
+
+  .study-game .say-word {
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .study-game .say-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .study-game .say-controls .btn {
+    font-size: var(--t-sm);
+    gap: 8px;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+}

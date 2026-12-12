@@ -3,6 +3,10 @@ import { speechLocale } from "./course";
 let audioCtx: AudioContext | null = null;
 let cancelPlayback: (() => void) | null = null;
 
+// Some mobile speech engines accept speak() but never dispatch an event.
+// Only limit waiting for startup. A slow sentence may take much longer to play.
+const playbackStartTimeoutMs = 2000;
+
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctx =
@@ -67,12 +71,18 @@ function playSpeech(
   stopSpeech();
   let audio: HTMLAudioElement | undefined;
   let utterance: SpeechSynthesisUtterance | undefined;
-  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let startTimeout: ReturnType<typeof setTimeout> | undefined;
+  let finishTimeout: ReturnType<typeof setTimeout> | undefined;
+
+  function started() {
+    clearTimeout(startTimeout);
+  }
 
   function finish(failed = false) {
     if (cancelPlayback !== cancel) return;
     cancelPlayback = null;
-    clearTimeout(timeout);
+    clearTimeout(startTimeout);
+    clearTimeout(finishTimeout);
     if (failed) onFailure?.();
     onFinish?.();
   }
@@ -80,7 +90,7 @@ function playSpeech(
   function cancel(failed = false) {
     finish(failed);
     audio?.pause();
-    if (utterance) window.speechSynthesis.cancel();
+    if (utterance) window.speechSynthesis.cancel?.();
   }
 
   function synthesize() {
@@ -89,6 +99,8 @@ function playSpeech(
         utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = speechLocale;
         utterance.rate = slow ? 0.58 : 0.88;
+        utterance.onstart = started;
+        startTimeout = setTimeout(() => cancel(true), playbackStartTimeoutMs);
         utterance.onend = () => finish();
         utterance.onerror = ({ error }) => finish(error !== "canceled" && error !== "interrupted");
         window.speechSynthesis.speak(utterance);
@@ -102,7 +114,7 @@ function playSpeech(
   }
 
   cancelPlayback = cancel;
-  if (onFinish) timeout = setTimeout(() => cancel(true), 6000);
+  if (onFinish) finishTimeout = setTimeout(() => cancel(true), 6000);
 
   if (audioUrl && typeof Audio !== "undefined") {
     try {
@@ -111,14 +123,21 @@ function playSpeech(
       const fallback = () => {
         // Both the error event and the play promise can report one failure.
         if (!audio || cancelPlayback !== cancel) return;
+        const stalled = audio;
         audio = undefined;
+        clearTimeout(startTimeout);
+        stalled.onplaying = stalled.onended = stalled.onerror = null;
+        stalled.pause?.();
         synthesize();
       };
+      audio.onplaying = started;
       audio.onended = () => finish();
       audio.onerror = fallback;
+      startTimeout = setTimeout(fallback, playbackStartTimeoutMs);
       audio.play().catch(fallback);
       return true;
     } catch {
+      clearTimeout(startTimeout);
       audio = undefined;
     }
   }
