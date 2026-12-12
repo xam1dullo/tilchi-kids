@@ -82,13 +82,12 @@ export function OnboardingView({
             <div className="course-options">
               {(["en", "ru"] as const).map(id => (
                 <button key={id} type="button" disabled={busy} aria-pressed={course === id}
-                  aria-label={t(courseName[id])}
                   aria-describedby={id !== course && otherProgress ? "other-progress" : undefined}
                   onClick={() => { stopSpeech(); switchCourse(id); }}>
                   {course === id && <IconCheck size={20} />}
                   {t(courseName[id])}
                   {id !== course && otherProgress
-                    ? <span id="other-progress">{t("Davom")} · {otherProgress}</span>
+                    ? <span id="other-progress" aria-hidden="true">{t("Davom")} · {otherProgress}</span>
                     : <span aria-hidden="true" lang={id}>{greetings[id]}</span>}
                 </button>
               ))}

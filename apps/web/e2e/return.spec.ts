@@ -23,10 +23,16 @@ for (const [home, invite, language] of [
 
     await page.goto(invitation);
     await expect(button(language)).toContainText("2/5");
+    await expect(button(language)).toHaveAccessibleDescription("Davom · 2/5");
     await button(language).click();
     const resume = page.locator(".cover-play");
     await expect(resume).toHaveText("Darsni davom ettirish");
     await expect(resume).toBeInViewport({ ratio: 1 });
+    await button("Кир").click();
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expect(resume).toBeInViewport({ ratio: 1 });
+    await button("Lot").click();
+    await page.setViewportSize({ width: 320, height: 568 });
     await resume.click();
     await expect(page.getByText("2/5", { exact: true })).toBeVisible();
     await expect(page.locator(".answer-fireworks")).toBeVisible();
