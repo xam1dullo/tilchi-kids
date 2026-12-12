@@ -19,6 +19,7 @@ type Props = {
   vocab: VocabEntry[];
   selectedTopicId?: string;
   resumeLessonId?: string;
+  restartLessonId?: string;
   checkpoint?: Checkpoint;
   recalledToday?: boolean;
   onSelectTopic: (topicId: string) => void;
@@ -45,7 +46,8 @@ function WhaleCover() {
 }
 
 export function LearnPathView({
-  t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday, resumeLessonId = checkpoint?.lessonId, onSelectTopic, onStartMiniGame,
+  t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday,
+  resumeLessonId = checkpoint?.lessonId, restartLessonId, onSelectTopic, onStartMiniGame,
   onStartLesson, onStartBoss, onStartTraining,
 }: Props) {
   const hero = useRef<HTMLHeadingElement>(null);
@@ -53,9 +55,10 @@ export function LearnPathView({
   const { profile, topics } = data;
   const activeIndex = topics.findIndex((topic) => topic.lessons.some((lesson) => !lesson.completed));
   const activeTopic = topics[activeIndex] ?? topics.at(-1);
-  const resumeTopic = topics.find((topic) => topic.lessons.some((l) => l.id === resumeLessonId)
-    || `boss:${topic.id}` === resumeLessonId);
-  const topic = topics.find((entry) => entry.id === selectedTopicId) ?? resumeTopic ?? activeTopic;
+  const lastLessonId = resumeLessonId ?? restartLessonId;
+  const lastTopic = topics.find((topic) => topic.lessons.some((l) => l.id === lastLessonId)
+    || `boss:${topic.id}` === lastLessonId);
+  const topic = topics.find((entry) => entry.id === selectedTopicId) ?? lastTopic ?? activeTopic;
   if (!topic) return <p role="status">{t("Hozircha darslar yoʻq.")}</p>;
 
   const next = topic.lessons.find((lesson) => !lesson.completed);
@@ -71,19 +74,22 @@ export function LearnPathView({
   const stops = [...topic.lessons, boss];
   const resume = stops.find((l) => l.id === resumeLessonId);
   const current = resume ?? next ?? boss;
+  const restart = !resume && !current.completed && current.id === restartLessonId;
   const practice = limited && !current.completed && !!onStartTraining;
   const pending = !practice && resume && checkpoint?.lessonId === resume.id
     ? pendingRound(checkpoint, scores[resume.id]?.drops ?? 0) : undefined;
-  const first = isOrchard && next && !finished && !resume && !practice;
+  const first = isOrchard && next && !finished && !resume && !restart && !practice;
   const position = stops.indexOf(current) + 1;
   const introduction = first ? "Olma bogʻi" : current.titleUz;
   const title = practice ? "Bugungi darslar tugadi!" : introduction;
   const reviewWords = vocab.filter((w) => profile.mistakeWordIds.includes(w.id)).slice(0, 2);
   const play = (id: string) => id === boss.id ? onStartBoss(topic.id) : onStartLesson(id);
   const action = practice ? "Takrorlash"
+    : restart ? "Boshidan boshlash"
     : resume ? "Davom etish" : current.completed ? "Yana oʻynash"
       : finished ? "Davom etish" : "Oʻyinni boshlash";
   const detail = practice ? "Endi dam olishing yoki tanish soʻzlarni takrorlashing mumkin."
+    : restart ? "Bu darsni yana birga oʻynaymiz!"
     : pending ? pending.detail
       : resume ? "Qolgan joyimizdan davom etamiz!"
         : first ? "Ranglarni topib, savatni mevalar bilan toʻldir!"

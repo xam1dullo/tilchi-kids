@@ -44,3 +44,18 @@ export function resumeStation(topics: PathTopic[], saved?: Checkpoint) {
     }
   }
 }
+
+// An old attempt can point to an available station, never to a saved answer.
+// Follow the same topic and lesson locks that the journey map displays.
+export function restartStation(topics: PathTopic[], id?: string) {
+  if (!id) return;
+  const active = topics.findIndex(topic => topic.lessons.some(lesson => !lesson.completed));
+  for (const [index, topic] of topics.entries()) {
+    if (active >= 0 && index > active && !topic.lessons.some(lesson => lesson.completed)) continue;
+    const next = topic.lessons.find(lesson => !lesson.completed);
+    if (next?.id === id) return { id, title: next.titleUz };
+    if (!next && !topic.bossCompleted && id === "boss:" + topic.id) {
+      return { id, title: topic.titleUz + " · Yakuniy sinov" };
+    }
+  }
+}

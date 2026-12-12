@@ -27,7 +27,8 @@ import { course, courseName, switchCourse, rememberCourse } from "./course";
 import { checkpointKey, readCheckpoint, saveCheckpoint, clearDeviceProgress } from "./checkpoint";
 import { OnboardingView, Wordmark } from "./features/onboarding/OnboardingView";
 import { ParentView } from "./features/parent/ParentView";
-import { questionPosition, resumeStation } from "./features/path/nextVisit";
+import { useLessonReturn } from "./features/path/useLessonReturn";
+import { questionPosition, restartStation, resumeStation } from "./features/path/nextVisit";
 import { LearnPathView } from "./features/path/LearnPathView";
 import { QuestsView } from "./features/quests/QuestsView";
 import { TrainingDeck } from "./features/training/TrainingDeck";
@@ -197,8 +198,15 @@ export function App({ welcome }: { welcome: boolean }) {
   const profile = data?.profile;
   const progressKey = profile && checkpointKey(profile.id);
   const started = useRef(0);
-  const saved = useMemo(() => mode === "shell" && progressKey ? readCheckpoint(progressKey) : undefined,
-    [mode, progressKey]);
+  const { checkpoint: saved, restartId } = useLessonReturn(
+    mode === "shell" || mode === "onboard" ? progressKey : undefined,
+  );
+  const other = course === "en" ? "ru" : "en";
+  const otherId = other === "ru" ? owner + ":ru" : owner;
+  const { checkpoint: paused } = useLessonReturn(
+    mode === "onboard" && owner ? checkpointKey(otherId, other) : undefined,
+  );
+  const restart = data && restartStation(data.topics, restartId);
 
   useEffect(() => {
     if (mode !== "lesson" || !progressKey || !lesson || !attemptId) return;
@@ -811,13 +819,12 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   if (mode === "onboard") {
-    const resume = progressKey && data ? resumeStation(data.topics, readCheckpoint(progressKey)) : undefined;
-    const other = course === "en" ? "ru" : "en";
-    const otherId = other === "ru" ? owner + ":ru" : owner;
-    const paused = owner ? readCheckpoint(checkpointKey(otherId, other)) : undefined;
+    const resume = data && resumeStation(data.topics, saved);
+    const ready = data?.remainingFreeLessons === 0 ? undefined : restart;
     return (
       <OnboardingView
         resume={resume}
+        restartTitle={ready?.title}
         otherProgress={paused && questionPosition(paused)}
         t={t}
         scriptPicker={scriptPicker}
@@ -831,7 +838,8 @@ export function App({ welcome }: { welcome: boolean }) {
           }
           setErrorMsg(null);
           stopSpeech();
-          if (learner || resume) beginJourney(learner);
+          if (ready) startLessonMut.mutate(ready.id);
+          else if (learner || resume) beginJourney(learner);
           else setSetup(true);
         }}
         onOpenLibrary={() => openTab("learn", true)}
@@ -1121,7 +1129,7 @@ export function App({ welcome }: { welcome: boolean }) {
           <LearnPathView
             recalledToday={recalledToday}
             checkpoint={saved}
-            resumeLessonId={saved?.lessonId}
+            restartLessonId={restart?.id}
             onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
             t={t}
             data={data}
