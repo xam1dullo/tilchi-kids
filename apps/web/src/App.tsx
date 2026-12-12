@@ -139,6 +139,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   const trainingDueQuery = useQuery({
     queryKey: ["kids", "training-due"],
+    enabled: mode === "shell" && tab === "quests",
     queryFn: () => kidsApi.getTrainingCards(undefined, 12),
   });
 
