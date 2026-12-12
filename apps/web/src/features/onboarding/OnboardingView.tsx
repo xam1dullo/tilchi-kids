@@ -10,6 +10,7 @@ type Props = {
   t: (text: string) => string;
   scriptPicker: ReactNode;
   busy: boolean;
+  waiting: boolean;
   errorMsg: string | null;
   onStartFirstLesson: () => void;
   onOpenLibrary: () => void;
@@ -20,7 +21,7 @@ export function Wordmark() {
   return <strong className="wordmark"><img src="/art/fruit/apple.webp" alt="" width="40" height="40" />Tilchi Kids</strong>;
 }
 
-export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
+export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const greetings = { en: "Hello!", ru: "Привет!" };
   preload("/art/orchard-story.webp", { as: "image", fetchPriority: "high" });
@@ -39,7 +40,7 @@ export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLe
         <img className="cover-art" src="/art/orchard-story.webp" alt="" fetchPriority="high" />
         <section className="cover-entry">
           <h1>{t("Olma bogʻi")}</h1>
-          <p>{t("Tilchiga rangli mevalarni topishga yordam ber!")}</p>
+          <p>{t("Qahramoningni tanla va sevimli mavzungdan boshla!")}</p>
           <fieldset>
             <legend>{t("Qaysi tilni oʻrganamiz?")}</legend>
             <div className="course-options">
@@ -60,7 +61,7 @@ export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLe
             </div>
             {unavailable && <p role="status">{t("Ovoz chiqmadi. Salomlashish soʻzi")} <b lang={course}>{greetings[course]}</b></p>}
           </fieldset>
-          <button type="button" className="btn cover-play" disabled={busy} onClick={onStartFirstLesson}>
+          <button type="button" className="btn cover-play" disabled={busy || waiting} onClick={onStartFirstLesson}>
             <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}
           </button>
           {errorMsg && <p role="alert">{t(errorMsg)}</p>}

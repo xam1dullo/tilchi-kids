@@ -179,6 +179,12 @@
   border-radius: var(--radius-panel);
 }
 
+@media (min-width: 641px) {
+  .study-sheet .choice-grid .choice-tile {
+    padding-block-start: 36px;
+  }
+}
+
 .study-sheet .choice-tile .fruit-art {
   width: 100px;
   height: 100px;

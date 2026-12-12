@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { IconButton } from "../../components/IconButton";
 import type { GameItem, LessonDetail, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
@@ -60,6 +60,7 @@ type Props = {
     side: "en" | "uz",
     pairId: string,
   ) => void;
+  onMemoryMistake?: () => void;
   onMemorySolved: (item: Extract<GameItem, { type: "memory_match" }>, hadMistake: boolean) => void;
   onHint: () => void;
   onDontKnow: () => void;
@@ -103,16 +104,32 @@ export function LessonRoom({
   onRemoveSentenceWordAt,
   onClearSentenceWords,
   onPairPick,
-  onMemorySolved,
+  onMemorySolved, onMemoryMistake,
   onHint,
   onDontKnow,
   onCheck,
   onNext,
 }: Props) {
+  const continueRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (busy) return;
+    if (checkResult) continueRef.current?.focus();
+    else if (needsRetry || modelAnswer || errorMsg) questionRef.current?.focus();
+  }, [busy, checkResult, needsRetry, modelAnswer, errorMsg, questionRef]);
+
+  const [previewedId, setPreviewedId] = useState<string>();
+  const introduction = currentItem.type === "word_build" && !inReview && !checkResult &&
+    !hintText && !modelAnswer && !needsRetry && builtLetters.length === 0 &&
+    previewedId !== currentItem.id &&
+    !lesson.items.slice(0, step).some(item => item.wordId === currentItem.wordId)
+    ? vocab?.find(word => word.id === currentItem.wordId && !word.learned && !word.needsReview)
+    : undefined;
+
   const isGarden = lesson.topicId === "topic-colors" || lesson.topicId === "topic-fruits";
   const isHarvest = lesson.id === "colors-1" && !inReview;
   const transfer = isHarvest && currentItem.id === "c1-transfer";
-  const question = transfer ? "Rangni yangi rasmda top!"
+  const question = introduction ? "Soʻzni eslab qol"
+    : transfer ? "Rangni yangi rasmda top!"
     : currentItem.id === "c1-1" && !inReview ? "Tingla va mevani tanla"
     : currentItem.id === "c1-1" && inReview ? "Eshit va rangni top"
     : currentItem.promptUz;
@@ -123,11 +140,12 @@ export function LessonRoom({
     : currentItem.type === "picture_pick" ? currentItem.targetEn : "";
   const showModel = !checkResult && modelAnswer;
 
-  const canCheck = currentItem.type === "learn_card"
+  const canCheck = Boolean(introduction) || currentItem.type === "learn_card"
     || (currentItem.type === "word_build" && builtLetters.length === currentItem.letters.length)
     || (currentItem.type === "sentence_build" && sentenceIndices.length === currentItem.words.length);
 
   const canHelp =
+    !introduction &&
     !checkResult &&
     !modelAnswer &&
     (isInstantChoice ||
@@ -209,13 +227,17 @@ export function LessonRoom({
               key={currentItem.id}
               t={t}
               item={currentItem}
+              muted={muted}
               word={vocab?.find((word) => word.id === currentItem.wordId)}
             />
           )}
 
           {isInstantChoice && (
             <>
-              <div className="speaker-row">
+              {muted && currentItem.type === "picture_pick" && (
+                <strong lang={course}>{currentItem.targetEn}</strong>
+              )}
+              {!muted && <div className="speaker-row">
                 <button
                   type="button"
                   className="btn btn-blue speaker-hero"
@@ -233,7 +255,7 @@ export function LessonRoom({
                 >
                   {t("Sekin")}
                 </button>
-              </div>
+              </div>}
               {currentItem.type === "listen_pick" && (
                 <ListeningText
                   key={`${currentItem.id}-${inReview}`}
@@ -253,7 +275,7 @@ export function LessonRoom({
                     type="button"
                     disabled={busy || Boolean(checkResult)}
                     aria-pressed={selectedChoice === opt.id}
-                    aria-keyshortcuts={String(idx + 1)}
+                    aria-keyshortcuts={`Alt+${idx + 1}`}
                     className={[
                       "choice-tile",
                       selectedChoice === opt.id && "choice-tile-selected",
@@ -262,7 +284,7 @@ export function LessonRoom({
                     ].filter(Boolean).join(" ")}
                     onClick={() => onSelectChoice(opt.id)}
                   >
-                    <span className="tile-key num" aria-hidden="true">{idx + 1}</span>
+                    <span className="tile-key num" aria-hidden="true">Alt+{idx + 1}</span>
                     <span className="visual-lg" aria-hidden="true">
                       <WordVisual visual={opt.visual} />
                     </span>
@@ -273,7 +295,24 @@ export function LessonRoom({
             </>
           )}
 
-          {currentItem.type === "word_build" && (
+          {introduction && (
+            <div className="learn-card">
+              <div className="learn-visual-stage" aria-hidden="true">
+                <WordVisual visual={introduction.visual} imageUrl={introduction.imageUrl} />
+              </div>
+              <div className="learn-definition">
+                <strong lang={course}>{introduction.en.toUpperCase()}</strong>
+                <h2>{t(introduction.uz)}</h2>
+              </div>
+              {!muted && (
+                <button type="button" className="btn btn-blue" onClick={() => onPlayPrompt(introduction.en)}>
+                  <IconSpeaker /> {t("Soʻzni eshitish")}
+                </button>
+              )}
+            </div>
+          )}
+
+          {currentItem.type === "word_build" && !introduction && (
             <>
               <div className="card">
                 <div className="row">
@@ -388,11 +427,13 @@ export function LessonRoom({
 
           {currentItem.type === "memory_match" && (
             <MemoryMatchGame
+              key={`${currentItem.id}-${inReview}`}
               t={t}
               item={currentItem}
               disabled={busy || Boolean(checkResult)}
               muted={muted}
               saveFailed={Boolean(errorMsg)}
+              onMistake={onMemoryMistake}
               onSolved={(hadMistake) => onMemorySolved(currentItem, hadMistake)}
             />
           )}
@@ -439,18 +480,22 @@ export function LessonRoom({
               <div className="arena-feedback" role="status">
                 <img src="/art/tilchi-mascot.jpg" alt="" width="48" height="48" />
                 <div>
-                  <strong>{t(inReview && checkResult.correct ? "Eslab qolding!" : checkResult.feedbackUz)}</strong>
+                  <strong>{t(checkResult.feedbackUz)}</strong>
                   {combo >= 2 && <small>{t(`${combo} ketma-ket!`)}</small>}
                 </div>
               </div>
             )}
             <button
               type="button"
+              ref={continueRef}
               disabled={busy || (!checkResult && !canCheck)}
               className="btn btn-green"
-              onClick={checkResult ? onNext : onCheck}
+              onClick={introduction ? () => {
+                setPreviewedId(currentItem.id);
+                questionRef.current?.focus();
+              } : checkResult ? onNext : onCheck}
             >
-              {t(checkResult ? "Davom etish" : currentItem.type === "learn_card" ? "Tushundim" : "Tekshirish")}
+              {t(introduction ? "Soʻzni tuzish" : checkResult ? "Davom etish" : currentItem.type === "learn_card" ? "Tushundim" : "Tekshirish")}
             </button>
           </footer>
         )}

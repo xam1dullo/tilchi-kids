@@ -9,6 +9,8 @@ import { IconCertificate, IconSpeaker } from "../../icons";
 import { speakEnglish, stopSpeech } from "../../sound";
 
 type Props = {
+  speechAllowed?: boolean;
+  onChangeSpeech?: (allowed: boolean) => void;
   t: (text: string) => string;
   data: PathResponse;
   vocab: VocabEntry[];
@@ -39,6 +41,7 @@ export function ParentView({
   parentNotice,
   copiedReport,
   busy,
+  speechAllowed = false, onChangeSpeech,
   onChangeChildInput,
   onChangeGoalInput,
   onSaveSettings,
@@ -205,7 +208,7 @@ export function ParentView({
                 <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
                 <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
               </dl>
-              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz mashq qilindi.`)}</p>}
+              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</p>}
             </section>
           )}
 
@@ -215,7 +218,7 @@ export function ParentView({
               <h2>{t("Tilchi Kids Sertifikati")}</h2>
               <p className="cert-name">{profile.childName}</p>
               <p>{t(language)} · {t(rank)} · {profile.xp} XP</p>
-              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz mashq qilindi.`)}</p>}
+              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</p>}
               <button type="button" className="btn btn-green" onClick={() => window.print()}>
                 {t("Sertifikatni chop etish")}
               </button>
@@ -272,6 +275,14 @@ export function ParentView({
           </section>
 
           <section className="family-block family-paper">
+            {onChangeSpeech && <>
+              <h2>{t("Talaffuz va maxfiylik")}</h2>
+              <p>{t("Odatda ovoz faqat shu qurilmada qoladi. Avtomatik tekshirish yoqilsa, brauzer ovozni tashqi nutq xizmatiga yuborishi mumkin. Bu tanlov shu brauzerda ikkala kursga amal qiladi.")}</p>
+              <button type="button" className="btn btn-surface" aria-pressed={speechAllowed}
+                onClick={() => onChangeSpeech(!speechAllowed)}>
+                {t(speechAllowed ? "Faqat qurilmada yozish" : "Talaffuzni tekshirishga ruxsat berish")}
+              </button>
+            </>}
             <h2>{t("Ota-onalar savollari")}</h2>
             <details>
               <summary>{t("Oʻyin kimga mos?")}</summary>

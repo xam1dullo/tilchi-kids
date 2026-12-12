@@ -7,7 +7,7 @@ function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
 
-async function openFirstChest(page: Page, pauseReveal = false) {
+async function finishFirstLesson(page: Page) {
   let completions = 0;
   page.on("request", request => {
     if (request.method() === "POST" && new URL(request.url()).pathname === "/v1/lessons/colors-1/complete") {
@@ -16,6 +16,7 @@ async function openFirstChest(page: Page, pauseReveal = false) {
   });
   await page.goto("/?course=en");
   await button(page, "Oʻyinni boshlash").click();
+  await button(page, "Oʻtkazib yuborish").click();
   await button(page, "Tushundim").click();
   for (const answer of ["Qizil olma", "Koʻk", "Sariq", "Qizil qulupnay"]) {
     await button(page, answer).click();
@@ -24,6 +25,11 @@ async function openFirstChest(page: Page, pauseReveal = false) {
 
   await expect(page.locator(".reward-meter")).toContainText("+4 tomchi");
   expect(completions).toBe(1);
+  return () => completions;
+}
+
+async function openFirstChest(page: Page, pauseReveal = false) {
+  const completions = await finishFirstLesson(page);
   await button(page, "Sandiqni ochish").click();
   const chest = page.locator(".chest-box");
   const timings = await chest.evaluate((node, pause) => {
@@ -42,7 +48,7 @@ async function openFirstChest(page: Page, pauseReveal = false) {
     await expect(button(page, action)).toBeInViewport({ ratio: 1 });
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-  return { chest, timings, completions: () => completions };
+  return { chest, timings, completions };
 }
 
 test.describe("full chest reveal", () => {
@@ -96,9 +102,48 @@ test.describe("reduced motion", () => {
     await button(page, "Sandiqni ochish").click();
     await expect(chest.locator(".treasure-sticker")).toHaveCount(1);
     await expect(chest.locator("[lang=en]")).toHaveText("Red");
-    await button(page, "Keyingi bekat").click();
+    await button(page, "Keyingi bekat").press("Enter");
     await expect(chest).toHaveCount(0);
     await expect(page.locator(".learn-definition [lang=en]")).toHaveText("Green");
     expect(completions()).toBe(1);
   });
+});
+
+test.describe("repeat taps", () => {
+  test.use({ hasTouch: true, reducedMotion: "no-preference" });
+
+  for (const size of [viewport, { width: 390, height: 844 }]) {
+    test(`double tapping the chest keeps its sound and sticker at ${size.width}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      const completions = await finishFirstLesson(page);
+      const trigger = button(page, "Sandiqni ochish");
+      await trigger.scrollIntoViewIfNeeded();
+      const box = (await trigger.boundingBox())!;
+      const x = Math.round(box.x + box.width / 2);
+      const y = Math.round(box.y + box.height / 2);
+      // An accidental speaker click cancels the chime even if the sticker stays visible.
+      await page.evaluate(() => {
+        document.addEventListener("click", event => {
+          if ((event.target as Element).closest(".chest-box button")) {
+            document.body.dataset.chestAction = "clicked";
+          }
+        });
+      });
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+      await expect(page.locator(".chest-box [lang=en]")).toHaveText("Red");
+      await expect(page.locator("body")).not.toHaveAttribute("data-chest-action", "clicked");
+      await button(page, "Xaritaga qaytish").tap();
+      await expect(page.locator('[aria-current="step"]')).toContainText("Eshitib top");
+      expect(completions()).toBe(1);
+    });
+  }
+});
+
+test("the lesson supplies sticker details while vocabulary is unavailable", async ({ page }) => {
+  await page.route("**/v1/vocabulary**", route => route.fulfill({ json: { words: [] } }));
+  const { chest } = await openFirstChest(page);
+  await expect(chest.locator("[lang=en]")).toHaveText("Red");
+  await expect(chest.getByText("Qizil", { exact: true })).toBeVisible();
+  await expect(chest.locator(".treasure-sticker img")).toBeVisible();
 });

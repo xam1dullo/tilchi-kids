@@ -22,6 +22,16 @@ describe("sound helpers", () => {
     expect(matchesSpokenWord("banana", "apple")).toBe(false);
   });
 
+  it("recognizes whole numeric alternatives in both courses", () => {
+    expect(matchesSpokenWord("1", "One")).toBe(true);
+    expect(matchesSpokenWord("2.", "Два")).toBe(true);
+    expect(matchesSpokenWord("then\n10", "Ten")).toBe(true);
+    expect(matchesSpokenWord("10", "Десять")).toBe(true);
+    for (const partial of ["10", "21", "1.5", "-1", "1 2", "1st"]) {
+      expect(matchesSpokenWord(partial, "Один")).toBe(false);
+    }
+  });
+
   it("keeps Cyrillic, accepts е for ё and respects word boundaries", () => {
     expect(normalizeSpokenWord(" ЁЖ! ")).toBe("еж");
     expect(matchesSpokenWord("Это жёлтый лимон.", "Желтый")).toBe(true);

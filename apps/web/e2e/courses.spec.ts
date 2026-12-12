@@ -10,6 +10,7 @@ test("Russian progress survives refresh and stays separate from English", async 
   await press(page, "Rus tili");
   await expect(page.getByRole("button", { name: "Rus tili" })).toHaveAttribute("aria-pressed", "true");
   await press(page, "Oʻyinni boshlash");
+  await press(page, "Oʻtkazib yuborish");
   await expect(page.getByText("Красный", { exact: true })).toBeVisible();
   await press(page, "Tushundim");
   await press(page, "Qizil olma");
@@ -45,6 +46,7 @@ test("Uzbek Cyrillic and target language are independent on a small screen", asy
   await expect(page.locator("html")).toHaveAttribute("lang", "uz-Cyrl");
   await expect(page.getByRole("button", { name: "Рус тили" })).toHaveAttribute("aria-pressed", "true");
   await page.locator(".cover-play").click();
+  await page.locator(".learner-tools button").click();
   await expect(page.getByText("Красный", { exact: true })).toBeVisible();
   await expect(page.getByText("Қизил", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

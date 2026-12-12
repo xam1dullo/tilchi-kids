@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { VocabEntry } from "../../../api";
 import { IconButton } from "../../../components/IconButton";
 import { WordVisual } from "../../../components/WordVisual";
+import { shuffled } from "./shuffled";
 import { course } from "../../../course";
 import { IconClose, IconSpeaker } from "../../../icons";
 import { playTone, speakEnglish, stopSpeech } from "../../../sound";
@@ -11,24 +12,16 @@ export function marketWords(vocab: VocabEntry[]) {
   return vocab.filter(w => fruitIds.has(w.id));
 }
 
-function shuffled(words: VocabEntry[]) {
-  const deck = [...words];
-  for (let i = deck.length - 1; i > 0; i--) {
-    const index = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[index]] = [deck[index], deck[i]];
-  }
-  return deck;
-}
-
 interface Props {
   t: (text: string) => string;
   words: VocabEntry[];
   muted: boolean;
   recall: boolean;
   onExit: () => void;
+  onCompleted?: (ids: string[]) => void;
 }
 
-export function MarketGame({ t, words, muted, onExit, recall }: Props) {
+export function MarketGame({ t, words, muted, onExit, recall, onCompleted }: Props) {
   const makeOrder = () => recall ? shuffled(words.slice(0, 2)) : shuffled(words).slice(0, 3);
   const [order, setOrder] = useState(makeOrder);
   const [stalls, setStalls] = useState(() => shuffled(recall ? words : order));
@@ -49,7 +42,9 @@ export function MarketGame({ t, words, muted, onExit, recall }: Props) {
     }
     setMiss(undefined);
     setCount(count + 1);
-    playTone(count + 1 === order.length ? "win" : "ok", muted);
+    const complete = count + 1 === order.length;
+    playTone(complete ? "win" : "ok", muted);
+    if (complete && recall) onCompleted?.(order.map(entry => entry.id));
   }
 
   return (
@@ -61,7 +56,7 @@ export function MarketGame({ t, words, muted, onExit, recall }: Props) {
           <span>{count}/{order.length}</span>
         </header>
         <h1 aria-live="polite">{t(recall ? (target ? "Mos rasmni top" : "Ikkalasini ham topding!") : (target ? "Savatga qaysi mevani solamiz?" : "Savat toʻldi!"))}</h1>
-        {target && (
+        {target && (muted ? <strong lang={course}>{target.en}</strong> :
           <button type="button" className="btn btn-green" aria-label={t("Soʻzni eshitish")}
             onClick={() => speakEnglish(target.en, false, undefined, target.audioEnUrl)}>
             <IconSpeaker /><span lang={course}>{target.en}</span>
@@ -79,7 +74,7 @@ export function MarketGame({ t, words, muted, onExit, recall }: Props) {
           ))}
         </div>
         <p role="status">{miss ? <><span lang={course}>{miss.en}</span> {t(`degani ${miss.uz.toLowerCase()}. Yana tanlab koʻr!`)}</>
-          : target ? t(recall ? "Soʻzni tingla va rasmni tanla." : "Soʻzni tingla va mevani tanla.") : t(recall ? "Endi ikkala soʻzni ham aytib koʻr." : "Endi uchala mevani oʻzing aytib koʻr.")}</p>
+          : target && muted ? t("Soʻzni oʻqi va rasmni tanla.") : target ? t(recall ? "Soʻzni tingla va rasmni tanla." : "Soʻzni tingla va mevani tanla.") : t(recall ? "Endi ikkala soʻzni ham aytib koʻr." : "Endi uchala mevani oʻzing aytib koʻr.")}</p>
         {!target && <>
           <button type="button" className="btn btn-green" onClick={() => {
             const next = makeOrder();

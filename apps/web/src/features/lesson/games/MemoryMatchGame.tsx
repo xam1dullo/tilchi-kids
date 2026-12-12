@@ -1,5 +1,6 @@
+import { shuffled } from "./shuffled";
 import { course } from "../../../course";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GameItem } from "../../../api";
 import { WordVisual } from "../../../components/WordVisual";
 import { playTone, speakEnglish } from "../../../sound";
@@ -20,6 +21,7 @@ type Props = {
   item: MemoryItem;
   disabled: boolean;
   muted: boolean;
+  onMistake?: () => void;
   onSolved: (hadMistake: boolean) => void;
   saveFailed?: boolean;
 };
@@ -29,10 +31,10 @@ export function MemoryMatchGame({
   item,
   disabled,
   muted,
-  onSolved,
+  onSolved, onMistake,
   saveFailed,
 }: Props) {
-  const cards = useMemo<MemoryCard[]>(() => {
+  const [cards] = useState<MemoryCard[]>(() => {
     const raw: MemoryCard[] = [];
     for (const pair of item.pairs) {
       raw.push({
@@ -50,15 +52,8 @@ export function MemoryMatchGame({
         visual: pair.visual,
       });
     }
-    // Deterministic interleaved order so matching pairs are separated
-    const out: MemoryCard[] = [];
-    for (let i = 0; i < item.pairs.length; i++) {
-      out.push(raw[i * 2]);
-      const shifted = ((i + 1) % item.pairs.length) * 2 + 1;
-      out.push(raw[shifted]);
-    }
-    return out;
-  }, [item]);
+    return shuffled(raw);
+  });
 
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
   const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
@@ -67,17 +62,9 @@ export function MemoryMatchGame({
   const solvedRef = useRef(false);
   const flipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    setFlippedIds([]);
-    setMatchedPairIds([]);
-    setLocked(false);
-    hadMistakeRef.current = false;
-    solvedRef.current = false;
-    return () => {
-      if (flipTimer.current) clearTimeout(flipTimer.current);
-      flipTimer.current = null;
-    };
-  }, [item.id]);
+  useEffect(() => () => {
+    if (flipTimer.current) clearTimeout(flipTimer.current);
+  }, []);
 
   function handleFlip(card: MemoryCard) {
     if (disabled || locked || solvedRef.current) return;
@@ -107,6 +94,7 @@ export function MemoryMatchGame({
       }
     } else {
       hadMistakeRef.current = true;
+      onMistake?.();
       playTone("bad", muted);
       setLocked(true);
       flipTimer.current = setTimeout(() => {

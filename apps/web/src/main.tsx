@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 import "./game.css";
+import "./features/profile/themes.css";
+import "./features/profile/identity.css";
 
 function CourseSession({ welcome }: { welcome: boolean }) {
   const [queryClient] = useState(() => new QueryClient({

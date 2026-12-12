@@ -13,6 +13,8 @@ export type Checkpoint = {
   inReview: boolean;
   opened: string[];
   correct: boolean;
+  helped?: boolean;
+  pairMistake?: boolean;
 };
 
 export function checkpointKey(profileId: string) {
@@ -43,10 +45,17 @@ export function saveCheckpoint(key: string, value?: Checkpoint) {
   } catch { /* Play remains available with storage disabled. */ }
 }
 
-export function clearDeviceProgress() {
+export function clearDeviceProgress(owner: string) {
   try {
-    for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("tilchi_kids_")) localStorage.removeItem(key);
+    localStorage.removeItem("tilchi_kids_speech:" + owner);
+    for (const language of ["en", "ru"]) {
+      const id = language === "ru" ? owner + ":ru" : owner;
+      localStorage.removeItem("tilchi_kids_checkpoint_" + language + "_" + id);
+      for (const name of ["garden", "weekly", "recall"]) {
+        const key = "tilchi_kids_" + name + ":" + language + ":" + id;
+        localStorage.removeItem(key);
+        if (name === "weekly") localStorage.removeItem(key + ":targets");
+      }
     }
   } catch { /* Local storage may be disabled. */ }
 }

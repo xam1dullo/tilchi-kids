@@ -1,0 +1,28 @@
+.setup-page {
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+}
+.learner-identity {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 60px;
+  margin: 0 0 16px;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  padding: 4px 8px;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+.learner-identity:hover strong { text-decoration: underline }
+.learner-identity > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.learner-identity small { display: block; font-size: var(--t-sm) }
+.learner-identity > svg { flex: none }

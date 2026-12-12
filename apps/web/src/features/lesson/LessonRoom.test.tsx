@@ -5,6 +5,8 @@ import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { RetryHint } from "./RetryHint";
 import { LearnWord } from "./LearnWord";
 import { ListeningText } from "./ListeningText";
+import { LessonRoom } from "./LessonRoom";
+import { shuffled } from "./games/shuffled";
 import { SayGame } from "./games/SayGame";
 
 const active = vi.hoisted(() => ({ course: "en" as "en" | "ru" }));
@@ -71,13 +73,77 @@ describe("reading a listening prompt", () => {
   });
 
   it("uses the current course in SayGame after switching languages without a reload", () => {
-    const speak = () => renderToStaticMarkup(<SayGame t={t} words={[{
+    const speak = (muted = false) => renderToStaticMarkup(<SayGame t={t} words={[{
       id: "w-red", topicId: "topic-colors", en: "Red", uz: "Qizil", phoneticUz: "red",
       visual: "🍎", exampleEn: "Red apple", exampleUz: "Qizil olma", learned: false, needsReview: false,
-    }]} muted={false} onExit={vi.fn()} onToggleMute={vi.fn()} />);
+    }]} muted={muted} onExit={vi.fn()} onToggleMute={vi.fn()} />);
     active.course = "ru";
     expect(speak()).toContain("Rangini ruscha ayt.");
     active.course = "en";
     expect(speak()).toContain("Rangini inglizcha ayt.");
+    const silent = speak(true);
+    expect(silent).toContain("Matnni koʻrsat");
+    expect(silent).not.toContain("Soʻzni eshitish");
+    expect(silent).not.toContain("Ayt va ovozingni eshit");
+  });
+});
+
+it("allows every three-card permutation without rearranging the source", () => {
+  const cards = Object.freeze([1, 2, 3]);
+  const orders = new Set<string>();
+  const random = vi.spyOn(Math, "random");
+  try {
+    for (const first of [0, 0.5, 0.9]) {
+      for (const second of [0, 0.9]) {
+        random.mockReturnValueOnce(first).mockReturnValueOnce(second);
+        orders.add(shuffled(cards).join(""));
+      }
+    }
+  } finally {
+    random.mockRestore();
+  }
+  expect(orders.size).toBe(6);
+});
+
+describe("lesson assistance", () => {
+  const spelling: GameItem = {
+    type: "word_build", id: "spell", wordId: "w-red", promptUz: "Harflardan soʻz yigʻing",
+    letters: ["D", "R", "E"], hintUz: "Qizil", visual: "🔴",
+  };
+  const noop = () => {};
+  function render(currentItem: GameItem, inReview = false, correct = false) {
+    return renderToStaticMarkup(<LessonRoom
+      t={t} lesson={{ id: "test", topicId: "colors", titleUz: "Ranglar", gameType: currentItem.type, items: [currentItem] }}
+      vocab={[{
+        id: "w-red", topicId: "colors", en: "Red", uz: "Qizil", phoneticUz: "red",
+        visual: "🔴", exampleEn: "Red apple", exampleUz: "Qizil olma", learned: false, needsReview: false,
+      }]}
+      currentItem={currentItem} step={0} totalSteps={1} inReview={inReview} combo={0} roundDrops={0}
+      needsRetry={false} checking={false} openedCheckpoints={[]} busy={false} muted
+      errorMsg={null} audioFallback={null} hintText={null} modelAnswer={null}
+      checkResult={correct ? { correct, feedbackUz: "Topding! Barakalla!" } : null}
+      selectedChoice={null} builtLetters={[]} sentenceIndices={[]} selectedEn={null} matchedIds={[]}
+      questionRef={{ current: null }} onExit={noop} onToggleMute={noop} onPlayPrompt={noop}
+      onSelectChoice={noop} onAddLetter={noop} onRemoveLetterAt={noop} onAddSentenceWord={noop}
+      onRemoveSentenceWordAt={noop} onClearSentenceWords={noop} onPairPick={noop}
+      onMemorySolved={noop} onHint={noop} onDontKnow={noop} onCheck={noop} onNext={noop}
+    />);
+  }
+
+  it("separates an unseen spelling model from recall", () => {
+    const preview = render(spelling);
+    expect(preview).toContain(">RED<");
+    expect(preview).not.toContain("Tekshirish");
+    expect(preview).not.toContain("Harflar banki");
+    const review = render(spelling, true);
+    expect(review).not.toContain(">RED<");
+    expect(review).toContain("Harflar banki");
+  });
+
+  it("advertises modified shortcuts and preserves assisted review feedback", () => {
+    expect(render(item)).toContain('aria-keyshortcuts="Alt+1"');
+    const result = render(item, true, true);
+    expect(result).toContain("Topding! Barakalla!");
+    expect(result).not.toContain("Eslab qolding!");
   });
 });

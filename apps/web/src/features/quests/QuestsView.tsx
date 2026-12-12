@@ -64,9 +64,10 @@ export function QuestsView({
       <Orchard key={profile.id} profile={profile} t={t} customize />
       {challenge.length > 0 && (
         <Weekly
-          key={`${storageKey}:${week}:${challenge.map((word) => word.id).join(",")}`}
+          key={`${storageKey}:${week}`}
           t={t}
-          words={challenge}
+          words={vocab}
+          muted={muted}
           week={week}
           storageKey={storageKey}
         />
