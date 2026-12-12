@@ -1,6 +1,8 @@
 export type UzScript = "lat" | "cyr";
 
 const DIGRAPHS: Array<[string, string]> = [
+  ["Oʼ", "Ў"],
+  ["oʼ", "ў"],
   ["Oʻ", "Ў"],
   ["oʻ", "ў"],
   ["O‘", "Ў"],
@@ -9,6 +11,8 @@ const DIGRAPHS: Array<[string, string]> = [
   ["o’", "ў"],
   ["O'", "Ў"],
   ["o'", "ў"],
+  ["Gʼ", "Ғ"],
+  ["gʼ", "ғ"],
   ["Gʻ", "Ғ"],
   ["gʻ", "ғ"],
   ["G‘", "Ғ"],
@@ -50,9 +54,28 @@ const CHARS: Record<string, string> = {
 const WORD_CHAR_RE = /[A-Za-zА-Яа-яЎўҚқҒғҲҳЁё]/;
 const VOWEL_RE = /[AaEeIiOoUuАаЕеЁёИиОоУуЎўЭэЮюЯя]/;
 
+// These loanwords contain letters that Latin spelling does not distinguish.
+// Convert the stem first so ordinary Uzbek suffixes still pass through below.
+const LOANWORDS: Record<string, string> = {
+  palto: "пальто",
+  delfin: "дельфин",
+  konki: "коньки",
+  multfilm: "мультфильм",
+  politsiya: "полиция",
+  medal: "медаль",
+  tyulen: "тюлень",
+};
+const LOANWORD_RE = /(?<!\p{L})(?:palto|delfin|konki|multfilm|politsiya|medal(?!\p{L})|tyulen(?!\p{L}))/giu;
+
+function convertLoanword(stem: string) {
+  const cyr = LOANWORDS[stem.toLowerCase()];
+  if (stem === stem.toUpperCase()) return cyr.toUpperCase();
+  return stem[0] === stem[0].toUpperCase() ? cyr[0].toUpperCase() + cyr.slice(1) : cyr;
+}
+
 export function toUzScript(text: string, script: UzScript): string {
   if (script === "lat") return text;
-  let out = text;
+  let out = text.replace(LOANWORD_RE, convertLoanword);
   for (const [lat, cyr] of DIGRAPHS) {
     out = out.split(lat).join(cyr);
   }

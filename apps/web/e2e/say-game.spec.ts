@@ -8,7 +8,8 @@ test.use({
 });
 
 async function openSayGame(page: Page) {
-  await page.goto("/");
+  await page.goto("/#parent");
+  await page.getByRole("button", { name: "Talaffuzni tekshirishga ruxsat berish" }).tap();
   await page.getByRole("button", { name: "Xarita", exact: true }).tap();
   await page.getByRole("button", { name: "Ayt", exact: true }).tap();
   const picture = page.getByRole("img", { name: "Qizil", exact: true });

@@ -269,11 +269,20 @@ export function normalizeSpokenWord(text: string): string {
     .trim();
 }
 
+// Speech services often transcribe a spoken number as a digit.
+const numberAliases = new Map(
+  ["one один", "two два", "three три", "four четыре", "five пять",
+    "six шесть", "seven семь", "eight восемь", "nine девять", "ten десять"]
+    .flatMap((names, i) => names.split(" ").map(name => [name, String(i + 1)] as const)),
+);
+
 export function matchesSpokenWord(transcript: string, target: string): boolean {
   const spoken = normalizeSpokenWord(transcript);
   const expected = normalizeSpokenWord(target);
   if (!spoken || !expected) return false;
   if (` ${spoken} `.includes(` ${expected} `)) return true;
+  const digit = numberAliases.get(expected);
+  if (digit) return transcript.split("\n").some(value => value.trim().replace(/[.!?]+$/, "") === digit);
   if (!/^[a-z]+$/.test(expected)) return false;
   const tokens = spoken.split(" ");
   // Allow plural/singular close match for young learners (e.g. "apples" vs "apple")
@@ -311,7 +320,7 @@ export function listenForEnglishWord(callbacks: {
         if (first[i]?.transcript) parts.push(first[i].transcript);
       }
     }
-    callbacks.onResult(parts.join(" "));
+    callbacks.onResult(parts.join("\n"));
   };
   recognition.onerror = (event) => callbacks.onError(event.error);
   recognition.onend = () => callbacks.onEnd();

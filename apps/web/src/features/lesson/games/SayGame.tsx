@@ -12,9 +12,11 @@ import {
   speakEnglish,
   stopSpeech,
 } from "../../../sound";
-import { LocalEcho } from "../../vocab/LocalEcho";
+import { type EchoControl, LocalEcho } from "../../vocab/LocalEcho";
 
 type Props = {
+  speechAllowed?: boolean;
+  onLocalOnly?: () => void;
   t: (text: string) => string;
   words: VocabEntry[];
   muted: boolean;
@@ -51,7 +53,7 @@ const feedbackText: Record<Exclude<Feedback, "ready">, string> = {
   local: "Ovozingni yoz va eshitib koʻr.",
 };
 
-export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
+export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleMute, onExit }: Props) {
   const round = words.slice(0, 3);
   const [step, setStep] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -61,14 +63,16 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
   const [playbackFailed, setPlaybackFailed] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>("ready");
   const listening = useRef<Listening | null>(null);
+  const echo = useRef<EchoControl>(null);
   const soundMuted = useRef(muted);
   const word = round[step];
-  const recordingMode = local || !recognitionAvailable;
+  const recordingMode = !speechAllowed || local || !recognitionAvailable;
   const busy = feedback === "connecting" || feedback === "listening" || feedback === "checking";
   const language = course === "ru" ? "ruscha" : "inglizcha";
   const isColor = word?.topicId === "topic-colors";
   const statusText = recordingMode
-    ? isColor ? `Rangini ${language} ayt. Keyin ovozingni eshit.` : feedbackText.local
+    ? muted ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
+      : isColor ? `Rangini ${language} ayt. Keyin ovozingni eshit.` : feedbackText.local
     : feedback === "ready"
       ? `Rasmga qara. ${isColor ? "Rangini" : "Soʻzni"} ${language} ayt.`
       : feedbackText[feedback];
@@ -169,7 +173,10 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
           label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
           aria-pressed={muted}
           onClick={() => {
-            if (!muted) stopSpeech();
+            if (!muted) {
+              stopSpeech();
+              echo.current?.cancel();
+            }
             onToggleMute();
           }}
         >
@@ -194,7 +201,7 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
 
             <div className="say-controls">
               {recordingMode ? (
-                <LocalEcho key={word.id} t={t} />
+                !muted && <LocalEcho key={word.id} ref={echo} t={t} muted={muted} />
               ) : feedback !== "correct" && (
                 <>
                   <button
@@ -207,23 +214,26 @@ export function SayGame({ t, words, muted, onToggleMute, onExit }: Props) {
                     {t(busy ? "Biroz kut…" : course === "ru" ? "Ruscha ayt" : "Inglizcha ayt")}
                   </button>
                   <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
-                  <button type="button" className="btn btn-surface" onClick={() => {
+                  {!muted && <button type="button" className="btn btn-surface" onClick={() => {
                     cancelListening();
                     setFeedback("ready");
                     setPlaybackFailed(false);
                     setLocal(true);
+                    onLocalOnly?.();
                   }}>
                     {t("Shu qurilmada yozish")}
-                  </button>
+                  </button>}
                 </>
               )}
               <button type="button" className="btn btn-surface" disabled={busy} onClick={() => {
                 setShowWord(true);
                 setPlaybackFailed(false);
+                if (muted) return;
+                echo.current?.cancel();
                 speakEnglish(word.en, false, () => setPlaybackFailed(true), word.audioEnUrl);
               }}>
-                <IconSpeaker size={20} />
-                {t("Soʻzni eshitish")}
+                {!muted && <IconSpeaker size={20} />}
+                {t(muted ? "Matnni koʻrsat" : "Soʻzni eshitish")}
               </button>
               <button
                 type="button"

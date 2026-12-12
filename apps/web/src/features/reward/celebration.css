@@ -16,7 +16,7 @@
   gap: clamp(8px, 1.6svh, 16px);
   text-align: center;
 }
-.celebration header { position: relative; z-index: 1 }
+.celebration header { position: relative; z-index: 1; min-width: 0; overflow-wrap: anywhere }
 .celebration h1 { font-size: var(--t-xl); letter-spacing: -.04em; outline: none }
 .celebration header p { margin-top: 4px }
 .celebration-actions { display: grid; width: 100%; gap: 12px }
@@ -52,6 +52,13 @@
   pointer-events: none;
   --gold: #ffbf40;
 }
+.treasure-hero {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28%;
+}
+.treasure-hero > * { display: block; width: 100%; height: auto }
 .treasure-rays {
   position: absolute;
   width: 140%;
@@ -121,6 +128,7 @@
   .celebration-actions { gap: 8px }
   .celebration-actions .btn { min-height: 48px }
   .treasure-stage { width: min(100%, 40svh) }
+  .celebration header:has(bdi) + .treasure-stage { width: min(100%, 34svh) }
 }
 
 @media (prefers-reduced-motion: no-preference) {

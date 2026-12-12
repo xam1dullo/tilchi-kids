@@ -16,7 +16,18 @@ describe("toUzScript", () => {
     expect(toUzScript("Doʻst ekan", "cyr")).toBe("Дўст экан");
   });
 
+  it("preserves loanword spelling in vocabulary and inflected examples", () => {
+    expect(toUzScript("Palto, PALTO! Qishki paltom meni isitadi.", "cyr"))
+      .toBe("Пальто, ПАЛЬТО! Қишки пальтом мени иситади.");
+    expect(toUzScript("Delfin, Tyulen, Medal, Politsiyachi", "cyr"))
+      .toBe("Дельфин, Тюлень, Медаль, Полициячи");
+    expect(toUzScript("Konkida uchmoq, multfilm", "cyr")).toBe("Конькида учмоқ, мультфильм");
+    expect(toUzScript("Palto", "lat")).toBe("Palto");
+    expect(toUzScript("Пальто", "cyr")).toBe("Пальто");
+  });
+
   it("handles Uzbek digraphs, uppercase digraphs, and curly apostrophes", () => {
+    expect(toUzScript("Oʼgʼil", "cyr")).toBe("Ўғил");
     expect(toUzScript("Oʻgʻil", "cyr")).toBe("Ўғил");
     expect(toUzScript("O‘g‘il", "cyr")).toBe("Ўғил");
     expect(toUzScript("SHAHAR CHOY", "cyr")).toBe("ШАҲАР ЧОЙ");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VocabEntry } from "../../api";
-import { weekNumber, weeklyWords } from "./weeklyWords";
+import { restoreWeeklyWords, weekNumber, weeklyWords } from "./weeklyWords";
 
 function word(en: string, uz: string, learned = true): VocabEntry {
   return { en, uz, learned, id: en, needsReview: false, topicId: "colors", visual: "",
@@ -12,6 +12,18 @@ describe("weekly garden challenge", () => {
     const monday = Date.parse("2026-12-14T00:00:00+05:00");
     expect(weekNumber(monday)).toBe(weekNumber(monday - 1) + 1);
     expect(weekNumber(monday)).toBe(weekNumber(monday + 6 * 86_400_000));
+  });
+  it("keeps the same three targets after learning new words until the next week", () => {
+    const initial = [word("Red", "Qizil"), word("Blue", "Koʻk"), word("Green", "Yashil")];
+    const saved = JSON.stringify({ week: 1, ids: initial.map(item => item.id) });
+    const more = [...initial, word("Black", "Qora")];
+    expect(restoreWeeklyWords(more, 1, saved)).toEqual(initial);
+    expect(restoreWeeklyWords(more, 2, saved)).toEqual(weeklyWords(more, 2));
+    for (const invalid of ["{", null, JSON.stringify({ week: 1, ids: ["Red", "Red", "Blue"] })]) {
+      expect(restoreWeeklyWords(more, 1, invalid)).toEqual(weeklyWords(more, 1));
+    }
+    initial[0].learned = false;
+    expect(restoreWeeklyWords(more, 1, saved)).not.toContain(initial[0]);
   });
   it("never asks ambiguous questions or includes unseen words", () => {
     const words = [word("Красный", "Qizil"), word("Синий", "Koʻk"), word("Голубой", "Koʻk"),

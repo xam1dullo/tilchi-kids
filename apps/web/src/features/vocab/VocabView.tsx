@@ -26,6 +26,8 @@ const PAGE_SIZE = 8;
 type VocabFilter = "all" | "learned" | "new" | "review";
 
 type Props = {
+  speechAllowed?: boolean;
+  onLocalOnly?: () => void;
   t: (text: string) => string;
   topics: PathTopic[];
   vocab: VocabEntry[];
@@ -40,7 +42,7 @@ export function VocabView({
   vocab,
   muted,
   onStartTraining,
-  onRecordSpeechResult,
+  onRecordSpeechResult, speechAllowed, onLocalOnly,
 }: Props) {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
@@ -64,7 +66,7 @@ export function VocabView({
   const autoPlayRunId = useRef(0);
 
   const speechSupported = !speechUnavailable && isSpeechRecognitionSupported();
-  const checkSpeech = speechSupported && !localOnly;
+  const checkSpeech = !!speechAllowed && speechSupported && !localOnly;
 
   const index = useMemo(() => indexWords(vocab), [vocab]);
   const byTopic =
@@ -388,7 +390,7 @@ export function VocabView({
               />
             )}
           </div>
-          {speechSupported && (
+          {checkSpeech && (
             <div className="vocab-voice">
               <small id="vocab-mic-notice">
                 {t(checkSpeech
@@ -400,7 +402,8 @@ export function VocabView({
                 className="btn"
                 onClick={() => {
                   resetPractice();
-                  setLocalOnly(!localOnly);
+                  setLocalOnly(true);
+                  onLocalOnly?.();
                 }}
               >
                 {t(checkSpeech ? "Faqat shu qurilmada yozish" : "Talaffuzni tekshirishga qaytish")}

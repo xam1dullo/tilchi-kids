@@ -1,5 +1,10 @@
 import { course, coursePath } from "./course";
 
+export function requestId() {
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 const API_URL =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
@@ -269,13 +274,14 @@ export const kidsApi = {
       method: "POST",
       body: JSON.stringify({ topicId, pairs }),
     }),
-  getTrainingCards: (topicId?: string, limit = 12) => {
+  getTrainingCards: (topicId?: string, limit = 12, reviewOnly = false) => {
     const params = new URLSearchParams();
     if (topicId && topicId !== "all") params.set("topicId", topicId);
+    if (reviewOnly) params.set("reviewOnly", "true");
     params.set("limit", String(limit));
     return req<{ cards: TrainingCard[]; dueCount: number }>(`/v1/training/cards?${params.toString()}`);
   },
-  submitTrainingReview: (reviews: Array<{ wordId: string; rating: ReviewRating }>) =>
+  submitTrainingReview: (reviews: Array<{ wordId: string; rating: ReviewRating }>, submissionId: string = requestId()) =>
     req<{
       ok: true;
       xpEarned: number;
@@ -283,7 +289,7 @@ export const kidsApi = {
       results: Array<{ wordId: string; level: MasteryLevel; nextReviewAt: number }>;
     }>("/v1/training/review", {
       method: "POST",
-      body: JSON.stringify({ reviews }),
+      body: JSON.stringify({ reviews, submissionId }),
     }),
   checkItem: (
     lessonId: string,

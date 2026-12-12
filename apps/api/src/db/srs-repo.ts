@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { CurriculumBank, VocabWord } from "../data/curriculum-types";
-import type { KidsDrizzleDb } from "./curriculum-repo";
+import { ProgressConflict, readProgress, type KidsDatabase } from "./progress";
+import { createDrizzle, type KidsDrizzleDb } from "./curriculum-repo";
 import { childWordMastery, type MasteryLevel } from "./schema";
 
 export type ReviewRating = "again" | "hard" | "easy";
@@ -19,10 +20,8 @@ export function getNextMastery(current: MasteryLevel, rating: ReviewRating): Mas
   if (rating === "again") {
     return LEVELS[Math.max(1, idx - 1)];
   }
-  if (rating === "hard") {
-    return current === "new" ? "learning" : current;
-  }
-  return LEVELS[Math.min(LEVELS.length - 1, idx + 1)];
+  // A confidence rating alone cannot demonstrate mastery.
+  return current === "new" ? "learning" : current;
 }
 
 export function getNextReviewAt(
@@ -50,7 +49,7 @@ export async function getTrainingCards(
   ownerId: string,
   bank: CurriculumBank,
   mistakeWordIds: string[],
-  options: { topicId?: string; limit?: number; nowMs?: number } = {},
+  options: { reviewOnly?: boolean; learned?: Set<string>; topicId?: string; limit?: number; nowMs?: number } = {},
 ): Promise<{ cards: TrainingCard[]; dueCount: number }> {
   const nowMs = options.nowMs ?? Date.now();
   const limit = Math.max(1, Math.min(24, options.limit ?? 12));
@@ -66,6 +65,7 @@ export async function getTrainingCards(
   const masteryByWord = new Map(rows.map((r) => [r.wordId, r]));
   const mistakeSet = new Set(mistakeWordIds);
 
+  const learned: TrainingCard[] = [];
   const buckets: {
     mistakes: TrainingCard[];
     dueLearning: TrainingCard[];
@@ -83,7 +83,7 @@ export async function getTrainingCards(
   for (const word of pool) {
     const rec = masteryByWord.get(word.id);
     const level: MasteryLevel = rec?.level ?? "new";
-    const due = !rec || rec.nextReviewAt <= nowMs;
+    const due = mistakeSet.has(word.id) || (!!rec && rec.nextReviewAt <= nowMs);
     const card: TrainingCard = {
       word,
       level,
@@ -97,6 +97,8 @@ export async function getTrainingCards(
       buckets.mistakes.push(card);
     } else if (rec && level !== "mastered" && due) {
       buckets.dueLearning.push(card);
+    } else if (!rec && options.learned?.has(word.id)) {
+      learned.push(card);
     } else if (!rec) {
       buckets.fresh.push(card);
     } else if (level === "mastered" && due) {
@@ -106,6 +108,9 @@ export async function getTrainingCards(
     }
   }
 
+  // Do not let a short deck show the same first five flagged words forever.
+  buckets.mistakes.sort((a, b) => a.reviewCount - b.reviewCount ||
+    (masteryByWord.get(a.word.id)?.nextReviewAt ?? 0) - (masteryByWord.get(b.word.id)?.nextReviewAt ?? 0));
   buckets.dueLearning.sort((a, b) => {
     const ra = masteryByWord.get(a.word.id)?.nextReviewAt ?? 0;
     const rb = masteryByWord.get(b.word.id)?.nextReviewAt ?? 0;
@@ -120,81 +125,95 @@ export async function getTrainingCards(
   const ordered = [
     ...buckets.mistakes,
     ...buckets.dueLearning,
-    ...buckets.fresh,
     ...buckets.dueMastered,
-    ...buckets.upcoming,
+    ...learned,
+    ...(options.reviewOnly ? [] : buckets.fresh),
+    ...buckets.upcoming.filter(card => !options.reviewOnly || options.learned?.has(card.word.id)
+      || card.level === "familiar" || card.level === "mastered"),
   ];
 
   return { cards: ordered.slice(0, limit), dueCount };
 }
 
+type Review = { wordId: string; rating: ReviewRating };
+type ReviewResult = {
+  wordId: string;
+  level: MasteryLevel;
+  nextReviewAt: number;
+  reviewCount: number;
+  lapses: number;
+};
+export type TrainingReceipt = {
+  submissionId: string;
+  reviews: Review[];
+  results: ReviewResult[];
+  xpEarned: number;
+};
+
 export async function recordReviews(
-  db: KidsDrizzleDb,
+  db: KidsDatabase,
   ownerId: string,
-  reviews: Array<{ wordId: string; rating: ReviewRating }>,
+  bank: CurriculumBank,
+  reviews: Review[],
+  submissionId?: string,
   nowMs: number = Date.now(),
 ) {
-  const results: Array<{
-    wordId: string;
-    level: MasteryLevel;
-    nextReviewAt: number;
-    reviewCount: number;
-    lapses: number;
-  }> = [];
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { row, store } = await readProgress(db, ownerId, bank);
+    const cached = submissionId && store.trainingReceipt(ownerId, submissionId);
+    if (cached) {
+      if (JSON.stringify(cached.reviews) !== JSON.stringify(reviews)) {
+        return { ok: false as const, error: "submission_conflict" };
+      }
+      return { ok: true as const, xpEarned: cached.xpEarned, results: cached.results,
+        profile: store.getPath(ownerId, nowMs).profile };
+    }
 
-  for (const review of reviews) {
-    const existingRows = await db
-      .select()
-      .from(childWordMastery)
-      .where(
-        and(
-          eq(childWordMastery.ownerId, ownerId),
-          eq(childWordMastery.wordId, review.wordId),
-        ),
-      )
-      .limit(1);
-
-    const existing = existingRows[0];
-    const currentLevel: MasteryLevel = existing?.level ?? "new";
-    const nextLevel = getNextMastery(currentLevel, review.rating);
-    const nextReviewAt = getNextReviewAt(nextLevel, review.rating, nowMs);
-    const isCorrect = review.rating !== "again";
-    const reviewCount = (existing?.reviewCount ?? 0) + 1;
-    const correctCount = (existing?.correctCount ?? 0) + (isCorrect ? 1 : 0);
-    const lapses = (existing?.lapses ?? 0) + (isCorrect ? 0 : 1);
-
-    await db
-      .insert(childWordMastery)
-      .values({
-        ownerId,
-        wordId: review.wordId,
-        level: nextLevel,
-        nextReviewAt,
-        reviewCount,
-        correctCount,
-        lapses,
-        updatedAt: nowMs,
-      })
-      .onConflictDoUpdate({
-        target: [childWordMastery.ownerId, childWordMastery.wordId],
-        set: {
-          level: nextLevel,
-          nextReviewAt,
-          reviewCount,
-          correctCount,
-          lapses,
-          updatedAt: nowMs,
-        },
-      });
-
-    results.push({
-      wordId: review.wordId,
-      level: nextLevel,
-      nextReviewAt,
-      reviewCount,
-      lapses,
+    const rows = await createDrizzle(db).select().from(childWordMastery).where(and(
+      eq(childWordMastery.ownerId, ownerId),
+      inArray(childWordMastery.wordId, reviews.map(r => r.wordId)),
+    ));
+    const byWord = new Map<string, ReviewResult>(rows.map(r => [r.wordId, r]));
+    const results = reviews.map(({ wordId, rating }) => {
+      const previous = byWord.get(wordId);
+      const level = getNextMastery(previous?.level ?? "new", rating);
+      const result = {
+        wordId, level,
+        nextReviewAt: getNextReviewAt(level, rating, nowMs),
+        reviewCount: (previous?.reviewCount ?? 0) + 1,
+        lapses: (previous?.lapses ?? 0) + Number(rating === "again"),
+      };
+      byWord.set(wordId, result);
+      return result;
     });
-  }
+    const { xpEarned } = store.recordTrainingReviews(ownerId, reviews, nowMs);
+    if (submissionId) store.rememberTraining(ownerId, { submissionId, reviews, results, xpEarned });
+    const snapshot = JSON.stringify(store.snapshot(ownerId, nowMs));
 
-  return results;
+    // D1 executes a batch atomically. Both statements check the same old
+    // revision, so a racing retry either commits both changes or neither.
+    const schedule = db.prepare(`
+      INSERT INTO child_word_mastery
+        (owner_id, word_id, level, next_review_at, review_count, lapses, updated_at)
+      SELECT ?, json_extract(value, '$.wordId'), json_extract(value, '$.level'),
+        json_extract(value, '$.nextReviewAt'), json_extract(value, '$.reviewCount'),
+        json_extract(value, '$.lapses'), ?
+      FROM json_each(?)
+      WHERE (SELECT revision FROM kids_progress WHERE owner_id = ?) IS ?
+      ON CONFLICT(owner_id, word_id) DO UPDATE SET
+        level = excluded.level, next_review_at = excluded.next_review_at,
+        review_count = excluded.review_count, lapses = excluded.lapses,
+        updated_at = excluded.updated_at
+    `).bind(ownerId, nowMs, JSON.stringify(results), ownerId, row?.revision ?? null);
+    const progress = row
+      ? db.prepare("UPDATE kids_progress SET revision = revision + 1, snapshot = ? WHERE owner_id = ? AND revision = ? RETURNING revision")
+          .bind(snapshot, ownerId, row.revision)
+      : db.prepare("INSERT INTO kids_progress(owner_id, snapshot) VALUES (?, ?) ON CONFLICT(owner_id) DO NOTHING RETURNING revision")
+          .bind(ownerId, snapshot);
+    const [, saved] = await db.batch([schedule, progress]);
+    if (saved.results.length) {
+      return { ok: true as const, xpEarned, results, profile: store.getPath(ownerId, nowMs).profile };
+    }
+  }
+  throw new ProgressConflict();
 }

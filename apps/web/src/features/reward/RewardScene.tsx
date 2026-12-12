@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { VocabEntry } from "../../api";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import type { LessonDetail, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import { course } from "../../course";
 import { IconSpeaker, IconStar } from "../../icons";
 import { playChest, speakEnglish, stopSpeech } from "../../sound";
+import { Hero } from "../profile/Hero";
+import type { HeroId } from "../profile/profile";
 import { TreasureChest } from "./TreasureChest";
 import "./celebration.css";
 
@@ -12,6 +14,9 @@ type Props = {
   muted: boolean;
   card?: { id: string; isNew: boolean };
   word?: VocabEntry;
+  lesson?: LessonDetail;
+  hero?: HeroId;
+  nickname?: string;
   children: ReactNode;
   next: ReactNode;
   actions: ReactNode;
@@ -40,7 +45,21 @@ function scatter(layer: HTMLDivElement) {
   });
 }
 
-function TreasureStage({ word }: { word?: VocabEntry }) {
+type Sticker = Pick<VocabEntry, "en" | "uz" | "visual" | "imageUrl" | "audioEnUrl">;
+
+function lessonSticker(lesson?: LessonDetail, id?: string): Sticker | undefined {
+  for (const item of lesson?.items ?? []) {
+    if (item.type === "learn_card" && item.wordId === id) {
+      return { en: item.wordEn, uz: item.wordUz, visual: item.visual };
+    }
+    if ("pairs" in item) {
+      const match = item.pairs.find(pair => pair.id === id);
+      if (match) return match;
+    }
+  }
+}
+
+function TreasureStage({ word, hero }: { word?: Sticker; hero?: HeroId }) {
   const pieces = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const layer = pieces.current;
@@ -68,12 +87,16 @@ function TreasureStage({ word }: { word?: VocabEntry }) {
       <div className="treasure-sticker">
         {word ? <WordVisual visual={word.visual} imageUrl={word.imageUrl} /> : <IconStar size={60} filled />}
       </div>
+      {hero && <div className="treasure-hero"><Hero id={hero} size={80} /></div>}
       <div className="treasure-sparks"><i /><i /><i /><i /></div>
     </div>
   );
 }
 
-export function RewardScene({ card, word, t, muted, next, actions, children }: Props) {
+export function RewardScene({ card, word: entry, lesson, hero, nickname, t, muted, next, actions, children }: Props) {
+  const word = entry ?? lessonSticker(lesson, card?.id);
+  const greeting = t("Tabriklayman!");
+  const openingTap = useRef<{ x: number; y: number; time: number } | null>(null);
   const [opened, setOpened] = useState(false);
   const [silent, setSilent] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -93,8 +116,21 @@ export function RewardScene({ card, word, t, muted, next, actions, children }: P
     stopSpeech();
   }, []);
 
-  function reveal() {
+  // A second tap can land on a new control underneath the vanished chest.
+  // Keep other controls and keyboard activation available during the reveal.
+  function ignoreRepeatTap(event: MouseEvent) {
+    const tap = openingTap.current;
+    if (tap && event.detail > 0 && event.timeStamp - tap.time <= 300 &&
+        Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 12) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  function reveal(event: MouseEvent) {
     if (opened || cancel.current) return;
+    openingTap.current = event.detail > 0
+      ? { x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
     stopSpeech();
     setSilent(false);
     const stopChime = playChest(muted);
@@ -132,13 +168,15 @@ export function RewardScene({ card, word, t, muted, next, actions, children }: P
   );
 
   return (
-    <main className="chest-box" onKeyDown={event => { if (event.key === "Escape") results(); }}>
+    <main className="chest-box" onClickCapture={ignoreRepeatTap} onKeyDown={event => { if (event.key === "Escape") results(); }}>
       <section className="celebration" aria-labelledby="reward-title">
         <header>
-          <h1 id="reward-title" tabIndex={-1} ref={title}>{t("Tabriklayman!")}</h1>
+          <h1 id="reward-title" tabIndex={-1} ref={title}>
+            {nickname ? <>{greeting.replace(/!$/, "")}, <bdi>{nickname}</bdi>!</> : greeting}
+          </h1>
           <p role="status">{t(card.isNew ? "Albomga yangi stiker!" : "Bu stiker albomingda bor.")}</p>
         </header>
-        <TreasureStage word={word} />
+        <TreasureStage word={word} hero={hero} />
         {word && <div className="reward-word">
           {muted ? <strong lang={course}>{word.en}</strong> :
             <button type="button" onClick={() => {

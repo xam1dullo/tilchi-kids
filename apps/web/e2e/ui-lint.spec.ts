@@ -72,6 +72,7 @@ for (const [state, reach] of Object.entries(states))
 test("garden round gives feedback, saves rewards, and opens the next checkpoint", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Oʻyinni boshlash" }).click();
+  await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
   await page.getByRole("button", { name: "Tushundim" }).click();
 
   let releaseAnswer = () => {};
@@ -116,14 +117,22 @@ test("memory pavilion saves the bigger deck across reloads", async ({ page }) =>
   const score = page.locator(".memory-board").getByRole("status");
   const closed = (position: number) => page.getByRole("button", { name: `Yopiq karta ${position}`, exact: true });
 
-  await closed(1).click();
-  await closed(2).click();
-  await expect(score).toContainText("Boshqa juftlikni sinab koʻr.");
-  await expect(closed(1)).toBeEnabled();
-
-  for (const [first, second] of [[1, 6], [3, 2], [5, 4]]) {
-    await closed(first).click();
-    await closed(second).click();
+  // Discover matches by turning cards over, independent of the shuffled layout.
+  const remaining = new Set([1, 2, 3, 4, 5, 6]);
+  for (const first of remaining) {
+    remaining.delete(first);
+    for (const second of remaining) {
+      await closed(first).click();
+      await closed(second).click();
+      const card = page.locator(".memory-card").nth(first - 1);
+      if (await card.getAttribute("disabled") !== null) {
+        remaining.delete(second);
+        break;
+      }
+      await expect(score).toContainText("Boshqa juftlikni sinab koʻr.");
+      await expect(closed(first)).toBeEnabled();
+    }
+    expect(remaining.size % 2).toBe(0);
   }
 
   await expect(score).toContainText("3/3 juftlik");

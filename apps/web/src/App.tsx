@@ -1,9 +1,14 @@
+import { LearnerSetup } from "./features/profile/LearnerSetup";
+import { Hero } from "./features/profile/Hero";
+import { biography, loadLearner, saveLearner, forgetLearner, type Theme, type Learner } from "./features/profile/profile";
+import { journeyTopics, practiceSize, dayKey } from "./features/profile/journey";
 import { MarketGame } from "./features/lesson/games/MarketGame";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "./components/IconButton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   kidsApi,
+  requestId,
   type GameItem,
   type ParentProfile,
   type LessonDetail,
@@ -27,6 +32,7 @@ import { QuestsView } from "./features/quests/QuestsView";
 import { TrainingDeck } from "./features/training/TrainingDeck";
 import { VocabView } from "./features/vocab/VocabView";
 import {
+  IconNext,
   IconBook,
   IconDrop,
   IconPath,
@@ -118,6 +124,11 @@ export function App({ welcome }: { welcome: boolean }) {
   } | null>(null);
 
   // Parent state
+  const [setup, setSetup] = useState(false);
+  const [preview, setPreview] = useState<Theme>();
+  const [personal, setPersonal] = useState<{ owner: string; value?: Learner }>();
+  const [restoredHelp, setRestoredHelp] = useState(false);
+  const deckId = useRef("");
   const [childInput, setChildInput] = useState("");
   const [goalInput, setGoalInput] = useState(15);
   const [parentNotice, setParentNotice] = useState<string | null>(null);
@@ -130,19 +141,49 @@ export function App({ welcome }: { welcome: boolean }) {
   const pathQuery = useQuery({
     queryKey: ["kids", "path"],
     queryFn: kidsApi.getPath,
+    refetchOnWindowFocus: tab === "parent",
   });
 
   const vocabQuery = useQuery({
     queryKey: ["kids", "vocabulary"],
     queryFn: kidsApi.getVocabulary,
+    enabled: mode !== "onboard",
+    refetchOnWindowFocus: tab === "parent",
   });
 
   const trainingDueQuery = useQuery({
     queryKey: ["kids", "training-due"],
+    enabled: mode === "shell" && tab === "quests",
     queryFn: () => kidsApi.getTrainingCards(undefined, 12),
   });
 
-  const data = pathQuery.data;
+  const owner = pathQuery.data?.profile.id.replace(/:ru$/, "") ?? "";
+  const voiceKey = "tilchi_kids_speech:" + owner;
+  const [speechSetting, setSpeechSetting] = useState<{ key: string; allowed: boolean }>();
+  const speechAllowed = useMemo(() => {
+    if (speechSetting?.key === voiceKey) return speechSetting.allowed;
+    try { return localStorage.getItem(voiceKey) === "yes"; } catch { return false; }
+  }, [speechSetting, voiceKey]);
+  function changeSpeech(allowed: boolean) {
+    setSpeechSetting({ key: voiceKey, allowed });
+    try {
+      if (allowed) localStorage.setItem(voiceKey, "yes");
+      else localStorage.removeItem(voiceKey);
+    } catch { /* Keep the choice only for this session. */ }
+  }
+  const learner = useMemo(() => personal?.owner === owner ? personal.value : loadLearner(owner), [owner, personal]);
+  const data = useMemo(() => pathQuery.data && ({
+    ...pathQuery.data, topics: journeyTopics(pathQuery.data.topics, learner),
+  }), [pathQuery.data, learner]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = preview ?? learner?.theme ?? "garden";
+  }, [learner, preview]);
+  const recallKey = "tilchi_kids_recall:" + course + ":" + data?.profile.id;
+  const recalledToday = useMemo(() => {
+    if (mode !== "shell") return false;
+    try { return localStorage.getItem(recallKey) === dayKey(); } catch { return false; }
+  }, [mode, recallKey, dayKey()]);
+
   const vocab = vocabQuery.data?.words ?? [];
   const profile = data?.profile;
   const progressKey = profile && checkpointKey(profile.id);
@@ -155,9 +196,10 @@ export function App({ welcome }: { welcome: boolean }) {
     saveCheckpoint(progressKey, {
       lessonId: lesson.id, attemptId, started: started.current, step, combo, drops: roundDrops,
       itemIds: lesson.items.map(item => item.id), reviewIds: reviewQueue.map(item => item.id),
+      helped: restoredHelp || !!hintText || !!modelAnswer || needsRetry, pairMistake,
       inReview, opened: openedCheckpoints, correct: !!checkResult?.correct,
     });
-  }, [mode, progressKey, lesson, attemptId, step, combo, roundDrops, reviewQueue, inReview, openedCheckpoints, checkResult]);
+  }, [mode, progressKey, lesson, attemptId, step, combo, roundDrops, reviewQueue, inReview, openedCheckpoints, checkResult, restoredHelp, hintText, modelAnswer, needsRetry, pairMistake]);
 
   useEffect(() => {
     document.documentElement.lang = uzScript === "cyr" ? "uz-Cyrl" : "uz-Latn";
@@ -171,7 +213,7 @@ export function App({ welcome }: { welcome: boolean }) {
       setChildInput(profile.childName);
       setGoalInput(profile.dailyGoalMin);
     }
-  }, [profile]);
+  }, [profile?.id, profile?.childName, profile?.dailyGoalMin]);
 
   useEffect(() => () => stopSpeech(), []);
 
@@ -184,6 +226,7 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   function resetItemState() {
+    setRestoredHelp(false);
     setNeedsRetry(false);
     setSelectedChoice(null);
     setBuiltLetters([]);
@@ -204,7 +247,7 @@ export function App({ welcome }: { welcome: boolean }) {
     setLesson(loaded);
     const c = progressKey ? readCheckpoint(progressKey, loaded) : undefined;
     started.current = c?.started ?? Date.now();
-    setAttemptId(c?.attemptId ?? `att-${crypto.randomUUID()}`);
+    setAttemptId(c?.attemptId ?? `att-${requestId()}`);
     setStep(c?.step ?? 0);
     setOpenedCheckpoints(c?.opened ?? []);
     setRoundDrops(c?.drops ?? 0);
@@ -212,6 +255,8 @@ export function App({ welcome }: { welcome: boolean }) {
     setReviewQueue(c?.reviewIds.map(id => loaded.items.find(item => item.id === id)!) ?? []);
     setInReview(c?.inReview ?? false);
     resetItemState();
+    setRestoredHelp(!!c?.helped);
+    setPairMistake(!!c?.pairMistake);
     if (c?.correct) setCheckResult({ correct: true, feedbackUz: "Topding! Barakalla!" });
     window.scrollTo(0, 0);
     if (mode === "onboard") rememberWelcome();
@@ -220,7 +265,10 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   const startLessonMut = useMutation({
-    mutationFn: (lessonId: string) => kidsApi.getLesson(lessonId),
+    mutationFn: (lessonId: string) => {
+      void queryClient.prefetchQuery({ queryKey: ["kids", "vocabulary"], queryFn: kidsApi.getVocabulary });
+      return kidsApi.getLesson(lessonId);
+    },
     onSuccess: ({ lesson: loaded }) => enterLoadedLesson(loaded),
     onError: (err: Error & { status?: number }) => {
       if (err.status === 402) setMode("paywall");
@@ -238,8 +286,13 @@ export function App({ welcome }: { welcome: boolean }) {
   });
 
   const startTrainingMut = useMutation({
-    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, 12),
+    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, practiceSize(learner), tab !== "vocab"),
     onSuccess: ({ cards }) => {
+      if (!cards.length) {
+        setErrorMsg("Takrorlash uchun hali soʻz yoʻq. Avval bitta bekatdan oʻt.");
+        return;
+      }
+      deckId.current = requestId();
       setTrainingCards(cards);
       setErrorMsg(null);
       window.scrollTo(0, 0);
@@ -250,7 +303,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   const submitTrainingMut = useMutation({
     mutationFn: (reviews: Array<{ wordId: string; rating: ReviewRating }>) =>
-      kidsApi.submitTrainingReview(reviews),
+      kidsApi.submitTrainingReview(reviews, deckId.current),
     onSuccess: async (res) => {
       playTone("win", muted);
       await queryClient.invalidateQueries({ queryKey: ["kids"] });
@@ -305,7 +358,8 @@ export function App({ welcome }: { welcome: boolean }) {
         playTone("ok", muted);
         setCheckResult({
           correct: true,
-          feedbackUz: independentlyCorrect ? "Topding! Bir tomchi!" : "Topding! Barakalla!",
+          feedbackUz: independentlyCorrect ? "Topding! Bir tomchi!"
+            : vars.phase === "review" ? "Eslab qolding!" : "Topding! Barakalla!",
         });
         return;
       }
@@ -351,6 +405,7 @@ export function App({ welcome }: { welcome: boolean }) {
       kidsApi.completeLesson(id, attemptId),
     onSuccess: async (res) => {
       playTone("win", muted);
+      setErrorMsg(null);
       if (progressKey) saveCheckpoint(progressKey);
       setDoneStats({
         xpEarned: res.xpEarned,
@@ -388,7 +443,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   const deleteMut = useMutation({
     mutationFn: kidsApi.deleteAccount,
-    onSuccess: () => { clearDeviceProgress(); window.location.assign("/"); },
+    onSuccess: () => { clearDeviceProgress(owner); forgetLearner(owner); window.location.assign("/"); },
     onError: () => setParentNotice("Maʼlumotlarni oʻchirib boʻlmadi. Qayta urinib koʻring."),
   });
 
@@ -431,6 +486,7 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   function playPrompt(text: string, slow = false) {
+    if (muted) return;
     setAudioFallback(null);
     const request = ++promptRequest.current;
     const fallback = () => {
@@ -548,12 +604,12 @@ export function App({ welcome }: { welcome: boolean }) {
       itemId: currentItem.id,
       answer,
       phase: inReview
-        ? modelAnswer || hintText
+        ? modelAnswer || hintText || needsRetry || restoredHelp
           ? "review_helped"
           : "review"
         : modelAnswer || needsRetry
           ? "retry"
-          : hintText
+          : hintText || restoredHelp
             ? "helped"
             : "first",
     });
@@ -565,6 +621,7 @@ export function App({ welcome }: { welcome: boolean }) {
     goNext,
     muted,
     needsRetry,
+    restoredHelp,
     builtLetters,
     sentenceIndices,
     inReview,
@@ -579,7 +636,7 @@ export function App({ welcome }: { welcome: boolean }) {
       if (
         e.defaultPrevented ||
         e.repeat ||
-        e.altKey ||
+        (e.altKey && e.key === "Enter") ||
         e.ctrlKey ||
         e.metaKey ||
         (e.target instanceof Element &&
@@ -592,7 +649,7 @@ export function App({ welcome }: { welcome: boolean }) {
         return;
       }
       if (
-        !checkResult &&
+        e.altKey && !checkResult &&
         !busy &&
         (currentItem?.type === "picture_pick" ||
           currentItem?.type === "listen_pick")
@@ -620,7 +677,7 @@ export function App({ welcome }: { welcome: boolean }) {
     if (side === "en") {
       setSelectedEn(pairId);
       const pair = item.pairs.find((p) => p.id === pairId);
-      if (pair) speakEnglish(pair.en);
+      if (pair && !muted) speakEnglish(pair.en);
       return;
     }
     if (!selectedEn) return;
@@ -684,6 +741,10 @@ export function App({ welcome }: { welcome: boolean }) {
 
   function openTab(nextTab: Tab) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + nextTab);
+    if (nextTab === "parent") {
+      void queryClient.invalidateQueries({ queryKey: ["kids", "path"] });
+      void queryClient.invalidateQueries({ queryKey: ["kids", "vocabulary"] });
+    }
     setTab(nextTab);
     setMode("shell");
     window.scrollTo(0, 0);
@@ -710,16 +771,51 @@ export function App({ welcome }: { welcome: boolean }) {
     </div>
   );
 
+  function beginJourney(value?: Learner) {
+    const topics = journeyTopics(pathQuery.data?.topics ?? [], value);
+    const pending = progressKey && readCheckpoint(progressKey);
+    const first = topics.flatMap(topic => topic.lessons).find(entry => !entry.completed);
+    startLessonMut.mutate((pending && pending.lessonId) || first?.id || "colors-1");
+  }
+
+  if (setup) {
+    return <main className="setup-page">
+      <LearnerSetup initial={learner} t={t} onPreview={setPreview}
+        onSkip={() => {
+          setPreview(undefined);
+          setSetup(false);
+          if (mode === "onboard") beginJourney(learner);
+        }}
+        onSave={value => {
+          setPreview(undefined);
+          setSetup(false);
+          setSelectedMapTopic(undefined);
+          saveLearner(owner, value);
+          setPersonal({ owner, value });
+          if (mode === "onboard") beginJourney(value);
+          window.scrollTo(0, 0);
+        }} />
+    </main>;
+  }
+
   if (mode === "onboard") {
     return (
       <OnboardingView
         t={t}
         scriptPicker={scriptPicker}
-        busy={busy || pathQuery.isPending}
+        busy={busy}
+        waiting={pathQuery.isFetching}
         errorMsg={pathQuery.isError ? "Darsni yuklab boʻlmadi. Qayta urinib koʻr." : errorMsg}
-        onStartFirstLesson={() =>
-          pathQuery.isError ? void pathQuery.refetch() : startLessonMut.mutate(data?.topics[0]?.lessons[0]?.id ?? "colors-1")
-        }
+        onStartFirstLesson={async () => {
+          if (pathQuery.isError) {
+            const refreshed = await pathQuery.refetch();
+            if (!refreshed.isSuccess) return;
+          }
+          setErrorMsg(null);
+          stopSpeech();
+          if (learner) beginJourney(learner);
+          else setSetup(true);
+        }}
         onOpenLibrary={() => {
           rememberWelcome();
           openTab("learn");
@@ -730,7 +826,9 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   if ((mode === "market" || mode === "recall") && miniGame) {
-    return <MarketGame recall={mode === "recall"} t={t} words={miniGame.words} muted={muted} onExit={() => {
+    return <MarketGame onCompleted={() => {
+      try { localStorage.setItem(recallKey, dayKey()); } catch { /* Local-only reminder */ }
+    }} recall={mode === "recall"} t={t} words={miniGame.words} muted={muted} onExit={() => {
       setMiniGame(undefined);
       openTab("learn");
     }} />;
@@ -739,6 +837,7 @@ export function App({ welcome }: { welcome: boolean }) {
   if (mode === "say" && miniGame) {
     return (
       <SayGame
+        speechAllowed={speechAllowed} onLocalOnly={() => changeSpeech(false)}
         t={t}
         words={miniGame.words}
         muted={muted}
@@ -832,7 +931,8 @@ export function App({ welcome }: { welcome: boolean }) {
         }
         onClearSentenceWords={() => setSentenceIndices([])}
         onPairPick={handlePairPick}
-        onMemorySolved={handleMemorySolved}
+        onMemoryMistake={() => setPairMistake(true)}
+        onMemorySolved={(item, missed) => handleMemorySolved(item, missed || pairMistake)}
         onHint={handleHint}
         onDontKnow={handleDontKnow}
         onCheck={() => checkCurrentAnswer()}
@@ -846,6 +946,7 @@ export function App({ welcome }: { welcome: boolean }) {
     const next = doneStats.stars && data?.topics.flatMap((topic) => topic.lessons).find((entry) => !entry.completed);
     return (
       <RewardScene
+        hero={learner?.hero} nickname={learner?.nickname} lesson={lesson ?? undefined}
         t={t} muted={muted} card={card} word={card && vocab.find(word => word.id === card.id)}
         next={next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
           <button type="button" className="btn btn-green" disabled={busy} onClick={() => startLessonMut.mutate(next.id)}>
@@ -925,7 +1026,12 @@ export function App({ welcome }: { welcome: boolean }) {
         <header className="game-header">
           <Wordmark />
           <select className="course-select" value={course} aria-label={t("Oʻrganiladigan til")}
-            disabled={busy} onChange={e => switchCourse(e.target.value === "ru" ? "ru" : "en", tab)}>
+            disabled={busy} onChange={e => {
+              if (tab === "parent" && data?.signedIn && profile &&
+                (childInput !== profile.childName || goalInput !== profile.dailyGoalMin) &&
+                !window.confirm(t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?"))) return;
+              switchCourse(e.target.value === "ru" ? "ru" : "en", tab);
+            }}>
             <option value="en">{t(courseName.en)}</option>
             <option value="ru">{t(courseName.ru)}</option>
           </select>
@@ -991,7 +1097,19 @@ export function App({ welcome }: { welcome: boolean }) {
         )}
 
         {mode === "shell" && tab === "learn" && data && (
+          <button type="button" className="learner-identity" disabled={busy}
+            onClick={() => { stopSpeech(); setSetup(true); window.scrollTo(0, 0); }}>
+            <Hero id={learner?.hero ?? "owl"} size={52} />
+            <span>
+              <strong>{learner?.nickname || t("Mening olamim")}</strong>
+              <small>{t((learner && biography(learner)) || "Qahramon, rang va qiziqishlarni tanla")}</small>
+            </span>
+            <IconNext />
+          </button>
+        )}
+        {mode === "shell" && tab === "learn" && data && (
           <LearnPathView
+            recalledToday={recalledToday}
             checkpoint={saved}
             resumeLessonId={saved?.lessonId}
             onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
@@ -1026,6 +1144,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
         {mode === "shell" && tab === "vocab" && (
           <VocabView
+            speechAllowed={speechAllowed} onLocalOnly={() => changeSpeech(false)}
             t={t}
             topics={data?.topics ?? []}
             vocab={vocab}
@@ -1039,6 +1158,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
         {mode === "shell" && tab === "parent" && data && (
           <ParentView
+            speechAllowed={speechAllowed} onChangeSpeech={changeSpeech}
             checkpoint={saved}
             onOpenMap={() => openTab("learn")}
             t={t}

@@ -1,0 +1,108 @@
+.learner-setup {
+  width: min(100%, 480px);
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+
+.learner-tools,
+.learner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.learner-tools { font-size: var(--t-sm) }
+
+.learner-setup button:not(.btn) {
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+}
+
+.learner-heading,
+.learner-summary {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.learner-heading h1 {
+  font-size: var(--t-lg);
+  letter-spacing: -.02em;
+  outline: none;
+}
+
+.learner-name {
+  display: grid;
+  gap: 10px;
+}
+
+.learner-name input { width: 100%; min-width: 0 }
+.learner-name label, .learner-setup legend { font-weight: 700 }
+.learner-setup fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+.learner-setup legend { padding: 0; margin-bottom: 10px }
+
+.learner-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.learner-three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+
+.learner-options button[type=button] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 4px;
+  line-height: 1.25;
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.learner-options button[aria-pressed=true] {
+  background: var(--green);
+  color: var(--forest);
+}
+
+.learner-check { position: absolute; top: 3px; right: 3px }
+.learner-swatch {
+  width: 38px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(115deg, var(--paper-deep) 50%, var(--forest) 50%);
+}
+.learner-swatch[data-theme=garden] { --paper-deep: #e6d8b8; --forest: #243b29 }
+.learner-actions .btn { flex: 1; padding-inline: 8px }
+.learner-summary {
+  padding: 20px;
+  border-radius: var(--radius-cover);
+  background: var(--white);
+}
+.learner-summary p { max-width: 32ch }
+
+@media (max-width: 440px) {
+  .learner-options button[type=button] { font-size: var(--t-sm) }
+  .learner-setup { gap: 16px }
+  .learner-three button[type=button] { padding-block: 16px }
+}
+
+@media (max-height: 650px) {
+  .learner-setup { gap: 10px }
+  .learner-summary > svg { width: 92px; height: 92px }
+  .learner-summary { padding: 14px }
+  .learner-heroes button > svg { width: 52px; height: 52px }
+  .learner-options button[type=button] { padding-block: 8px }
+}

@@ -27,7 +27,7 @@ test("stalled speech, pending drops and the final challenge", async ({ page }) =
   await page.addInitScript(() => { window.speechSynthesis.speak = () => {}; });
   const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await page.goto("/");
-  for (const name of ["Oʻyinni boshlash", "Tushundim", "Qizil olma", "Davom etish"]) await press(name);
+  for (const name of ["Oʻyinni boshlash", "Oʻtkazib yuborish", "Tushundim", "Qizil olma", "Davom etish"]) await press(name);
   await expect(page.locator(".prompt-transcript")).toContainText("Find blue.");
   await press("Koʻk");
   await press("Davom etish");

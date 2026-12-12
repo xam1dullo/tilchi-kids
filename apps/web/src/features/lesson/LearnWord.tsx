@@ -9,9 +9,10 @@ type Props = {
   t: (text: string) => string;
   item: Extract<GameItem, { type: "learn_card" }>;
   word?: VocabEntry;
+  muted?: boolean;
 };
 
-export function LearnWord({ t, item, word }: Props) {
+export function LearnWord({ t, item, word, muted }: Props) {
   const [failed, setFailed] = useState(false);
 
   function play(slow: boolean, sentence = false) {
@@ -31,11 +32,11 @@ export function LearnWord({ t, item, word }: Props) {
         <h2>{t(item.wordUz)}</h2>
       </div>
       <div className="speaker-row">
-        <button type="button" className="btn btn-blue" onClick={() => play(false)}>
+        <button type="button" className="btn btn-blue" disabled={muted} onClick={() => play(false)}>
           <IconSpeaker />
           {t("Soʻzni eshitish")}
         </button>
-        <button type="button" className="btn btn-surface" onClick={() => play(true)}>
+        <button type="button" className="btn btn-surface" disabled={muted} onClick={() => play(true)}>
           {t("Sekin")}
         </button>
       </div>
@@ -44,7 +45,7 @@ export function LearnWord({ t, item, word }: Props) {
         <summary>{t("Gapda qanday aytamiz?")}</summary>
         <strong lang={course}>{item.exampleEn}</strong>
         <p>{t(item.exampleUz)}</p>
-        <button type="button" className="btn btn-surface" onClick={() => play(true, true)}>
+        <button type="button" className="btn btn-surface" disabled={muted} onClick={() => play(true, true)}>
           <IconSpeaker size={20} />
           {t("Gapni eshitish")}
         </button>

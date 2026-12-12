@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { restoreWeeklyWords } from "./weeklyWords";
+import { useEffect, useState } from "react";
 import type { VocabEntry } from "../../api";
 import { course } from "../../course";
 import { IconCheck, IconSpeaker } from "../../icons";
@@ -9,9 +10,22 @@ type Props = {
   t: (text: string) => string;
   storageKey: string;
   week: number;
+  muted: boolean;
 };
 
-export function Weekly({ words, t, storageKey, week }: Props) {
+export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
+  const targetsKey = `${storageKey}:targets`;
+  const [words] = useState(() => {
+    let saved = null;
+    try { saved = localStorage.getItem(targetsKey); }
+    catch { /* Keep the selection in memory when storage is blocked. */ }
+    return restoreWeeklyWords(vocab, week, saved);
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(targetsKey, JSON.stringify({ week, ids: words.map(word => word.id) }));
+    } catch { /* Storage is optional. */ }
+  }, [targetsKey, week, words]);
   const [step, setStep] = useState(() => {
     try { return localStorage.getItem(storageKey) === String(week) ? words.length : 0; }
     catch { return 0; }
@@ -42,9 +56,9 @@ export function Weekly({ words, t, storageKey, week }: Props) {
         ) : (
           <>
             <p>{t("Soʻzning maʼnosini top.")} {step + 1}/3</p>
-            <button type="button" className="btn" onClick={() => speakEnglish(word.en, false, undefined, word.audioEnUrl)}>
+            {muted ? <strong lang={course}>{word.en}</strong> : <button type="button" className="btn" onClick={() => speakEnglish(word.en, false, undefined, word.audioEnUrl)}>
               <IconSpeaker /><span lang={course}>{word.en}</span>
-            </button>
+            </button>}
             {miss && <p><span lang={course}>{miss.en}</span> · {t(miss.uz)}. {t("Yana urinib koʻr.")}</p>}
           </>
         )}

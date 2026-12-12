@@ -19,6 +19,7 @@ type Props = {
   selectedTopicId?: string;
   resumeLessonId?: string;
   checkpoint?: Checkpoint;
+  recalledToday?: boolean;
   onSelectTopic: (topicId: string) => void;
   onStartMiniGame: (mode: "memory" | "say" | "market" | "recall", topicId: string, words: VocabEntry[]) => void;
   onStartLesson: (lessonId: string) => void;
@@ -27,7 +28,7 @@ type Props = {
 };
 
 export function LearnPathView({
-  t, data, busy, vocab, selectedTopicId, checkpoint, resumeLessonId = checkpoint?.lessonId, onSelectTopic, onStartMiniGame,
+  t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday, resumeLessonId = checkpoint?.lessonId, onSelectTopic, onStartMiniGame,
   onStartLesson, onStartBoss, onStartTraining,
 }: Props) {
   const hero = useRef<HTMLHeadingElement>(null);
@@ -45,7 +46,7 @@ export function LearnPathView({
   const scores = profile.roundScores ?? {};
   const { drops, stage } = gardenState(profile, null);
   const words = vocab.filter((word) => word.topicId === topic.id);
-  const recall = returnWords(profile, vocab, Date.now());
+  const recall = recalledToday ? [] : returnWords(profile, vocab, Date.now());
   const fruits = marketWords(vocab);
   const isOrchard = topic.id === "topic-colors";
   const limited = data.remainingFreeLessons === 0;

@@ -20,7 +20,7 @@ type Row = { revision: number; snapshot: string };
 
 export class ProgressConflict extends Error {}
 
-async function readProgress(db: KidsDatabase, ownerId: string, bank?: CurriculumBank) {
+export async function readProgress(db: KidsDatabase, ownerId: string, bank?: CurriculumBank) {
   const row = await db.prepare("SELECT revision, snapshot FROM kids_progress WHERE owner_id = ?")
     .bind(ownerId).first<Row>();
   const store = new KidsStore(row ? JSON.parse(row.snapshot) as ProgressSnapshot : undefined, bank);
