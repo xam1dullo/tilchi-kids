@@ -1,0 +1,72 @@
+.rescue-start,
+.rescue-round header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  min-height: 48px;
+  min-width: 48px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+
+.rescue-start { padding-inline: 20px; background: var(--green); color: var(--action-ink) }
+.rescue-game {
+  border: 0;
+  border-radius: var(--radius-cover);
+  background: var(--white);
+  color: var(--ink);
+  width: min(440px, 100% - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.rescue-game::backdrop { background: rgb(24 41 29 / 72%) }
+body:has(.rescue-game[open]) { overflow: hidden }
+.rescue-round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 24px 26px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rescue-round header, .rescue-round footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rescue-art {
+  width: min(20svh, 136px);
+  aspect-ratio: 1;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  font-size: var(--t-xl);
+}
+.rescue-art :is(svg, img) { width: 100%; height: 100%; object-fit: contain }
+.rescue-round h2 { font-size: var(--t-lg); outline: none }
+.rescue-choices { display: grid; gap: 14px }
+.rescue-round .btn { padding: 6px 12px; min-width: 0; line-height: 1.25 }
+.rescue-round .rescue-right:disabled {
+  opacity: 1;
+  background: var(--green);
+  color: var(--action-ink);
+  box-shadow: none;
+}
+.rescue-round footer { margin-top: 6px }
+.rescue-round footer button:last-child { flex: 1 }
+@media (max-height: 660px), (max-width: 360px) {
+  .rescue-round { padding: 4px 14px 16px; gap: 6px }
+  .rescue-choices { gap: 12px }
+  .rescue-art { width: 80px }
+  .rescue-round .btn { min-height: 48px }
+}
+.rescue-round header strong { margin-right: auto; text-align: left }
