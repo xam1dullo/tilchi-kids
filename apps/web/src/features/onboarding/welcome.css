@@ -1,4 +1,4 @@
-.wordmark, .cover-tools, .cover-link, .cover-destination {
+.wordmark, .cover-tools, .cover-link, .intro-footer {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -8,268 +8,199 @@
   letter-spacing: -.055em;
   white-space: nowrap;
 }
-.wordmark b { color: var(--brand) }
-
+.wordmark b, .cover-entry h1 span, .intro-copy strong, .flight-cover a { color: var(--brand) }
 .flight-cover {
-  --edge: clamp(36px, 8vw, 200px);
-  --sky: #d1ebff;
-  --hills: url("/art/flight.webp");
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-height: 100svh;
-  background: var(--sky);
-  color: var(--action-ink);
-  overflow: clip;
+  --gutter: max(5vw, 16px);
+  background: var(--white);
+  color: var(--ink);
 }
-.cover-art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
+.cover-tools, .intro-hero, .intro-route, .intro-row, .intro-footer {
+  width: min(1160px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
 }
-.cover-art img { width: 100%; height: 100%; object-fit: fill }
-@media (min-width: 801px) and (aspect-ratio > 6/5) {
-  .cover-hills {
-    position: absolute;
-    z-index: -1;
-    grid-area: 2 / 1 / 3 / 2;
-    bottom: 0;
-    left: 0;
-    width: 44%;
-    height: min(20%, 12.6vw);
-    background: var(--hills) left bottom / 100vw 500% no-repeat;
-    mask-image: linear-gradient(transparent,black 8%);
-  }
-  .cover-art {
-    grid-area: 2 / 1 / 3 / 2;
-    left: 42%;
-    overflow: hidden;
-    mask-image: linear-gradient(to right,transparent,black 3%);
-  }
-  .cover-art img {
-    width: 100vw;
-    flex: none;
-    max-height: 63vw;
-    mask-image: linear-gradient(transparent,black 7%);
-  }
-}
-.cover-tools {
-  padding: max(20px,env(safe-area-inset-top)) var(--edge);
-  align-self: start;
+.cover-tools, .intro-footer {
+  padding-block: max(20px, env(safe-area-inset-top)) 20px;
   gap: 20px;
 }
-.cover-tools .wordmark { margin-right: auto }
-.cover-tools .wordmark b, .cover-entry h1 span { color: #2249ca }
-.cover-tools .script-btn { color: var(--action-ink) }
-.cover-tools .script-btn[aria-pressed=true], .cover-tools .cover-link {
-  background: #fff;
-  color: #163674;
-}
+.flight-cover .wordmark { margin-right: auto }
 .cover-link {
-  color: inherit;
+  color: var(--brand);
   border: 0;
   cursor: pointer;
-  padding: 0 16px;
+  padding: 0 12px;
   min-height: 48px;
   font: inherit;
   font-weight: 700;
   border-radius: var(--radius-control);
   background: transparent;
+  justify-content: center;
 }
-.cover-link:hover { text-decoration: underline }
-.cover-entry {
-  width: min(400px, 33vw);
-  margin: 36px 0 max(11vh, 72px) var(--edge);
-  align-self: center;
+.cover-link:hover, #questions summary:hover { text-decoration: underline }
+.cover-parent, .intro-family .cover-link { background: var(--surface) }
+.cover-tools .script-btn[aria-pressed=true] { background: var(--surface); color: var(--brand) }
+.intro-hero {
+  display: grid;
+  grid-template-columns: 42% 54%;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: clamp(20px, 5vh, 64px) clamp(36px, 7vh, 88px);
 }
-.cover-entry h1 {
-  font-size: var(--t-xl);
-  letter-spacing: -.045em;
-  line-height: 1.05;
-}
+.cover-art { grid-area: 1/2 }
+.cover-art img { width: 100%; height: auto; display: block }
+.cover-entry { grid-area: 1/1; width: min(100%, 410px) }
+.cover-entry h1 { line-height: 1.06; letter-spacing: -.045em }
 .cover-entry h1 span { display: block }
-.cover-entry fieldset { min-width: 0; border: 0; padding: 0; margin: 32px 0 20px }
+.cover-entry p { margin-top: 16px; line-height: 1.5 }
+.cover-entry fieldset { border: 0; padding: 0; margin: 28px 0 20px; min-width: 0 }
 .cover-entry legend { font-weight: 700; margin-bottom: 12px; padding: 0 }
 .course-options {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr)) 52px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 52px;
   gap: 12px;
   align-items: center;
 }
 .course-options > button {
   position: relative;
   cursor: pointer;
-  background: #fff;
-  color: var(--action-ink);
+  background: var(--surface);
+  color: var(--ink);
   border: none;
   border-radius: var(--radius-control);
   font: inherit;
   font-weight: 700;
   padding: 12px 4px;
-  box-shadow: 0 4px 0 rgb(18 44 88 / 12%);
+  box-shadow: 0 4px 0 var(--surface-lip);
 }
-.course-options [aria-pressed=true] {
-  color: white;
-  background: #284ed6;
-  box-shadow: 0 4px 0 #1a389d;
-}
-.course-options > button svg { position: absolute; top: 8px; right: 8px; width: 16px }
+.course-options > button:hover { box-shadow: 0 4px 0 var(--brand) }
+.course-options [aria-pressed=true] { color: var(--brand-ink); background: var(--brand) }
+.course-options > button svg { position: absolute; bottom: 8px; right: 8px; width: 14px }
 .course-options > button span { display: block; font-size: var(--t-sm); font-weight: 400 }
-.course-options .icon-btn { background: #fff; color: #284ed6; box-shadow: none; width: 100%; min-height: 52px }
+.course-options .icon-btn { background: var(--surface); color: var(--brand); width: 100%; min-height: 52px }
 .course-options .tooltip { left: auto; right: 0; transform: none }
-.cover-entry p { margin-top: 12px; font-size: var(--t-sm); font-weight: 700 }
 .flight-cover .cover-play {
   width: 100%;
-  min-height: 66px;
+  min-height: 64px;
   background: var(--accent);
   color: var(--action-ink);
   box-shadow: 0 5px 0 #de8e18;
   font-size: var(--t-lg);
 }
 .flight-cover .cover-play:active { box-shadow: 0 2px 0 #de8e18 }
-.cover-destination { margin-top: 24px }
-.cover-destination h2 { font-size: var(--t-md) }
-.cover-destination button { margin-left: auto; padding-inline: 8px }
-.flight-cover :focus-visible { outline-color: var(--ink) }
-
-@media (prefers-color-scheme: dark) {
-  .flight-cover {
-    --sky: #0c1d3b;
-    --hills: url("/art/night.webp");
-    color: var(--ink);
-  }
-  .cover-tools .wordmark b, .cover-entry h1 span { color: var(--brand) }
-  .cover-tools .script-btn { color: var(--ink) }
-  .cover-tools .cover-link, .course-options > button, .course-options .icon-btn {
-    background: var(--white);
-    color: var(--ink);
-  }
-  .cover-tools .script-btn[aria-pressed=true], .course-options [aria-pressed=true] {
-    background: var(--brand);
-    color: var(--brand-ink);
-  }
+.intro-tour { margin: 14px auto 0 }
+.intro-tour svg { transform: rotate(90deg) }
+.intro-stops, #questions { background: var(--surface) }
+.intro-route, .intro-route h2, .intro-route > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--t-md);
+  font-weight: 700;
 }
-
-@media (min-aspect-ratio: 2/1) {
-  .cover-hills { display: none }
-  .cover-art {
-    align-items: center;
-    justify-content: center;
-    mask-image: linear-gradient(transparent,black 8%,black 92%,transparent);
-  }
-  .cover-art img {
-    width: auto;
-    object-fit: contain;
-    max-width: 100%;
-    height: auto;
-    max-height: 100%;
-    mask-image: linear-gradient(to right,transparent,black 7%,black 93%,transparent);
-  }
+.intro-route { padding-block: 24px; justify-content: space-between }
+.intro-route .atlas-art { display: block; width: 56px; height: 56px }
+.intro-route .cover-link { background: var(--white); padding-inline: 20px }
+.intro-row {
+  max-width: 1024px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8%;
+  align-items: center;
+  padding-block: clamp(56px, 8vw, 112px);
 }
-@media (max-width: 1120px) {
-  .flight-cover { --edge: 5vw }
-  .cover-entry { width: 37vw }
+.intro-copy { display: grid; justify-items: start; gap: 16px }
+.intro-copy h2 { line-height: 1.2 }
+.intro-copy p, #questions p { line-height: 1.6 }
+.intro-family { padding-top: 0 }
+.intro-family .intro-copy { grid-area: 1/2 }
+.intro-sample {
+  padding: 32px;
+  border-radius: var(--radius-cover);
+  color: var(--brand-ink);
+  background: var(--brand);
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+.intro-sample figcaption { font-size: var(--t-sm) }
+.intro-sample h3 { font-size: var(--t-lg); margin: 8px 0 16px }
+.intro-sample div, .intro-sample p, .intro-sample strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intro-sample div { margin-bottom: 16px }
+.intro-sample div span { flex: 1; height: 16px; background: var(--brand-ink); border-radius: 4px }
+.intro-sample div span:last-child { background: var(--accent) }
+.intro-sample p { justify-content: space-between; margin-bottom: 8px }
+.intro-sample small { display: block; margin-top: 24px }
+#questions .intro-row { align-items: start }
+#questions summary { cursor: pointer; font-weight: 700; padding-block: 12px }
+#questions details + details { margin-top: 8px }
+#questions p { padding-bottom: 12px }
+.intro-footer { padding-block: 32px max(32px, env(safe-area-inset-bottom)) }
+.intro-start { background: var(--accent); color: var(--action-ink) }
+.intro-start svg { transform: rotate(-90deg) }
+
+@media (max-width: 1160px) {
   .course-options { gap: 8px; grid-template-columns: 1fr 1fr 48px }
   .course-options > button { font-size: var(--t-sm) }
-  .course-options > button svg { top: 8px; right: 8px; width: 12px }
+  .intro-route > span:nth-last-child(2) { display: none }
 }
-@media (max-width: 800px), (max-aspect-ratio: 6/5) {
-  .cover-hills { display: none }
-  .flight-cover {
-    --edge: max(16px, 4vw);
-    grid-template-rows: auto minmax(min(70vw, 500px), 1fr) auto;
-  }
-  .cover-tools { padding: max(8px,env(safe-area-inset-top)) var(--edge) 8px; gap: 8px }
-  .cover-tools .wordmark { font-size: var(--t-md); gap: 4px }
-  .cover-tools .wordmark img { width: 30px; height: 30px }
-  .cover-tools .script-btn { min-width: 44px; padding: 0 6px; min-height: 44px }
-  .cover-tools .cover-link { font-size: var(--t-sm); padding: 0 8px; min-height: 44px }
-  .cover-art {
-    grid-area: 2 / 1 / 3 / 2;
-    justify-content: center;
-    bottom: -22px;
-  }
-  .cover-art img {
-    object-fit: cover;
-    object-position: 50% 35%;
-    height: min(100%, 95vw);
-    mask-image: linear-gradient(transparent,black 8%);
-  }
-  .cover-entry {
-    grid-area: 3/1;
-    padding: 24px max(var(--edge), (100vw - 460px) / 2) max(16px,env(safe-area-inset-bottom));
-    margin: 0;
-    width: 100%;
-    background: var(--white);
-    color: var(--ink);
-    text-align: center;
-    border-radius: var(--radius-cover) var(--radius-cover) 0 0;
-  }
+@media (max-width: 930px) {
+  .intro-route > span:nth-last-child(3) { display: none }
   .cover-entry h1 { font-size: var(--t-lg) }
-  .cover-entry h1 span { display: inline; color: var(--brand) }
-  .cover-entry fieldset { margin: 20px 0 16px }
-  .cover-entry legend { margin: 0 auto 10px }
-  .course-options > button, .course-options .icon-btn { background: var(--surface); color: var(--ink) }
-  .course-options [aria-pressed=true] { background: var(--brand); color: var(--brand-ink) }
-  .cover-entry :focus-visible { outline-color: var(--ink) }
-  .flight-cover .cover-play { min-height: 56px; font-size: var(--t-md) }
-  .cover-destination { margin-top: 18px }
+  .intro-row { gap: 4% }
 }
-@media (min-width: 360px) and (min-height: 790px) and (max-aspect-ratio: 6/5) {
-  .cover-entry h1 { font-size: var(--t-xl) }
-  .cover-entry h1 span { display: block }
+@media (max-width: 800px), (orientation: portrait) {
+  .cover-tools, .intro-footer { padding-block: max(8px, env(safe-area-inset-top)) 8px; gap: 8px }
+  .cover-tools .wordmark, .intro-footer .wordmark { font-size: var(--t-md); gap: 4px }
+  .flight-cover .wordmark img { width: 30px; height: 30px }
+  .cover-tools .script-btn { min-width: 44px; padding: 0 6px; min-height: 44px }
+  .cover-link { font-size: var(--t-sm); padding: 0 8px; min-height: 44px }
+  .cover-about, .intro-route > span:nth-child(3) { display: none }
+  .intro-route { padding-block: 16px }
+  .intro-route h2, .intro-route > span { font-size: var(--t-sm); gap: 4px }
+  .intro-route img, .intro-route .atlas-art { width: 40px; height: 40px }
+  .intro-row { display: flex; flex-direction: column; gap: 28px; max-width: 460px }
+  .intro-row > * { width: 100% }
+  .intro-sample { padding: 20px }
+  .cover-entry { text-align: center }
+  .cover-entry h1 span { display: inline }
+  .cover-entry p { font-size: var(--t-sm); margin-top: 8px }
+  .cover-entry legend { font-size: var(--t-sm); margin: 0 auto 8px }
+  .cover-entry fieldset { margin: 16px 0 }
 }
-@media (min-width: 801px) and (max-height: 750px) {
-  .cover-entry { margin-block: 8px 100px }
-  .cover-entry fieldset { margin-block: 18px }
-  .cover-tools { padding-block: 12px }
-  .cover-destination { margin-top: 12px }
+@media (orientation: portrait), (max-width: 539px) {
+  .intro-hero { display: flex; flex-direction: column; gap: 16px; padding-block: 12px 20px }
+  .cover-art img { width: 90vw; height: 66vw; object-fit: contain }
+}
+@media (max-width: 539px) {
+  .cover-tools .cover-link svg, .intro-route > span { display: none }
+  .intro-route h2 { font-size: var(--t-md) }
+  .intro-hero { gap: 8px }
+  .intro-tour { margin-top: 10px }
+  .cover-entry p { max-width: 300px; margin-inline: auto }
+  .cover-entry fieldset { margin-block: 14px 18px }
+  .cover-entry legend { display: none }
 }
 @media (max-width: 380px) {
-  .cover-tools .cover-link svg, .cover-tools .wordmark img { display: none }
-  .cover-destination button { font-size: var(--t-sm) }
+  .flight-cover .wordmark img { display: none }
+  .course-options > button svg { bottom: 8px; width: 12px }
 }
-@media (max-height: 690px) and (max-width: 800px) {
-  .cover-entry { padding-block: 16px max(8px,env(safe-area-inset-bottom)) }
-  .cover-entry fieldset { margin: 12px 0 14px }
-  .cover-entry legend { font-size: var(--t-sm) }
-  .cover-destination { margin-top: 10px }
+@media (max-height: 720px) and (max-width: 800px), (max-height: 520px) {
   .course-options > button { padding: 8px 0 }
+  .intro-hero { padding-block: 0 12px; gap: 8px }
+  .cover-entry fieldset { margin: 14px 0 18px }
+  .flight-cover .cover-play { font-size: var(--t-md); min-height: 48px }
+  .intro-tour { margin-top: 10px }
 }
-
-/* Keep the launch action in reach when a child rotates a phone. */
-@media (orientation: landscape) and (min-width: 540px) and (max-width: 800px) {
-  .flight-cover { grid-template-columns: 54% 46%; grid-template-rows: auto 1fr }
-  .cover-tools { grid-column: 1 / -1 }
-  .cover-entry {
-    grid-area: 2 / 1;
-    padding: 12px;
-    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
-    background: transparent;
-    color: var(--ink);
-  }
-  .cover-art { grid-area: 2 / 2 / 3 / 3; bottom: 0; align-items: center }
-  .cover-art img {
-    height: auto;
-    max-height: 100%;
-    object-fit: contain;
-    object-position: center;
-    mask-image: linear-gradient(to right,transparent,black 7%),linear-gradient(transparent,black 8%,black 92%,transparent);
-    mask-composite: intersect;
-  }
+@media (orientation: landscape) and (max-width: 800px) {
+  .intro-hero { grid-template-columns: 51% 47% }
 }
-@media (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 520px) {
   .cover-tools { padding-block: 8px }
-  .cover-entry { margin-block: 0; padding-block: 8px }
   .cover-entry h1 { font-size: var(--t-lg) }
   .cover-entry h1 span { display: inline }
-  .cover-entry fieldset { margin: 12px 0 }
+  .cover-entry > p:first-of-type { font-size: var(--t-sm) }
   .cover-entry legend { font-size: var(--t-sm); margin-bottom: 8px }
-  .course-options > button { padding-block: 8px }
-  .flight-cover .cover-play { font-size: var(--t-md); min-height: 48px }
-  .cover-destination { margin-top: 10px }
+  .cover-art img { max-height: 58vh; object-fit: contain }
 }

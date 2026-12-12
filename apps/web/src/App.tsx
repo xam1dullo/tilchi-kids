@@ -60,8 +60,8 @@ export function App({ welcome }: { welcome: boolean }) {
     returnedToParent ? "parent" : loginResult === "#quests" ? "quests" : loginResult === "#vocab" ? "vocab" : "learn",
   );
   const [mode, setMode] = useState<Mode>(() => {
-    if (welcome) return "onboard";
     if (returnedToParent || ["#learn", "#quests", "#vocab"].includes(loginResult)) return "shell";
+    if (welcome || new URLSearchParams(window.location.search).get("intro") === "1") return "onboard";
     try {
       return window.localStorage.getItem(WELCOME_KEY) ? "shell" : "onboard";
     } catch {
