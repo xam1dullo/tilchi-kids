@@ -521,3 +521,34 @@ button:disabled .atlas-landmark > span:last-child {
 }
 
 .world-atlas li strong, .world-atlas li small { background: var(--surface); }
+
+/* Keep both actions above the fixed navigation on a sideways phone. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
+  .stage:has(.tilchi-world) { gap: 8px }
+  .stage:has(.tilchi-world) .learner-identity { margin-bottom: 0; min-height: 48px }
+  .stage:has(.tilchi-world) .learner-identity > svg:first-child { width: 40px; height: 40px }
+  .tilchi-world .world-hero { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) }
+  .world-hero .garden-scene, .world-hero .world-picture { grid-column: 2 }
+  .world-hero .garden-scene { border-radius: 0 }
+  .tilchi-world .world-hero .world-picture { width: 86%; margin: auto }
+  .tilchi-world .world-hero .garden-copy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-self: start;
+    padding: 12px;
+    gap: 8px;
+  }
+  .world-hero .garden-copy > :not(button) { grid-column: 1 / -1 }
+  .world-hero .garden-copy h1 { font-size: var(--t-lg) }
+  .world-hero .garden-copy p, .world-hero .world-map-link { font-size: var(--t-sm) }
+  .world-hero .world-map-link { align-self: center }
+  .world-hero .world-map-link svg:last-child { display: none }
+  .tilchi-world .world-hero .world-start {
+    grid-area: 1 / 2;
+    margin: 0;
+    min-height: 48px;
+    padding: 8px;
+    font-size: var(--t-sm);
+  }
+}

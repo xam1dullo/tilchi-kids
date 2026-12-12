@@ -30,6 +30,17 @@ for (const [course, entry] of [["en", "home"], ["ru", "invitation"]] as const) {
     }
 
     await expect(restart).toHaveText("Boshidan boshlash");
+    if (entry === "home") {
+      await page.setViewportSize({ width: 568, height: 320 });
+      await page.evaluate(() => document.fonts.ready);
+      const rail = (await page.locator(".rail").boundingBox())!;
+      for (const control of [restart, page.locator(".world-map-link")]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        const box = (await control.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(rail.y);
+      }
+      await page.setViewportSize({ width: 320, height: 568 });
+    }
     await restart.click();
     await expect(page.locator(`.learn-definition [lang="${course}"]`)).toBeVisible();
     await expect(page.getByText("1/5", { exact: true })).toBeVisible();
