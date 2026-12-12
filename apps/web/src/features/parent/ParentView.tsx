@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Checkpoint } from "../../checkpoint";
 import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
+import { ShareCourse } from "./ShareCourse";
 import { course, courseName } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
@@ -65,29 +66,9 @@ export function ParentView({
   const reportText = practice ? practiceReport(practice, reviewLines, language, t) : "";
   const [copyFailed, setCopyFailed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
-  const [shared, setShared] = useState<"copied" | "manual" | null>(null);
   const lessons = profile.completedLessonIds.length;
   const rank = lessons >= 6 ? "Oltin daraja" : lessons >= 2 ? "Kumush daraja" : "Bronza daraja";
-  const courseUrl = `https://kids.tilchi.uz/?course=${course}`;
   useEffect(() => () => stopSpeech(), []);
-
-  async function shareCourse() {
-    setShared(null);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Tilchi Kids", text: t(language), url: courseUrl });
-        return;
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(courseUrl);
-      setShared("copied");
-    } catch {
-      setShared("manual");
-    }
-  }
 
   function playExample(word: VocabEntry) {
     setAudioFailed(false);
@@ -326,16 +307,7 @@ export function ParentView({
           </section>
 
           <section className="family-block">
-            <button type="button" className="btn" onClick={shareCourse}>
-              {t("Kurs havolasini ulashish")}
-            </button>
-            <small role="status">{t(shared === "copied" ? "Havola nusxalandi." : "Havolada bolaning ismi va natijalari yoʻq.")}</small>
-            {shared === "manual" && (
-              <label className="parent-field">
-                {t("Havolani quyidan nusxalang.")}
-                <input className="input" readOnly value={courseUrl} onFocus={(e) => e.target.select()} />
-              </label>
-            )}
+            <ShareCourse t={t} />
             <details>
               <summary>{t("Maʼlumotlarni oʻchirish")}</summary>
               <p>{t("Ikkala kursdagi natijalar ham oʻchadi. Ularni tiklab boʻlmaydi.")}</p>

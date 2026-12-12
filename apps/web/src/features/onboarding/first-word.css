@@ -55,3 +55,27 @@
 }
 .first-word-result { flex-wrap: wrap; min-height: 52px; font-weight: 700 }
 .first-word .first-word-next { min-height: 44px; padding-inline: 12px; font-size: var(--t-sm) }
+
+.first-word-finish {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.first-word-finish h3 { margin: 0; font-size: var(--t-md) }
+.first-word-stars {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  color: var(--accent);
+}
+.first-word-stars svg { stroke: var(--action-ink); stroke-width: 1.25 }
+.first-word-recap {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.first-word-recap img { display: block; margin: 0 auto 4px }
+.first-word-finish .first-word-next { color: var(--brand); background: transparent; box-shadow: none }
+.first-word-finish .first-word-next:hover { text-decoration: underline }

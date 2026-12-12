@@ -4,6 +4,7 @@ import { course, courseName, switchCourse } from "../../course";
 import { IconCheck, IconFamily, IconPath, IconNext, IconPlay, IconSpeaker } from "../../icons";
 import { speakEnglish, stopSpeech } from "../../sound";
 import { Landmark } from "../path/Landmark";
+import { ShareCourse } from "../parent/ShareCourse";
 import { FirstWord } from "./FirstWord";
 import "./welcome.css";
 
@@ -38,6 +39,8 @@ function jump(selector: string) {
 
 export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
   const [unavailable, setUnavailable] = useState(false);
+  const params = new URLSearchParams(window.location.search);
+  const campaign = params.get("intro") === "1" && params.get("course") === course;
   const greetings = { en: "Hello!", ru: "Привет!" };
   const openParent = () => {
     stopSpeech();
@@ -59,8 +62,12 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
           <img src="/art/story.webp" width="1080" height="864" alt="" fetchPriority="high" />
         </picture>
         <section className="cover-entry">
-          <h1>{t("Oʻynab")} <span>{t("til oʻrganamiz!")}</span></h1>
-          <p>{t("6–10 yoshli bolalar uchun ingliz va rus tili. Kuniga 3 ta dars bepul.")}</p>
+          <h1>{campaign
+            ? <>{t(course === "ru" ? "Rus tilini" : "Ingliz tilini")} <span>{t("oʻrganamiz!")}</span></>
+            : <>{t("Oʻynab")} <span>{t("til oʻrganamiz!")}</span></>}</h1>
+          <p>{t(campaign
+            ? "6–10 yoshli bolalar uchun har kuni 3 ta bepul dars. Izohlar oʻzbek tilida."
+            : "6–10 yoshli bolalar uchun ingliz va rus tili. Kuniga 3 ta dars bepul.")}</p>
           <fieldset aria-labelledby="course-label">
             <legend id="course-label">{t("Qaysi tilni oʻrganamiz?")}</legend>
             <div className="course-options">
@@ -109,7 +116,7 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
           <p>{t("Soʻzni bosib eshit. Keyin unga mos mevani tanla. Adashsang, oʻzbekcha yordam beramiz.")}</p>
           <small>{t("Bu mashq kunlik darslar hisobiga kirmaydi.")}</small>
         </div>
-        <FirstWord t={t} />
+        <FirstWord t={t} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
       </section>
       <section className="intro-row intro-family">
         <div className="intro-copy">
@@ -119,6 +126,7 @@ export function OnboardingView({ t, scriptPicker, busy, waiting, errorMsg, onSta
           <button className="cover-link" type="button" disabled={busy} onClick={openParent}>
             {t("Ota-ona boʻlimini ochish")} <IconNext size={20} />
           </button>
+          <ShareCourse t={t} />
         </div>
         <figure className="intro-sample">
           <figcaption>{t("Hisobot namunasi")}</figcaption>

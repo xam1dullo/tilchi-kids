@@ -47,4 +47,43 @@ for (const { course, width, height, words, firstLesson } of [
     await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
     await expect(page.locator(`.learn-definition [lang="${course}"]`)).toHaveText(firstLesson);
   });
+
+  test(`a new learner can enter the ${course} course directly after the demo`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(`/?intro=1&course=${course}`);
+    await expect(page.locator(".cover-entry h1")).toHaveText(course === "ru" ? "Rus tilini oʻrganamiz!" : "Ingliz tilini oʻrganamiz!");
+    await page.locator(".intro-tour").click();
+    const demo = page.locator("#demo .first-word");
+    for (const fruit of ["apple", "lemon", "banana"]) {
+      await demo.locator(`[data-fruit="${fruit}"]`).click();
+      if (fruit !== "banana") await demo.locator(".first-word-next").click();
+    }
+    const start = demo.locator(".first-word-start");
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await start.click();
+    await expect(page.getByRole("heading", { name: "Tanishamiz!" })).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
+    await expect(page.locator(`.learn-definition [lang="${course}"]`)).toHaveText(firstLesson);
+  });
+}
+
+for (const native of [true, false]) {
+  test(`course sharing ${native ? "respects cancellation" : "copies a clean link without native sharing"}`, async ({ page }) => {
+    await page.addInitScript(available => {
+      Object.defineProperty(navigator, "share", {
+        value: available ? async ({ url }: ShareData) => {
+          sessionStorage.setItem("shared", String(url));
+          throw new DOMException("Cancelled", "AbortError");
+        } : undefined,
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (text: string) => sessionStorage.setItem("copied", text) },
+      });
+    }, native);
+    await page.goto("/?intro=1&course=ru&utm_source=example");
+    await page.locator(".intro-family .share-course-button").click();
+    const url = "https://kids.tilchi.uz/?intro=1&course=ru";
+    expect(await page.evaluate(() => [sessionStorage.getItem("shared"), sessionStorage.getItem("copied")]))
+      .toEqual(native ? [url, null] : [null, url]);
+  });
 }
