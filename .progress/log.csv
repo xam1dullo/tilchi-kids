@@ -1,4 +1,7 @@
-step,change,initial_payload_kb,entry_js_kb,art_kb,delta_pct,decision
-0,baseline,1344,349,1018,0.0,baseline
-1,resize_art_256px_q78,462,349,113,-65.6,keep
-2,lazy_load_gsap_chunk,396,274,113,-14.3,keep
+step,change,initial_payload_kb,entry_js_kb,art_kb,delta_pct,decision,metric,en_1,en_2,en_3,ru_1,ru_2,ru_3,median,ref
+0,baseline,1344,349,1018,0.0,baseline,payload_kb,,,,,,,,
+1,resize_art_256px_q78,462,349,113,-65.6,keep,payload_kb,,,,,,,,
+2,lazy_load_gsap_chunk,396,274,113,-14.3,keep,payload_kb,,,,,,,,
+3,welcome_baseline,,,,0.0,baseline,requests,4,4,4,4,4,4,4,10c2a7d
+4,defer_training,,,,-25.0,keep,requests,3,3,3,3,3,3,3,3c32ba1
+5,defer_vocabulary,,,,-33.33,keep,requests,2,2,2,2,2,2,2,b8ed547
