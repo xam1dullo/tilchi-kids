@@ -187,3 +187,80 @@ describe("speech startup", () => {
     expect(fallback).toHaveBeenCalledOnce();
   });
 });
+
+describe("chest sounds", () => {
+  function installAudio() {
+    vi.useFakeTimers();
+    const createOscillator = vi.fn(() => ({
+      frequency: { setValueAtTime: vi.fn() },
+      start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(),
+      onended: null as (() => void) | null,
+    }));
+    const createGain = vi.fn(() => ({
+      gain: {
+        setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      },
+      connect: vi.fn(), disconnect: vi.fn(),
+    }));
+    vi.stubGlobal("window", {
+      location: { search: "" },
+      AudioContext: class {
+        currentTime = 10;
+        createOscillator = createOscillator;
+        createGain = createGain;
+      },
+    });
+    return { createOscillator, createGain };
+  }
+
+  it("matches the latch, opening and sticker and releases finished notes", async () => {
+    const { createOscillator, createGain } = installAudio();
+    const { playChest } = await import("./sound");
+    const cancel = playChest(false);
+    const notes = createOscillator.mock.results.map(result => result.value);
+    expect(notes.map(note => note.start.mock.calls[0][0])).toEqual(expect.arrayContaining([10.1, 10.34, 10.8]));
+    for (const note of notes) {
+      expect(note.stop.mock.calls[0][0]).toBeLessThanOrEqual(11.15);
+      note.onended?.();
+      expect(note.disconnect).toHaveBeenCalledOnce();
+    }
+    cancel();
+    expect(vi.getTimerCount()).toBe(0);
+    for (const { value } of createGain.mock.results) expect(value.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("skips muted playback and cancels pending notes exactly once", async () => {
+    const { createOscillator } = installAudio();
+    const { playChest } = await import("./sound");
+    playChest(true)();
+    expect(createOscillator).not.toHaveBeenCalled();
+    const cancel = playChest(false);
+    cancel();
+    cancel();
+    for (const { value } of createOscillator.mock.results) {
+      expect(value.stop).toHaveBeenLastCalledWith();
+      expect(value.disconnect).toHaveBeenCalledOnce();
+    }
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not let suspended audio play after the reveal", async () => {
+    const { createOscillator } = installAudio();
+    const { playChest } = await import("./sound");
+    playChest(false);
+    vi.advanceTimersByTime(1150);
+    for (const { value } of createOscillator.mock.results) {
+      expect(value.disconnect).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("still lets the child leave when audio devices are blocked", async () => {
+    vi.stubGlobal("window", {
+      location: { search: "" },
+      AudioContext: class { constructor() { throw new Error("denied"); } },
+    });
+    const { playChest } = await import("./sound");
+    expect(() => playChest(false)()).not.toThrow();
+  });
+});
