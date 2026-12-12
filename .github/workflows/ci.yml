@@ -24,6 +24,16 @@ jobs:
       - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm build
+      - name: Bundle API without deploying
+        run: pnpm --dir apps/api exec wrangler deploy --dry-run --env="" --outdir dist
+      - name: Save web and API bundles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tilchi-kids-build
+          if-no-files-found: error
+          path: |
+            apps/web/dist/
+            apps/api/dist/index.js
 
   ui-lint:
     runs-on: ubuntu-latest
