@@ -1,0 +1,86 @@
+.notebook {
+  width: min(100% - 32px, 1000px);
+  margin: 32px auto 64px;
+  font-variant-numeric: tabular-nums;
+}
+.notebook header, .notebook .check {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.notebook header { margin-bottom: 28px }
+.notebook header svg { flex: none }
+.notebook :is(.spread,.stack,.sheet,.results,.pair,.coverage) {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+.notebook .spread {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+}
+.notebook .stack { gap: 24px }
+.notebook .sheet {
+  background: var(--white);
+  padding: 28px;
+  border-radius: var(--radius-cover);
+}
+.notebook form { max-width: 620px; margin: auto }
+.notebook .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.notebook :is(label,summary) { font-weight: 700; cursor: pointer }
+.notebook summary { padding-block: 10px }
+.notebook details p { margin-bottom: 12px }
+.notebook :is(button,.upload,input,select) {
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-control);
+  min-height: 50px;
+  width: 100%;
+  padding: 10px;
+  cursor: pointer;
+}
+.notebook :is(select,input) { margin-top: 6px }
+.notebook input[type=number] { cursor: text }
+.notebook input[type=checkbox] {
+  width: 24px;
+  min-height: 24px;
+  accent-color: var(--leaf);
+  margin: 0;
+}
+.notebook .check { min-height: 48px }
+.notebook .upload { position: relative; display: grid; place-items: center }
+.notebook input[type=file] { position: absolute; inset: 0; margin: 0; height: 100%; opacity: 0 }
+.notebook :is(.upload:focus-within,:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px }
+.notebook .primary, .notebook aside > button { background: var(--ink); color: var(--white) }
+.notebook :is(button:enabled:hover,.upload:hover) { background: var(--green); color: var(--action-ink) }
+.notebook button:disabled { background: var(--surface-lip); color: var(--ink); cursor: not-allowed }
+.notebook .coverage > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 90px 50px repeat(6,1fr);
+  gap: 6px;
+}
+.notebook .coverage span { background: var(--white); height: 18px; border-radius: 4px }
+.notebook .coverage .filled { background: var(--ink) }
+.notebook table { border-spacing: 0 4px; text-align: center }
+.notebook tbody th { text-align: left; font-weight: 400 }
+@media (max-width: 880px) {
+  .notebook { max-width: 560px; margin-top: 18px }
+  .notebook .spread { grid-template-columns: 1fr; gap: 24px }
+  .notebook .sheet { padding: 18px }
+  .notebook header { margin-bottom: 16px }
+  .notebook header svg { width: 58px; height: 58px }
+  .notebook h1 { font-size: var(--t-lg) }
+}
+@media (max-width: 480px) {
+  .notebook .pair { grid-template-columns: 1fr }
+  .notebook table { font-size: var(--t-sm) }
+}

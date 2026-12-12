@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
-  build: { rolldownOptions: { input: ["index.html", "privacy.html"] } },
+  build: { rolldownOptions: { input: ["index.html", "privacy.html", "pilot.html"] } },
   server: {
     port: 5176,
   },
