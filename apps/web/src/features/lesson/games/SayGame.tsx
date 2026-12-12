@@ -1,3 +1,5 @@
+import { Hero } from "../../profile/Hero";
+import { StepTrack } from "../StepTrack";
 import { course } from "../../../course";
 import { useEffect, useRef, useState } from "react";
 import type { VocabEntry } from "../../../api";
@@ -183,6 +185,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
           {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
         </IconButton>
       </header>
+      <StepTrack label={t("Raund progressi")} completed={step} total={round.length} />
 
       <section className="pavilion-table say-stage">
         <h1>{t("Ayt")}</h1>
@@ -195,7 +198,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
               <strong className="say-word" lang={course}>{word.en}</strong>
             )}
             <div className={`tilchi-dialogue${feedback === "correct" ? " say-correct" : ""}`}>
-              <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
+              <Hero id="fox" size={48} />
               <p role="status">{t(playbackFailed ? "Ovoz ishlamadi. Soʻzni oʻqib koʻr." : statusText)}</p>
             </div>
 
@@ -248,7 +251,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
         ) : (
           <>
             <div className="tilchi-dialogue">
-              <img src="/art/tilchi-mascot.jpg" alt="Tilchi" width="48" height="48" />
+              <Hero id="fox" size={48} />
               <p>{t(correct > 0 ? `${correct} ta soʻzni topding!` : "Aytish mashqi tugadi!")}</p>
             </div>
             <div className="pavilion-actions">

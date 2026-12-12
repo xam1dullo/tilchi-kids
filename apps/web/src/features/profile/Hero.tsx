@@ -1,20 +1,18 @@
-import { useId } from 'react';
 import type { HeroId } from './profile';
 
 const coats = {
-  owl: ['#cfe757', '#88b937', '#46702c'],
-  fox: ['#ffca68', '#ef8132', '#ba4828'],
-  rabbit: ['#fff9e5', '#eaccac', '#b88263'],
-  bear: ['#e9ae62', '#bf733b', '#783f2c'],
+  owl: '#6786ed',
+  fox: '#ff9335',
+  rabbit: '#ffe3c9',
+  bear: '#cd8347',
 };
 
-const ink = '#362522';
+const ink = '#162653';
 
 function Eye({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <ellipse rx="8" ry="10" fill={ink} />
-      <path d="M-6 4Q0 8 6 4Q0 13-6 4" fill="#aa7044" />
       <circle cx="-2.3" cy="-4" r="2.8" fill="white" />
       <circle cx="3" cy="4" r="1.2" fill="white" />
     </g>
@@ -33,7 +31,7 @@ function Owl({ coat, cream }: Paint) {
       <path d="M50 76Q60 100 70 76" fill="#ae4b25" />
       <path d="M49 75Q60 59 71 75Q60 84 49 75" fill="#ffae29" />
       <path d="M55 72Q59 67 63 71Z" fill="#ffe59a" />
-      <path d="M30 40Q39 28 47 42Q39 37 30 40M73 42Q81 28 90 40Q81 37 73 42" fill="#476128" />
+      <path d="M30 40Q39 28 47 42Q39 37 30 40M73 42Q81 28 90 40Q81 37 73 42" fill={ink} />
     </>
   );
 }
@@ -43,14 +41,24 @@ type Paint = { coat: string; cream: string };
 function Fox({ coat, cream }: Paint) {
   return (
     <>
+      <path fill="#284ed6" d="M32 94H88L85 101Q103 94 118 99L111 106L117 114Q98 114 85 108Q59 125 32 110Z" />
       <path fill={coat} d="M14 57C9 41 6 8 14 7Q22 5 43 26Q60 21 77 26Q98 5 106 7C114 8 111 41 106 57L118 70L107 82L114 81Q92 110 60 110T6 81L13 82L2 70Z" />
-      <path fill="#873d2b" d="M21 46Q15 28 18 18Q26 20 35 32M99 46Q105 28 102 18Q94 20 85 32" />
+      <path fill="#b9432d" d="M21 46Q15 28 18 18Q26 20 35 32M99 46Q105 28 102 18Q94 20 85 32" />
       <path fill={cream} d="M3 70Q28 63 47 77Q60 68 73 77Q92 63 117 70L104 82L112 81Q92 108 60 108T8 81L16 82Z" />
+      <path fill={ink} d="M11 39Q60 15 109 39V48Q60 24 11 48Z" />
+      {[42, 78].map(cx => (
+        <g key={cx} transform={`translate(${cx} 28) rotate(${cx === 42 ? -12 : 12})`}>
+          <rect x="-18" y="-14" width="36" height="28" rx="13" fill={ink} />
+          <rect x="-14" y="-10" width="28" height="20" rx="9" fill="#68c5ff" />
+          <path fill="white" d="M-12 0Q-11-9-2-8L-10 3ZM-6 6L4-7H8L-2 6Z" />
+        </g>
+      ))}
       <path fill="#fff2c7" d="M28 51Q33 39 42 45Q34 46 28 51M92 51Q87 39 78 45Q86 46 92 51" />
       <Eye x={39} y={61} />
       <Eye x={81} y={61} />
       <path d="M51 78C52 73 68 73 69 78Q60 94 51 78" fill={ink} />
-      <path d="M49 88Q55 94 60 85Q65 94 71 88" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+      <path d="M47 86Q60 91 73 86Q60 111 47 86" fill={ink} />
+      <path d="M53 94Q60 89 67 94Q60 102 53 94" fill="#f87569" />
     </>
   );
 }
@@ -95,24 +103,10 @@ function Bear({ coat, cream }: Paint) {
 const portraits = { owl: Owl, fox: Fox, rabbit: Rabbit, bear: Bear };
 
 export function Hero({ id, size }: { id: HeroId; size: number }) {
-  const key = useId();
   const Portrait = portraits[id];
-  const [light, mid, shadow] = coats[id];
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
-      <defs>
-        <radialGradient id={key} cx=".37" cy=".22" r=".8">
-          <stop stopColor={light} />
-          <stop offset=".7" stopColor={mid} />
-          <stop offset="1" stopColor={shadow} />
-        </radialGradient>
-        <radialGradient id={key + '-cream'} cy=".32" r=".72">
-          <stop stopColor="#fffdf0" />
-          <stop offset=".72" stopColor="#ffeabf" />
-          <stop offset="1" stopColor="#e9b879" />
-        </radialGradient>
-      </defs>
-      <Portrait coat={`url(#${key})`} cream={`url(#${key}-cream)`} />
+      <Portrait coat={coats[id]} cream="#fff6dc" />
     </svg>
   );
 }

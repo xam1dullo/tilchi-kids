@@ -1,29 +1,32 @@
-/* Garden uses the original paper and leaf palette in styles.css.
-   Keep the semantic aliases in one place so every screen follows the choice. */
 [data-theme="ocean"] {
-  --paper-light: #f5fcff;
-  --paper: #dceef6;
-  --paper-deep: #bbd9e8;
-  --leaf-light: #84e1d5;
-  --leaf: #236078;
-  --forest: #103c56;
+  --brand: #006b80;
+  --paper-light: #fff;
+  --paper: #e1f6fa;
+  --paper-deep: #bde6f1;
+  --forest: #0f374c;
+  --accent: #ffcb69;
 }
 
 [data-theme="berry"] {
-  --paper-light: #fff8f8;
-  --paper: #f7e4e9;
-  --paper-deep: #ebc7d3;
-  --leaf-light: #ffb8be;
-  --leaf: #924362;
-  --forest: #58213e;
+  --brand: #9c3163;
+  --paper-light: #fff;
+  --paper: #fff1f6;
+  --paper-deep: #f3d2e1;
+  --forest: #552243;
+  --accent: #ffc559;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme="ocean"] {
-    --surface: #092738;
+    --brand: #90e7f6;
+    --white: #123e51;
+    --surface: #082737;
+    --surface-lip: #245a71;
   }
-
   [data-theme="berry"] {
-    --surface: #36162a;
+    --brand: #ffb6d2;
+    --white: #542742;
+    --surface: #36172d;
+    --surface-lip: #773f63;
   }
 }

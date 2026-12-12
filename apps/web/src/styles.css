@@ -1,25 +1,29 @@
+/* Flight palette. Keep the semantic aliases used by learning games. */
 :root {
-  --paper-light: #fffaf0;
-  --paper: #f5ebd5;
-  --paper-deep: #e6d8b8;
-  --leaf-light: #c8d88f;
-  --leaf: #47683b;
-  --forest: #243b29;
+  --garden-brand: #284ed6;
+  --brand: var(--garden-brand);
+  --brand-ink: #fff;
+  --accent: #ffbe43;
+  --paper-light: #fff;
+  --paper: #edf5ff;
+  --paper-deep: #d3e4fc;
+  --leaf-light: var(--accent);
+  --leaf: var(--brand);
+  --forest: #122c58;
 
   --white: var(--paper-light);
   --surface: var(--paper);
   --surface-lip: var(--paper-deep);
   --ink: var(--forest);
-  --green: var(--leaf-light);
-  --green-lip: var(--forest);
+  --green: var(--accent);
+  --green-lip: var(--brand);
   --blue: var(--paper-deep);
-  --blue-lip: var(--leaf);
-  --action-ink: var(--forest);
-  --radius-control: 12px;
-  --radius-panel: 18px;
-  --radius-cover: 24px;
+  --blue-lip: var(--brand);
+  --action-ink: #142d56;
+  --radius-control: 16px;
+  --radius-panel: 24px;
+  --radius-cover: 32px;
   --chrome: var(--white);
-
   --t-sm: .875rem;
   --t-md: 1.125rem;
   --t-lg: 1.5rem;
@@ -29,13 +33,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --white: var(--forest);
-    --surface: #18291d;
-    --surface-lip: var(--leaf);
-    --ink: var(--paper-light);
-    --green-lip: var(--paper-deep);
-    --blue: var(--leaf);
-    --blue-lip: var(--leaf-light);
+    --garden-brand: #a9c7ff;
+    --brand-ink: #102044;
+    --white: #172f55;
+    --surface: #0c1d3b;
+    --surface-lip: #324d77;
+    --ink: #f5f9ff;
+    --blue: var(--surface-lip);
   }
 }
 
@@ -52,6 +56,7 @@ html {
 
 body {
   margin: 0;
+  font-synthesis: none;
   font-family: "Nunito", "Arial Rounded MT Bold", sans-serif;
   font-weight: 400;
   font-size: var(--t-md);
@@ -62,6 +67,7 @@ body {
 
 h1 {
   margin: 0;
+  letter-spacing: -.035em;
   font-size: var(--t-xl);
   font-weight: 700;
   line-height: 1.15;
@@ -108,18 +114,12 @@ p {
   text-align: left;
 }
 
-.nav-item:hover {
-  background: var(--surface);
+.nav-item:hover { background: var(--surface) }
+.nav-item-active, .nav-item-active:hover {
+  background: var(--brand);
+  color: var(--brand-ink);
 }
-
-.nav-item-active {
-  background: var(--blue);
-  color: var(--ink);
-}
-
-.nav-item-active:hover {
-  background: var(--blue);
-}
+.nav-item-active svg { color: var(--brand-ink) }
 
 .stage {
   min-width: 0;
@@ -193,9 +193,9 @@ p {
 }
 
 .btn.btn-green {
-  background: var(--ink);
-  color: var(--white);
-  box-shadow: none;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--brand), var(--action-ink) 38%);
 }
 
 .btn-blue {
@@ -879,9 +879,7 @@ p {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 6px;
-  background: var(--surface);
-  border-radius: 14px;
+  padding: 0;
 }
 
 .script-btn {
@@ -899,9 +897,8 @@ p {
 }
 
 .script-btn[aria-pressed="true"] {
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--surface-lip);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 
 .lesson-header strong {

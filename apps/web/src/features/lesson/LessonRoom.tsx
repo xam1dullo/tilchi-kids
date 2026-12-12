@@ -1,8 +1,11 @@
+import { Hero } from "../profile/Hero";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { IconButton } from "../../components/IconButton";
 import type { GameItem, LessonDetail, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import {
+  IconCheck,
+  IconNext,
   IconClose,
   IconDrop,
   IconHelp,
@@ -18,7 +21,7 @@ import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { MemoryMatchGame } from "./games/MemoryMatchGame";
 import { SentenceBuilderGame } from "./games/SentenceBuilderGame";
 
-import "./lesson.css";
+import { StepTrack } from "./StepTrack";
 
 type Props = {
   t: (text: string) => string;
@@ -157,6 +160,8 @@ export function LessonRoom({
 
   return (
     <main className={`study-scene${isGarden ? " study-orchard" : ""}`}>
+      <span className="study-cloud" aria-hidden="true" />
+      <span className="study-cloud" aria-hidden="true" />
       <div className="lesson-stage play-arena study-sheet">
         <header className="lesson-header">
           <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
@@ -176,16 +181,7 @@ export function LessonRoom({
         </header>
 
         <div className="arena-progress">
-          <div
-            className="track arena-track"
-            role="progressbar"
-            aria-label={t("Raund progressi")}
-            aria-valuemin={0}
-            aria-valuemax={goal || 1}
-            aria-valuenow={progress}
-          >
-            <div className="fill" style={{ width: `${(progress / Math.max(1, goal)) * 100}%` }} />
-          </div>
+          <StepTrack label={t("Raund progressi")} completed={progress} total={goal} current={step} />
           <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
         </div>
 
@@ -284,6 +280,7 @@ export function LessonRoom({
                     ].filter(Boolean).join(" ")}
                     onClick={() => onSelectChoice(opt.id)}
                   >
+                    {selectedChoice === opt.id && checkResult?.correct && <IconCheck size={24} />}
                     <span className="tile-key num" aria-hidden="true">Alt+{idx + 1}</span>
                     <span className="visual-lg" aria-hidden="true">
                       <WordVisual visual={opt.visual} />
@@ -478,7 +475,7 @@ export function LessonRoom({
           <footer className="study-footer">
             {checkResult && (
               <div className="arena-feedback" role="status">
-                <img src="/art/tilchi-mascot.jpg" alt="" width="48" height="48" />
+                <Hero id="fox" size={48} />
                 <div>
                   <strong>{t(checkResult.feedbackUz)}</strong>
                   {combo >= 2 && <small>{t(`${combo} ketma-ket!`)}</small>}
@@ -496,6 +493,7 @@ export function LessonRoom({
               } : checkResult ? onNext : onCheck}
             >
               {t(introduction ? "Soʻzni tuzish" : checkResult ? "Davom etish" : currentItem.type === "learn_card" ? "Tushundim" : "Tekshirish")}
+              {introduction || checkResult || currentItem.type === "learn_card" ? <IconNext /> : <IconCheck />}
             </button>
           </footer>
         )}

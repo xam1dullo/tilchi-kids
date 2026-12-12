@@ -17,6 +17,15 @@ type Props = {
 
 const headings = ["Tanishamiz!", "Sevimli narsalarim", "Mening olamim", "Hammasi tayyor!"];
 
+function PilotBadge() {
+  return (
+    <svg aria-hidden="true" width="54" height="30" viewBox="0 0 54 30" fill="var(--accent)">
+      <path d="m27 1 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" />
+      <path d="M0 10h9l5 5H5Zm6 8h11l-1 5h-4ZM54 10h-9l-5 5h9Zm-6 8H37l1 5h4Z" />
+    </svg>
+  );
+}
+
 function Choice({ selected, onChoose, children }: {
   selected: boolean;
   onChoose: () => void;
@@ -55,15 +64,24 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
       if (last) onSave({ ...draft, nickname });
       else move(step + 1);
     }}>
-      <div ref={top} className="learner-tools">
-        <strong>{t("Qadam")} {step + 1} / {headings.length}</strong>
+      <div ref={top} className="learner-passport">
+        <PilotBadge />
+        <strong>{t("Sayohat pasporti")}</strong>
+      </div>
+      <div className="learner-tools">
+        <strong>
+          <span className="learner-progress" aria-hidden="true">
+            {headings.map((label, i) => <span key={label} data-reached={i <= step} />)}
+          </span>
+          {t("Qadam")} {step + 1} / {headings.length}
+        </strong>
         <button type="button" onClick={() => {
           onPreview(initial?.theme ?? defaultLearner.theme);
           onSkip();
         }}>{t(initial ? "Bekor qilish" : "Oʻtkazib yuborish")}</button>
       </div>
       <div className="learner-heading">
-        {step === 0 && <Hero id={draft.hero} size={104} />}
+        {step === 0 && <div className="learner-pilot"><Hero id={initial?.hero ?? "fox"} size={128} /></div>}
         <h1 ref={title} tabIndex={-1} aria-live="polite">{t(headings[step])}</h1>
       </div>
 
@@ -128,7 +146,7 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
       </>}
 
       {last && <div className="learner-summary">
-        <Hero id={draft.hero} size={132} />
+        <div className="learner-pilot"><Hero id={draft.hero} size={132} /></div>
         <h2>{nickname || t("Bilimdon")}{draft.age && ` · ${draft.age} ${t("yosh")}`}</h2>
         {bio && <p>{t(bio)}</p>}
         {topic && <p>{t("Birinchi mavzu")} · <strong>{t(topic)}</strong></p>}

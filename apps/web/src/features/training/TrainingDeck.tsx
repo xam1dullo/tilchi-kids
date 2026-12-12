@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReviewRating, TrainingCard } from "../../api";
 import { course } from "../../course";
+import { StepTrack } from "../lesson/StepTrack";
 import "./training.css";
 import { WordVisual } from "../../components/WordVisual";
-import { IconCheck, IconClose, IconSpeaker, IconSpeakerOff } from "../../icons";
+import { IconCards, IconCheck, IconClose, IconNext, IconSpeaker, IconSpeakerOff } from "../../icons";
 import { playTone, speakEnglish, stopSpeech } from "../../sound";
 
 type Props = {
@@ -120,7 +121,7 @@ export function TrainingDeck({
             className="btn btn-green btn-full"
             onClick={() => onFinish(reviews)}
           >
-            {t(busy ? "Saqlanmoqda..." : "Natijani saqlash")}
+            {t(busy ? "Saqlanmoqda..." : "Natijani saqlash")} <IconNext />
           </button>
         </section>
       </main>
@@ -164,7 +165,10 @@ export function TrainingDeck({
         >
           <IconClose />
         </button>
-        <strong>{t("Kartochkalar")}</strong>
+        <strong>
+          {t("Kartochkalar")}
+          <span className="num stat-key">{index + 1}/{cards.length}</span>
+        </strong>
         <button
           type="button"
           aria-label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
@@ -174,21 +178,9 @@ export function TrainingDeck({
         >
           {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
         </button>
-        <span className="num stat-key">
-          {index + 1}/{cards.length}
-        </span>
       </header>
 
-      <div
-        className="track"
-        role="progressbar"
-        aria-label={t("Takrorlash jarayoni")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-      >
-        <div className="fill" style={{ width: `${pct}%` }} />
-      </div>
+      <StepTrack label={t("Takrorlash jarayoni")} completed={index} total={cards.length} percent={pct} />
 
       <section className="flashcard">
         <div className="row-between" style={{ width: "100%" }}>
@@ -206,7 +198,7 @@ export function TrainingDeck({
         <div className="speaker-row">
           <button
             type="button"
-            className="btn btn-surface"
+            className="btn btn-blue"
             onClick={() => play()}
           >
             <IconSpeaker />
@@ -224,8 +216,10 @@ export function TrainingDeck({
         {audioFailed && <p role="status">{t("Ovoz chiqmadi. Soʻzni oʻqib koʻr.")}</p>}
         {revealed ? (
           <div className="training-answer" aria-live="polite">
-            <h2>{t(current.word.uz)}</h2>
-            {current.word.phoneticUz && <small>[{t(current.word.phoneticUz)}]</small>}
+            <div className="training-meaning">
+              <h2>{t(current.word.uz)}</h2>
+              {current.word.phoneticUz && <small>[{t(current.word.phoneticUz)}]</small>}
+            </div>
             <strong lang={course}>{current.word.exampleEn}</strong>
             <p>{t(current.word.exampleUz)}</p>
             <button
@@ -245,7 +239,7 @@ export function TrainingDeck({
               className="btn btn-green btn-full"
               onClick={() => setRevealed(true)}
             >
-              {t("Tarjimasini koʻrish")}
+              <IconCards /> {t("Tarjimasini koʻrish")}
             </button>
           </>
         )}
@@ -273,7 +267,7 @@ export function TrainingDeck({
             className="btn btn-green"
             onClick={() => handleRate("easy")}
           >
-            {t("Oson")}
+            {t("Oson")}<IconCheck size={20} />
           </button>
         </div>
       )}

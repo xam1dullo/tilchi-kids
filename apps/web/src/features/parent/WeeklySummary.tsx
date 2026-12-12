@@ -38,7 +38,8 @@ export function WeeklySummary({ rows, language, t }: {
   }, [now]);
 
   const report = weeklyReport(rows, now);
-  const { current: week } = report;
+  const { current: week, dailyLessons } = report;
+  const peak = Math.max(1, ...dailyLessons.map((entry) => entry.lessons));
   const text = weeklyText(report, language, t);
 
   return (
@@ -50,6 +51,20 @@ export function WeeklySummary({ rows, language, t }: {
       ) : (
         <>
           <p>{activityText(report, t)}</p>
+          <figure className="family-week">
+            <figcaption>{t("Tugatilgan darslar")}</figcaption>
+            <dl className="num">
+              {dailyLessons.map(({ day, lessons }) => (
+                <div key={day}>
+                  <dt><time dateTime={day}>{day.slice(8)}<span>.{day.slice(5, 7)}</span></time></dt>
+                  <dd>
+                    {lessons}
+                    <span aria-hidden="true" style={{ height: 56 * lessons / peak }} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </figure>
           <AnswerCounts counts={week} t={t} />
           {report.comparison && <p>{comparisonText(report, t)}</p>}
           <button type="button" className="btn btn-surface" onClick={async () => setAction(await sendReport(text))}>

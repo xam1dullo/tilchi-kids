@@ -5,27 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Maxfiylik siyosati | Tilchi Kids</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/flight-icon.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#edf5ff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1d3b" />
     <meta name="description" content="Tilchi Kids oʻqish natijalari, ovoz va hisob maʼlumotlarini qanday saqlashi va oʻchirish tartibi." />
     <link rel="stylesheet" href="/src/font.css" />
+    <link rel="stylesheet" href="/src/styles.css" />
     <style>
-      :root { color-scheme: light dark; --bg: #fffaf0; --fg: #243b29; --muted: #47683b; --accent: #47683b; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #18291d; --fg: #fffaf0; --muted: #f5ebd5; --accent: #c8d88f; } }
-      /* Same font stack and --t-* sizes as src/styles.css (ui-policy.json). */
-      html { background: var(--bg); }
-      body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Nunito", "Arial Rounded MT Bold", sans-serif; font-size: 18px; line-height: 1.6; }
-      main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
-      h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
-      h2 { font-size: 24px; margin: 32px 0 8px; }
-      .meta { color: var(--muted); margin: 0 0 24px; }
-      a { color: var(--accent); }
+      html { scroll-padding-top: 24px; }
+      main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; overflow-wrap: anywhere; }
+      header, header strong { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+      h1 { margin: 24px 0 8px; }
+      h2 { margin: 36px 0 12px; }
+      .meta { font-size: var(--t-sm); margin: 0 0 24px; }
+      main p, li { line-height: 1.6; }
+      p + p, li + li { margin-top: 12px; }
+      ul { padding-left: 22px; }
+      li::marker { color: var(--brand); }
+      nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; }
+      a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--brand); text-underline-offset: 4px; }
+      a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+      @media (max-width: 500px) { header a { font-size: var(--t-sm); } h1 { font-size: var(--t-lg); } }
     </style>
   </head>
   <body>
     <main>
+      <header>
+        <strong><img src="/favicon.svg" alt="" width="32" height="32" />Tilchi Kids</strong>
+        <a href="/#parent">← Ota-ona paneli</a>
+      </header>
       <h1>Maxfiylik siyosati</h1>
-      <p class="meta">Tilchi Kids · 2026-yil 12-dekabrda yangilangan</p>
+      <p class="meta">2026-yil 12-dekabrda yangilangan</p>
 
       <p>Tilchi Kids bolalarga ingliz va rus tillarini oʻyin orqali oʻrgatadi. Biz faqat ilova ishlashi uchun kerak boʻlgan eng kam maʼlumotni saqlaymiz. Reklama koʻrsatmaymiz va maʼlumotni hech kimga sotmaymiz.</p>
+
+      <nav aria-label="Boʻlimlarga oʻtish">
+        <a href="#voice">Ovoz va mikrofon</a>
+        <a href="#delete">Maʼlumotlarni oʻchirish</a>
+        <a href="#sharing">Ulashish</a>
+      </nav>
 
       <h2>Qanday maʼlumot saqlanadi</h2>
       <ul>
@@ -44,16 +62,19 @@
         <li>Reklama yoki kuzatuv cookie-lari va uchinchi tomon analitikasi yoʻq.</li>
       </ul>
 
-      <h2>Ovoz va mikrofon</h2>
-      <p>Soʻzlarni tinglash uchun tayyor audio yoki brauzerning nutq sintezi ishlatiladi. «Ayt» oʻyinida yoki «Aytib koʻr» mashqida bola mikrofonga gapirsa, nutqni brauzerning nutqni tanish xizmati matnga aylantiradi. Chromeʼda bu xizmat ovozni Google serverlariga yuboradi. «Shu qurilmada yozish» yoki «Ayt va ovozingni eshit» orqali 6 soniyagacha yozib, shu brauzerda eshitish mumkin. Bu yozuv serverga yuborilmaydi va soʻz yoki sahifa almashganda oʻchiriladi. Tashqi nutq xizmati dastlab oʻchiq. Ota-ona boʻlimida uni yoqish yoki oʻchirish mumkin. Mikrofon faqat tugma bosilganda va brauzer ruxsatidan keyin yoqiladi.</p>
+      <h2 id="voice">Ovoz va mikrofon</h2>
+      <p>Soʻzlarni tinglash uchun tayyor audio yoki brauzerning nutq sintezi ishlatiladi.</p>
+      <p><strong>Nutqni tanish.</strong> «Ayt» oʻyinida yoki «Aytib koʻr» mashqida bola mikrofonga gapirsa, nutqni brauzerning nutqni tanish xizmati matnga aylantiradi. Chromeʼda bu xizmat ovozni Google serverlariga yuboradi.</p>
+      <p><strong>Qurilmada yozish.</strong> «Shu qurilmada yozish» yoki «Ayt va ovozingni eshit» orqali 6 soniyagacha yozib, shu brauzerda eshitish mumkin. Bu yozuv serverga yuborilmaydi va soʻz yoki sahifa almashganda oʻchiriladi.</p>
+      <p><strong>Ruxsat.</strong> Tashqi nutq xizmati dastlab oʻchiq. Ota-ona boʻlimida uni yoqish yoki oʻchirish mumkin. Mikrofon faqat tugma bosilganda va brauzer ruxsatidan keyin yoqiladi.</p>
 
       <h2>Maʼlumot qayerda turadi va kim koʻradi</h2>
       <p>Maʼlumotlar Cloudflare (AQSh kompaniyasi) serverlaridagi bazada, Oʻzbekistondan tashqarida saqlanadi. Xatolarni aniqlash uchun server soʻrov jurnallarini (vaqt, IP manzil, soʻralgan sahifa, xato turi) 7 kungacha saqlaydi. Google orqali kirish uchun Google xizmatidan foydalanamiz. Shriftlar saytning oʻzidan yuklanadi. Maʼlumotlarni boshqa hech kimga bermaymiz.</p>
 
-      <h2>Qancha vaqt saqlanadi va qanday oʻchiriladi</h2>
+      <h2 id="delete">Qancha vaqt saqlanadi va qanday oʻchiriladi</h2>
       <p>Oʻqish natijalari siz oʻchirmaguningizcha saqlanadi. Ilovadagi <strong>Ota-ona → Maʼlumotlarni oʻchirish</strong> tugmasi joriy profilga tegishli har ikki kurs natijalari, sessiyalar va bogʻlangan Google identifikatorini darhol va butunlay oʻchiradi.</p>
 
-      <h2>Hisobot va havolalarni ulashish</h2>
+      <h2 id="sharing">Hisobot va havolalarni ulashish</h2>
       <p>Oxirgi dars hisobotini nusxalash tugmasi dars nomi, javoblar soni va takrorlash uchun misollarni qurilma buferiga joylaydi. Haftalik hisobotda kurs, sanalar va umumiy natijalar bor. Bolaning ismi va hisob identifikatori ikkala hisobotga ham kiritilmaydi.</p>
       <p>«Telegram orqali ulashish» tugmasini bosganingizda qurilmaning ulashish oynasi ochiladi. U ishlamasa, hisobot matni qurilma buferiga nusxalanadi yoki qoʻlda nusxalash uchun koʻrsatiladi. Ilova hisobotni avtomatik yubormaydi. Kurs havolasida faqat tanlangan til koʻrsatiladi. Hisobot yoki havolani kimga yuborishni oʻzingiz tanlaysiz.</p>
 

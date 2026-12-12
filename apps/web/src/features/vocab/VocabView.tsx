@@ -7,6 +7,8 @@ import { type EchoControl, LocalEcho } from "./LocalEcho";
 import { WordVisual } from "../../components/WordVisual";
 import {
   IconCards,
+  IconCheck,
+  IconStar,
   IconMic,
   IconPause,
   IconPlay,
@@ -237,12 +239,19 @@ export function VocabView({
     };
   }
 
+  const learnedCount = byTopic.filter(w => w.learned).length;
   const reviewCount = byTopic.filter((w) => w.needsReview).length;
 
   return (
     <section className="card vocab-page">
       <div className="row-between">
-        <h1>{t("Mening lugʻatim")}</h1>
+        <div className="vocab-heading">
+          <h1>{t("Mening lugʻatim")}</h1>
+          <small className="num">
+            <IconStar filled={learnedCount > 0} size={18} />
+            {t("Oʻrganganlarim")} {learnedCount}/{byTopic.length}
+          </small>
+        </div>
         <div className="row vocab-actions">
           <button
             type="button"
@@ -305,180 +314,200 @@ export function VocabView({
             }}
           >
             <option value="all">{t("Hammasi")} ({byTopic.length})</option>
-            <option value="learned">{t("Oʻrganganlarim")} ({byTopic.filter((w) => w.learned).length})</option>
-            <option value="new">{t("Yangi")} ({byTopic.filter((w) => !w.learned).length})</option>
+            <option value="learned">{t("Oʻrganganlarim")} ({learnedCount})</option>
+            <option value="new">{t("Yangi")} ({byTopic.length - learnedCount})</option>
             {(reviewCount > 0 || vocabFilter === "review") && (
               <option value="review">{t("Takrorlash")} ({reviewCount})</option>
             )}
           </select>
         </div>
+
+        <div className="topic-filter vocab-search">
+          <label htmlFor="vocab-search">{t("Soʻz qidirish")}</label>
+          <input id="vocab-search" className="input" type="search"
+            placeholder={t("Soʻz, tarjima yoki talaffuzni qidir")} value={search}
+            onChange={event => {
+              resetPractice();
+              setSearch(event.target.value);
+              setPage(0);
+              setActiveWordId(null);
+            }}
+          />
+        </div>
       </div>
 
-      <input className="input" type="search" aria-label={t("Soʻz qidirish")}
-        placeholder={t("Soʻz, tarjima yoki talaffuzni qidir")} value={search}
-        onChange={event => {
-          resetPractice();
-          setSearch(event.target.value);
-          setPage(0);
-          setActiveWordId(null);
-        }}
-      />
+      {filtered.length === 0 && (
+        <div className="row">
+          <p role="status">{t("Soʻz topilmadi. Yozuvni yoki mavzuni tekshir.")}</p>
+          <button type="button" className="btn" onClick={() => {
+            setSearch("");
+            setVocabFilter("all");
+            setVocabTopicId("all");
+            changePage(0);
+          }}>{t("Hammasi")}</button>
+        </div>
+      )}
 
-      {filtered.length === 0 && <p role="status">{t("Soʻz topilmadi. Yozuvni yoki mavzuni tekshir.")}</p>}
-
-      {spotlight && (
-        <article
-          className="vocab-focus"
-          ref={details}
-          tabIndex={-1}
-          aria-labelledby="vocab-current"
-          onKeyDown={event => {
-            if (event.key === "Escape") returnToWords();
-          }}
-        >
-          <div className="vocab-word" aria-live="polite">
-            <span className="visual-lg">
-              <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />
-            </span>
+      <div className="vocab-library">
+        {spotlight && (
+          <article
+            className="vocab-focus"
+            ref={details}
+            tabIndex={-1}
+            aria-labelledby="vocab-current"
+            onKeyDown={event => {
+              if (event.key === "Escape") returnToWords();
+            }}
+          >
+            <div className="vocab-word" aria-live="polite">
+              <span className="visual-lg">
+                <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />
+              </span>
+              <div>
+                <h2 id="vocab-current" lang={course}>{spotlight.en}</h2>
+                <p>{t(spotlight.uz)}</p>
+                {spotlight.phoneticUz && <small>[{t(spotlight.phoneticUz)}]</small>}
+              </div>
+              <button
+                type="button"
+                className="btn btn-green icon-btn"
+                aria-label={t("Soʻzni eshitish")}
+                disabled={muted}
+                onClick={() => play(spotlight)}
+              >
+                <IconSpeaker />
+              </button>
+            </div>
             <div>
-              <h2 id="vocab-current" lang={course}>{spotlight.en}</h2>
-              <p>{t(spotlight.uz)}</p>
-              {spotlight.phoneticUz && <small>[{t(spotlight.phoneticUz)}]</small>}
+              <strong lang={course}>{spotlight.exampleEn}</strong>
+              <p>{t(spotlight.exampleUz)}</p>
             </div>
-            <button
-              type="button"
-              className="btn btn-green icon-btn"
-              aria-label={t("Soʻzni eshitish")}
-              disabled={muted}
-              onClick={() => play(spotlight)}
-            >
-              <IconSpeaker />
-            </button>
-          </div>
-          <div>
-            <strong lang={course}>{spotlight.exampleEn}</strong>
-            <p>{t(spotlight.exampleUz)}</p>
-          </div>
-          <div className="row vocab-practice">
-            <button
-              type="button"
-              className="btn btn-surface"
-              disabled={muted}
-              onClick={() => play(spotlight, true, true)}
-            >
-              <IconSpeaker />
-              <span>{t("Gapni eshitish")}</span>
-            </button>
-            {checkSpeech ? (
+            <div className="row vocab-practice">
               <button
                 type="button"
-                aria-describedby="vocab-mic-notice"
-                aria-pressed={listening}
-                className={`btn ${listening ? "btn-green" : "btn-surface"}`}
-                onClick={() => handleMicPractice(spotlight)}
+                className="btn btn-surface"
+                disabled={muted}
+                onClick={() => play(spotlight, true, true)}
               >
-                <IconMic size={18} />
-                <span>{t(listening ? "Toʻxtatish" : "Aytib koʻr")}</span>
+                <IconSpeaker />
+                <span>{t("Gapni eshitish")}</span>
               </button>
-            ) : (
-              <LocalEcho
-                key={spotlight.id}
-                ref={echo}
-                muted={muted}
-                t={t}
-                onStart={() => resetPractice(true)}
-              />
-            )}
-          </div>
-          {checkSpeech && (
-            <div className="vocab-voice">
-              <small id="vocab-mic-notice">
-                {t(checkSpeech
-                  ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
-                  : "Ovozing faqat shu qurilmada qoladi.")}
-              </small>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  resetPractice();
-                  setLocalOnly(true);
-                  onLocalOnly?.();
-                }}
-              >
-                {t(checkSpeech ? "Faqat shu qurilmada yozish" : "Talaffuzni tekshirishga qaytish")}
-              </button>
-            </div>
-          )}
-          {(muted || audioFailed) && (
-            <p ref={notice} className="vocab-notice" role="status">
-              {t(muted ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
-                : "Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}
-            </p>
-          )}
-          {speechMsg && (
-            <div
-              ref={feedback}
-              className={`mic-feedback ${speechMsg.ok ? "mic-feedback-ok" : "mic-feedback-retry"}`}
-              role="status"
-            >
-              <span>{speechMsg.text}</span>
-              {!speechMsg.ok && !muted && (
+              {checkSpeech ? (
                 <button
                   type="button"
-                  className="btn btn-surface"
-                  onClick={() => play(spotlight, false, true)}
+                  aria-describedby="vocab-mic-notice"
+                  aria-pressed={listening}
+                  className={`btn ${listening ? "btn-green" : "btn-surface"}`}
+                  onClick={() => handleMicPractice(spotlight)}
                 >
-                  <IconSpeaker size={16} />
-                  <span>{t("Tinglab qaytar")}</span>
+                  <IconMic size={18} />
+                  <span>{t(listening ? "Toʻxtatish" : "Aytib koʻr")}</span>
                 </button>
+              ) : (
+                <LocalEcho
+                  key={spotlight.id}
+                  ref={echo}
+                  muted={muted}
+                  t={t}
+                  onStart={() => resetPractice(true)}
+                />
               )}
             </div>
-          )}
-          {activeWordId && !autoPlaying && (
-            <button type="button" className="btn vocab-return" onClick={returnToWords}>
-              {t("Soʻzlarga qaytish")}
-            </button>
-          )}
-        </article>
-      )}
+            {checkSpeech && (
+              <div className="vocab-voice">
+                <small id="vocab-mic-notice">
+                  {t(checkSpeech
+                    ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
+                    : "Ovozing faqat shu qurilmada qoladi.")}
+                </small>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    resetPractice();
+                    setLocalOnly(true);
+                    onLocalOnly?.();
+                  }}
+                >
+                  {t(checkSpeech ? "Faqat shu qurilmada yozish" : "Talaffuzni tekshirishga qaytish")}
+                </button>
+              </div>
+            )}
+            {(muted || audioFailed) && (
+              <p ref={notice} className="vocab-notice" role="status">
+                {t(muted ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
+                  : "Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}
+              </p>
+            )}
+            {speechMsg && (
+              <div
+                ref={feedback}
+                className={`mic-feedback ${speechMsg.ok ? "mic-feedback-ok" : "mic-feedback-retry"}`}
+                role="status"
+              >
+                <span>{speechMsg.text}</span>
+                {!speechMsg.ok && !muted && (
+                  <button
+                    type="button"
+                    className="btn btn-surface"
+                    onClick={() => play(spotlight, false, true)}
+                  >
+                    <IconSpeaker size={16} />
+                    <span>{t("Tinglab qaytar")}</span>
+                  </button>
+                )}
+              </div>
+            )}
+            {activeWordId && !autoPlaying && (
+              <button type="button" className="btn vocab-return" onClick={returnToWords}>
+                {t("Soʻzlarga qaytish")}
+              </button>
+            )}
+          </article>
+        )}
 
-      <div className="vocab-grid">
-        {visible.map((w) => {
-          const isActive = spotlight?.id === w.id;
-          return (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={isActive}
-              className={`vocab-tile ${isActive ? "vocab-tile-active" : w.learned ? "vocab-tile-learned" : ""}`}
-              ref={isActive ? selectedTile : null}
-              onClick={() => {
-                play(w);
-                setFocusTarget("word");
-              }}
-            >
-              <span className="visual-lg">
-                <WordVisual visual={w.visual} imageUrl={w.imageUrl} />
-              </span>
-              <span lang={course}>{w.en}</span>
-              <span className="vocab-uz">{t(w.uz)}</span>
-              {w.phoneticUz && <small className="vocab-uz">[{t(w.phoneticUz)}]</small>}
-            </button>
-          );
-        })}
+        <div className="vocab-results">
+          <div className="vocab-grid">
+            {visible.map((w) => {
+              const isActive = spotlight?.id === w.id;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`vocab-tile ${isActive ? "vocab-tile-active" : w.learned ? "vocab-tile-learned" : ""}`}
+                  ref={isActive ? selectedTile : null}
+                  onClick={() => {
+                    play(w);
+                    setFocusTarget("word");
+                  }}
+                >
+                  <span className="visual-lg">
+                    <WordVisual visual={w.visual} imageUrl={w.imageUrl} />
+                  </span>
+                  <span className="vocab-name" lang={course}>
+                    {w.en}
+                    {w.learned && <IconCheck size={18} />}
+                  </span>
+                  <span className="vocab-uz">{t(w.uz)}</span>
+                  {w.phoneticUz && <small className="vocab-uz">[{t(w.phoneticUz)}]</small>}
+                </button>
+              );
+            })}
+          </div>
+          {pages > 1 && (
+            <nav className="word-pages" aria-label={t("Lugʻat sahifalari")}>
+              <button className="btn" type="button" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>
+                {t("Oldingi")}
+              </button>
+              <small aria-live="polite">{currentPage + 1} / {pages}</small>
+              <button className="btn" type="button" disabled={currentPage + 1 === pages} onClick={() => changePage(currentPage + 1)}>
+                {t("Keyingi")}
+              </button>
+            </nav>
+          )}
+        </div>
       </div>
-      {pages > 1 && (
-        <nav className="word-pages" aria-label={t("Lugʻat sahifalari")}>
-          <button className="btn" type="button" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>
-            {t("Oldingi")}
-          </button>
-          <small aria-live="polite">{currentPage + 1} / {pages}</small>
-          <button className="btn" type="button" disabled={currentPage + 1 === pages} onClick={() => changePage(currentPage + 1)}>
-            {t("Keyingi")}
-          </button>
-        </nav>
-      )}
     </section>
   );
 }

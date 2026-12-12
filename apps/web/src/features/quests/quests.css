@@ -1,54 +1,119 @@
-.garden-page .garden-week,
-.garden-page .garden-recall,
-.garden-page .garden-section {
+.garden-page :is(.garden-week, .garden-recall, .garden-section, .garden-training) {
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 
-.garden-page .garden-week {
-  padding: 20px;
-  background: var(--white);
-  border-radius: var(--radius-panel);
+.garden-page .garden-training {
+  gap: 24px;
 }
 
-.garden-week [aria-live] {
+.garden-page .garden-week,
+.garden-page .garden-recall {
+  padding: clamp(16px, 3cqi, 28px);
+  border-radius: var(--radius-panel);
+  align-content: center;
+  background: var(--white);
+}
+
+.garden-page .garden-recall {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.garden-recall .btn.btn-green {
+  color: var(--action-ink);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.garden-recall .btn-blue {
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: none;
+}
+
+.garden-page .row, .garden-week [aria-live] {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
+}
+
+.weekly-stars {
+  display: flex;
+  color: var(--brand);
+}
+
+.garden-page .btn { padding: 10px 16px; }
+.garden-page .num { white-space: nowrap; }
+.garden-page .quest-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
   align-items: center;
 }
 
-.garden-page .row { flex-wrap: wrap; gap: 12px; }
-.garden-page .btn { padding: 10px 16px; }
+.garden-page .quest-symbol, .garden-badges > div > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--white);
+  color: var(--brand);
+  border-radius: var(--radius-control);
+  grid-row: span 2;
+}
+
+.garden-page .quest-row .track, .garden-page .quest-row .fill {
+  height: 10px;
+  border-radius: 3px;
+}
+
+.garden-page .quest-row .fill { background: var(--brand); }
+.garden-page [data-done="true"] .quest-symbol,
+.garden-page [data-earned="true"] > span {
+  background: var(--accent);
+  color: var(--action-ink);
+}
+
 .garden-page .garden-badges {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
 }
 
 .garden-badges > div {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
+  align-content: start;
   gap: 0 12px;
-  padding: 10px 12px;
 }
 
-.garden-badges [data-earned="true"] {
-  background: var(--green);
-  color: var(--action-ink);
-  border-radius: var(--radius-control);
+.garden-badges > div > span { border-radius: 50%; color: var(--ink); }
+.garden-page .album-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); }
+.garden-page .album-card {
+  font-size: var(--t-md);
+  padding: 12px;
+  scroll-margin-block: 16px 100px;
 }
-
-.garden-badges > div > span:first-child { grid-row: span 2; }
-.garden-page .album-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
-.garden-page .album-card { box-shadow: none; padding: 12px; }
-.garden-page .album-card .fruit-art { width: 72px; height: 72px; object-fit: contain; }
-.garden-page .topic-filter .input { max-width: 100%; }
-
+.garden-page .album-card .fruit-art { width: 84px; height: 84px; object-fit: contain; }
+.garden-page .topic-filter { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.garden-page .topic-filter .input { max-width: 100%; min-width: 0; }
 .garden-page .album-grid[hidden] { display: none; }
-.garden-page .album-card:hover { background: var(--green); color: var(--action-ink); }
+.garden-page .album-card:hover { background: var(--accent); color: var(--action-ink); }
+
+.album-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--white);
+  border-radius: var(--radius-panel);
+}
+
+.album-empty svg { flex-shrink: 0; }
 
 .sticker-practice {
   display: grid;
@@ -69,6 +134,25 @@
 }
 
 .sticker-practice .row { justify-content: center; }
-.sticker-practice .fruit-art { width: 88px; height: 88px; object-fit: contain; }
+.sticker-practice .fruit-art { width: 104px; height: 104px; object-fit: contain; }
 .sticker-practice [role="status"]:empty { display: none; }
 .sticker-practice p { margin-top: 8px; }
+
+@container garden (min-width: 740px) {
+  .garden-page .garden-training { grid-template-columns: 1.25fr 1fr; gap: 36px; }
+  .garden-page .garden-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container garden (max-width: 520px) {
+  .garden-page .garden-copy h1 { font-size: var(--t-lg); }
+  .garden-page .topic-filter { grid-template-columns: minmax(0, 1fr); }
+  .garden-badges > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    gap: 4px;
+    font-size: var(--t-sm);
+  }
+  .garden-page .garden-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .garden-recall .btn, .sticker-practice .row .btn { flex: 1 1 100%; }
+}

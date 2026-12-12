@@ -1,12 +1,8 @@
-.reward-room .chest-trigger { padding: 0 8px; min-height: 64px }
-.chest-trigger span { width: 64px; height: 54px; margin-top: -6px }
-
 .chest-box {
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
-  background: radial-gradient(ellipse at 50% 40%, var(--white) 24%, var(--surface) 82%);
   overflow: clip;
 }
 .celebration {
@@ -20,7 +16,6 @@
 .celebration h1 { font-size: var(--t-xl); letter-spacing: -.04em; outline: none }
 .celebration header p { margin-top: 4px }
 .celebration-actions { display: grid; width: 100%; gap: 12px }
-.celebration-actions .btn-surface { background: var(--white); box-shadow: none }
 .results-return, .reward-word button {
   border: 0;
   background: transparent;
@@ -43,6 +38,7 @@
   font-weight: 700;
   font-size: var(--t-lg);
 }
+.reward-word button { color: var(--brand) }
 .reward-word svg { flex-shrink: 0 }
 .treasure-stage {
   width: min(100%, 43svh, 388px);
@@ -50,7 +46,7 @@
   aspect-ratio: 1.1;
   isolation: isolate;
   pointer-events: none;
-  --gold: #ffbf40;
+  --gold: var(--accent);
 }
 .treasure-hero {
   position: absolute;
@@ -61,13 +57,12 @@
 .treasure-hero > * { display: block; width: 100%; height: auto }
 .treasure-rays {
   position: absolute;
-  width: 140%;
-  left: -20%;
-  top: -37%;
+  width: 94%;
+  left: 3%;
+  top: 3%;
   aspect-ratio: 1;
-  background: repeating-conic-gradient(from -6deg, #ffc94540 0deg 10deg, transparent 10deg 24deg),
-    radial-gradient(#ffd77188 4%, transparent 66%);
-  mask-image: radial-gradient(black 8%, transparent 68%);
+  background: var(--white);
+  clip-path: polygon(50% 0, 57% 16%, 75% 4%, 73% 24%, 96% 17%, 84% 37%, 100% 43%, 86% 53%, 99% 69%, 77% 68%, 85% 89%, 64% 81%, 57% 98%, 44% 84%, 28% 96%, 28% 78%, 5% 84%, 16% 65%, 0 58%, 13% 47%, 1% 31%, 21% 31%, 14% 11%, 36% 20%);
 }
 .treasure-case {
   position: absolute;
@@ -88,13 +83,13 @@
   display: grid;
   place-items: center;
   font-size: var(--t-xl);
-  filter: drop-shadow(0 5px 4px #603c182b);
+  filter: drop-shadow(0 5px 4px var(--surface-lip));
 }
 .treasure-sticker .fruit-art {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0)
-    drop-shadow(0 -3px 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0);
+  filter: drop-shadow(3px 0 0 var(--white)) drop-shadow(-3px 0 0 var(--white))
+    drop-shadow(0 -3px 0 var(--white)) drop-shadow(0 3px 0 var(--white));
 }
 .treasure-pieces, .treasure-sparks { position: absolute; inset: 0 }
 .treasure-pieces { clip-path: inset(-25% -60% 0) }
@@ -105,11 +100,11 @@
   width: 2.8%;
   height: 4.5%;
   opacity: 0;
-  background: var(--leaf-light);
+  background: var(--surface-lip);
   border-radius: 20%;
 }
 .treasure-pieces i:nth-child(3n) { background: var(--gold); border-radius: 100% 0 }
-.treasure-pieces i:nth-child(3n + 1) { background: var(--leaf); height: 2.6% }
+.treasure-pieces i:nth-child(3n + 1) { background: var(--brand); height: 2.6% }
 .treasure-sparks i {
   position: absolute;
   width: 9%;

@@ -5,7 +5,7 @@ import { course, courseName } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
-import { IconCertificate, IconSpeaker } from "../../icons";
+import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock } from "../../icons";
 import { speakEnglish, stopSpeech } from "../../sound";
 
 type Props = {
@@ -99,8 +99,30 @@ export function ParentView({
   return (
     <section className="family-view">
       <header className="family-intro">
-        <h1>{t("Ota-ona paneli")}</h1>
-        <p>{t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}</p>
+        <div className="family-heading">
+          <div>
+            <h1>{t("Ota-ona paneli")}</h1>
+            <p>{t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}</p>
+          </div>
+          <svg className="family-flight" aria-hidden="true" viewBox="0 0 210 108">
+            <circle cx="157" cy="42" r="36" fill="var(--accent)" />
+            <path fill="var(--white)" d="M1 92a15 15 0 0 1 16-15 24 24 0 0 1 46-3 18 18 0 0 1 22 18ZM128 72a14 14 0 0 1 17-14 21 21 0 0 1 40 0 15 15 0 0 1 20 14Z"/>
+            <path fill="var(--brand)" d="M40 38 160 9 111 91 88 62Z"/>
+            <path fill="var(--ink)" d="m78 57 82-48-64 63-19 10Z"/>
+            <path fill="var(--surface-lip)" d="m78 57 82-48-72 53-11 20Z"/>
+          </svg>
+        </div>
+        {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
+          <section className="family-totals">
+            <h2>{t("Umumiy natijalar")}</h2>
+            <dl className="practice-results num">
+              <div><dt>{t("Darslar")}</dt><dd>{lessons}</dd></div>
+              <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
+              <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
+            </dl>
+            {vocab.length > 0 && <small>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</small>}
+          </section>
+        )}
       </header>
 
       <div className="family-columns">
@@ -117,7 +139,7 @@ export function ParentView({
               <p>{t("Shu qurilmada xaritadan davom etish mumkin. Natija dars tugagach hisobotga qoʻshiladi.")}</p>
               {onOpenMap && (
                 <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
-                  {t("Xaritani ochish")}
+                  {t("Xaritani ochish")} <IconNext />
                 </button>
               )}
             </section>
@@ -137,7 +159,7 @@ export function ParentView({
                 </>
               )}
 
-              <h3>{t("Uyda birga mashq qiling")}</h3>
+              <h3><IconBook />{t("Uyda birga mashq qiling")}</h3>
               {reviewLines.length > 0 ? (
                 <>
                   <p>{t("Gapni birga ayting. Soʻng boladan shu soʻzga mos boshqa rasm topishini soʻrang.")}</p>
@@ -154,6 +176,8 @@ export function ParentView({
                   </ul>
                   {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Gapni birga oʻqib koʻring.")}</p>}
                 </>
+              ) : practice && practice.independent > 0 && !practice.assisted && !practice.missed ? (
+                <p>{t("Farzandingiz barcha javoblarni mustaqil topdi. Endi u sizga darsdagi bir soʻzni oʻrgatsin. Siz esa shu soʻzga mos rasmni toping.")}</p>
               ) : practice ? (
                 <p>{t("Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.")}</p>
               ) : (
@@ -165,7 +189,7 @@ export function ParentView({
 
               {!checkpoint && onOpenMap && (
                 <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
-                  {t("Xaritani ochish")}
+                  {t("Xaritani ochish")} <IconNext />
                 </button>
               )}
               {practice && (
@@ -200,18 +224,6 @@ export function ParentView({
 
           <WeeklySummary rows={profile.weeklyDays} language={language} t={t} />
 
-          {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
-            <section className="family-block">
-              <h2>{t("Umumiy natijalar")}</h2>
-              <dl className="practice-results num">
-                <div><dt>{t("Darslar")}</dt><dd>{lessons}</dd></div>
-                <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
-                <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
-              </dl>
-              {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</p>}
-            </section>
-          )}
-
           {data.signedIn && (
             <section className="cert-card">
               <IconCertificate size={36} />
@@ -226,7 +238,7 @@ export function ParentView({
           )}
         </div>
 
-        <div className="family-stack">
+        <div className="family-stack family-settings">
           <section className="family-block">
             {!data.signedIn ? (
               <>
@@ -276,13 +288,18 @@ export function ParentView({
 
           <section className="family-block family-paper">
             {onChangeSpeech && <>
-              <h2>{t("Talaffuz va maxfiylik")}</h2>
-              <p>{t("Odatda ovoz faqat shu qurilmada qoladi. Avtomatik tekshirish yoqilsa, brauzer ovozni tashqi nutq xizmatiga yuborishi mumkin. Bu tanlov shu brauzerda ikkala kursga amal qiladi.")}</p>
+              <h2><IconMic />{t("Talaffuz va maxfiylik")}</h2>
+              <strong role="status">{t(speechAllowed ? "Tashqi nutq xizmati yoqilgan" : "Tashqi nutq xizmati oʻchiq")}</strong>
+              <p>{t("Talaffuzni tekshirish uchun brauzer ovozni tashqi xizmatga yuborishi mumkin. Bu sozlama shu brauzerda ikkala kursga amal qiladi.")}</p>
               <button type="button" className="btn btn-surface" aria-pressed={speechAllowed}
                 onClick={() => onChangeSpeech(!speechAllowed)}>
                 {t(speechAllowed ? "Faqat qurilmada yozish" : "Talaffuzni tekshirishga ruxsat berish")}
               </button>
             </>}
+            <a className="family-policy" href="/privacy.html"><IconLock size={20} />{t("Maxfiylik siyosati")}</a>
+          </section>
+
+          <section className="family-block family-faq">
             <h2>{t("Ota-onalar savollari")}</h2>
             <details>
               <summary>{t("Oʻyin kimga mos?")}</summary>
@@ -306,7 +323,6 @@ export function ParentView({
               <summary>{t("Natijalar qayerda saqlanadi?")}</summary>
               <p>{t("Natijalar serverda saqlanadi. Mehmon profilini brauzerdagi cookie orqali aniqlaymiz. Cookie oʻchirilsa, mehmon profiliga kirish yoʻqolishi mumkin.")}</p>
             </details>
-            <a href="/privacy.html">{t("Maxfiylik siyosati")}</a>
           </section>
 
           <section className="family-block">

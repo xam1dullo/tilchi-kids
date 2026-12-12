@@ -1,3 +1,4 @@
+import { IconStar } from "../../../icons";
 import { shuffled } from "./shuffled";
 import { course } from "../../../course";
 import { useEffect, useRef, useState } from "react";
@@ -116,7 +117,7 @@ export function MemoryMatchGame({
           {t("Qayta saqlash")}
         </button>
       )}
-      <div className="memory-grid" role="group" aria-label={t("Xotira kartochkalari")}>
+      <div className="memory-grid" data-pairs={item.pairs.length} role="group" aria-label={t("Xotira kartochkalari")}>
         {cards.map((card, index) => {
           const isMatched = matchedPairIds.includes(card.pairId);
           const isOpen = isMatched || flippedIds.includes(card.cardId);
@@ -143,7 +144,7 @@ export function MemoryMatchGame({
                   </span>
                 </>
               ) : (
-                <span className="memory-back" aria-hidden="true">?</span>
+                <span className="memory-back" aria-hidden="true"><IconStar filled size={40} /></span>
               )}
             </button>
           );
