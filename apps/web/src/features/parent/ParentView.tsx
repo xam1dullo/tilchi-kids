@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type { Checkpoint } from "../../checkpoint";
+import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
 import { course, courseName } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
@@ -22,6 +24,7 @@ type Props = {
   onSetCopiedReport: (value: boolean) => void;
   onSetParentNotice: (value: string | null) => void;
   onLogout: () => void;
+  checkpoint?: Checkpoint;
   onOpenMap?: () => void;
   onDeleteData: () => void;
 };
@@ -42,10 +45,16 @@ export function ParentView({
   onSetCopiedReport,
   onSetParentNotice,
   onLogout,
+  checkpoint,
   onOpenMap,
   onDeleteData,
 }: Props) {
   const { profile } = data;
+  const pausedTopic = checkpoint && data.topics.find((topic) =>
+    topic.lessons.some((lesson) => lesson.id === checkpoint.lessonId) || `boss:${topic.id}` === checkpoint.lessonId,
+  );
+  const pausedLesson = pausedTopic?.lessons.find((lesson) => lesson.id === checkpoint?.lessonId)?.titleUz
+    ?? (pausedTopic ? `${pausedTopic.titleUz} · Yakuniy sinov` : "");
   const learnedWords = vocab.filter((word) => word.learned);
   const practice = profile.lastPractice;
   const reviewLines = reviewWords(practice, vocab);
@@ -93,86 +102,100 @@ export function ParentView({
 
       <div className="family-columns">
         <div className="family-stack">
-          <section className="family-block family-paper">
-            {practice ? (
-              <>
-                <h2>{t("Oxirgi oʻyin natijasi")}</h2>
-                <strong>{t(practice.lessonTitleUz)}</strong>
-                <dl className="practice-results num">
-                  <div><dt>{t("Mustaqil")}</dt><dd>{practice.independent}</dd></div>
-                  <div><dt>{t("Yordam bilan")}</dt><dd>{practice.assisted}</dd></div>
-                  <div><dt>{t("Topilmagan")}</dt><dd>{practice.missed}</dd></div>
-                </dl>
-                {practice.recalled > 0 && (
-                  <p>{t(`Qayta mashqda ${practice.recalled} ta javobni yordamsiz topdi.`)}</p>
-                )}
-              </>
-            ) : (
-              <>
-                <h2>{t("Farzandingiz qanday oʻrganadi?")}</h2>
-                <p>{t("Bola soʻzni tinglab, rasmni topadi. Darsdan soʻng mustaqil javoblar sonini shu yerda koʻrasiz.")}</p>
-              </>
-            )}
-
-            <h3>{t("Uyda birga mashq qiling")}</h3>
-            {reviewLines.length > 0 ? (
-              <>
-                <p>{t("Gapni birga ayting. Soʻng boladan shu soʻzga mos boshqa rasm topishini soʻrang.")}</p>
-                <ul className="practice-review">
-                  {reviewLines.map((word) => (
-                    <li key={word.id}>
-                      <button type="button" className="btn btn-surface" onClick={() => playExample(word)}>
-                        <IconSpeaker />
-                        <span lang={course}>{word.exampleEn}</span>
-                      </button>
-                      <span>{t(word.exampleUz)}</span>
-                    </li>
-                  ))}
-                </ul>
-                {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Gapni birga oʻqib koʻring.")}</p>}
-              </>
-            ) : practice ? (
-              <p>{t("Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.")}</p>
-            ) : (
-              <p>
-                {t("Farzandingizga")} <strong lang={course}>{course === "ru" ? "«красный»" : "«red»"}</strong>{" "}
-                {t("deb ayting. Xonadan qizil buyum topishini soʻrang. Keyin rollarni almashtiring.")}
+          {checkpoint && (
+            <section className="family-block family-paper">
+              <h2>{t("Tugallanmagan dars")}</h2>
+              {pausedLesson && <strong>{t(pausedLesson)}</strong>}
+              <p className="num">
+                {t(checkpoint.inReview ? "Takrorlash" : "Dars qadami")}{" "}
+                {checkpoint.step + 1}/{checkpoint.inReview ? checkpoint.reviewIds.length : checkpoint.itemIds.length}
+                {" · "}{t(`${checkpoint.drops} tomchi`)}
               </p>
-            )}
-
-            {onOpenMap && (
-              <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
-                {t("Xaritani ochish")}
-              </button>
-            )}
-            {practice && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-surface"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(reportText);
-                      setCopyFailed(false);
-                      onSetCopiedReport(true);
-                    } catch {
-                      onSetCopiedReport(false);
-                      setCopyFailed(true);
-                    }
-                  }}
-                >
-                  {t("Telegram uchun nusxalash")}
+              <p>{t("Shu qurilmada xaritadan davom etish mumkin. Natija dars tugagach hisobotga qoʻshiladi.")}</p>
+              {onOpenMap && (
+                <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
+                  {t("Xaritani ochish")}
                 </button>
-                <small role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</small>
-                {copyFailed && (
-                  <label className="parent-field">
-                    {t("Hisobotni quyidan nusxalang.")}
-                    <textarea readOnly rows={6} value={reportText} onFocus={(e) => e.target.select()} />
-                  </label>
-                )}
-              </>
-            )}
-          </section>
+              )}
+            </section>
+          )}
+          {(practice || !checkpoint) && (
+            <section className="family-block family-paper">
+              {practice ? (
+                <>
+                  <h2>{t("Oxirgi oʻyin natijasi")}</h2>
+                  <strong>{t(practice.lessonTitleUz)}</strong>
+                  <AnswerCounts counts={practice} t={t} />
+                </>
+              ) : (
+                <>
+                  <h2>{t("Farzandingiz qanday oʻrganadi?")}</h2>
+                  <p>{t("Bola soʻzni tinglab, rasmni topadi. Darsdan soʻng mustaqil javoblar sonini shu yerda koʻrasiz.")}</p>
+                </>
+              )}
+
+              <h3>{t("Uyda birga mashq qiling")}</h3>
+              {reviewLines.length > 0 ? (
+                <>
+                  <p>{t("Gapni birga ayting. Soʻng boladan shu soʻzga mos boshqa rasm topishini soʻrang.")}</p>
+                  <ul className="practice-review">
+                    {reviewLines.map((word) => (
+                      <li key={word.id}>
+                        <button type="button" className="btn btn-surface" onClick={() => playExample(word)}>
+                          <IconSpeaker />
+                          <span lang={course}>{word.exampleEn}</span>
+                        </button>
+                        <span>{t(word.exampleUz)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Gapni birga oʻqib koʻring.")}</p>}
+                </>
+              ) : practice ? (
+                <p>{t("Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.")}</p>
+              ) : (
+                <p>
+                  {t("Farzandingizga")} <strong lang={course}>{course === "ru" ? "«красный»" : "«red»"}</strong>{" "}
+                  {t("deb ayting. Xonadan qizil buyum topishini soʻrang. Keyin rollarni almashtiring.")}
+                </p>
+              )}
+
+              {!checkpoint && onOpenMap && (
+                <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
+                  {t("Xaritani ochish")}
+                </button>
+              )}
+              {practice && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-surface"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(reportText);
+                        setCopyFailed(false);
+                        onSetCopiedReport(true);
+                      } catch {
+                        onSetCopiedReport(false);
+                        setCopyFailed(true);
+                      }
+                    }}
+                  >
+                    {t("Telegram uchun nusxalash")}
+                  </button>
+                  <small role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</small>
+                  {copyFailed && (
+                    <label className="parent-field">
+                      {t("Hisobotni quyidan nusxalang.")}
+                      <textarea readOnly rows={6} value={reportText} onFocus={(e) => e.target.select()} />
+                    </label>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          <WeeklySummary rows={profile.weeklyDays} language={language} t={t} />
 
           {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
             <section className="family-block">
@@ -258,6 +281,11 @@ export function ParentView({
               <summary>{t("Nechta dars bepul?")}</summary>
               <p>{t(`Bepul rejada har bir til uchun kuniga ${data.freeDailyLimit} ta yangi dars oʻtish mumkin.`)}</p>
               {data.remainingFreeLessons !== null && <p>{t(`Bugun ${data.remainingFreeLessons} ta yangi dars qoldi.`)}</p>}
+            </details>
+            <details>
+              <summary>{t("Haftalik hisobot qanday hisoblanadi?")}</summary>
+              <p>{t("Bugun va undan oldingi 6 kunda tugatilgan darslar hisobga olinadi. Bir darsni qayta tugatsangiz, u ham sanaladi. Bir xil soʻz esa faqat bir marta sanaladi.")}</p>
+              <p>{t("Haftalarni solishtirish uchun har ikki davrda ham kamida 2 kun mashq qilish va 8 ta savolga javob berish kerak. Mustaqil javoblar ulushi birinchi urinishlar asosida hisoblanadi.")}</p>
             </details>
             <details>
               <summary>{t("Mikrofon kerakmi?")}</summary>

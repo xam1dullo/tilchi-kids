@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { IconButton } from "../../components/IconButton";
 import { preload } from "react-dom";
 import { course, courseName, switchCourse } from "../../course";
-import { IconFamily, IconPath, IconPlay } from "../../icons";
+import { IconFamily, IconPath, IconPlay, IconSpeaker } from "../../icons";
+import { speakEnglish } from "../../sound";
 import "./welcome.css";
 
 type Props = {
@@ -19,6 +21,8 @@ export function Wordmark() {
 }
 
 export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLesson, onOpenLibrary, onOpenParent }: Props) {
+  const [unavailable, setUnavailable] = useState(false);
+  const greetings = { en: "Hello!", ru: "Привет!" };
   preload("/art/orchard-story.webp", { as: "image", fetchPriority: "high" });
   return (
     <main className="orchard-cover">
@@ -42,11 +46,19 @@ export function OnboardingView({ t, scriptPicker, busy, errorMsg, onStartFirstLe
               {(["en", "ru"] as const).map(id => (
                 <button key={id} type="button" disabled={busy} aria-pressed={course === id}
                   onClick={() => switchCourse(id)}>
-                  <span aria-hidden="true" className="course-sample" lang={id}>{id === "en" ? "Aa" : "Яя"}</span>
                   {t(courseName[id])}
+                  <span aria-hidden="true" className="course-sample" lang={id}>{greetings[id]}</span>
                 </button>
               ))}
+              <IconButton disabled={busy} label={t("Salomlashishni eshitish")}
+                onClick={() => {
+                  setUnavailable(false);
+                  speakEnglish(greetings[course], false, () => setUnavailable(true));
+                }}>
+                <IconSpeaker />
+              </IconButton>
             </div>
+            {unavailable && <p role="status">{t("Ovoz chiqmadi. Salomlashish soʻzi")} <b lang={course}>{greetings[course]}</b></p>}
           </fieldset>
           <button type="button" className="btn cover-play" disabled={busy} onClick={onStartFirstLesson}>
             <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : "Oʻyinni boshlash")}

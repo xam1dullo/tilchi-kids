@@ -12,6 +12,7 @@ import {
 } from "../../icons";
 import { course } from "../../course";
 import { LearnWord } from "./LearnWord";
+import { ListeningText } from "./ListeningText";
 import { RetryHint } from "./RetryHint";
 import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { MemoryMatchGame } from "./games/MemoryMatchGame";
@@ -108,14 +109,15 @@ export function LessonRoom({
   onCheck,
   onNext,
 }: Props) {
-  const checkpoints = lesson.items.filter((item) => item.type !== "learn_card");
   const isGarden = lesson.topicId === "topic-colors" || lesson.topicId === "topic-fruits";
   const isHarvest = lesson.id === "colors-1" && !inReview;
-  const question = currentItem.type === "listen_pick" && currentItem.id === "c1-1"
-    ? inReview ? "Eshit va rangni top" : "Tilchi uchun meva ter!"
+  const transfer = isHarvest && currentItem.id === "c1-transfer";
+  const question = transfer ? "Rangni yangi rasmda top!"
+    : currentItem.id === "c1-1" && !inReview ? "Tingla va mevani tanla"
+    : currentItem.id === "c1-1" && inReview ? "Eshit va rangni top"
     : currentItem.promptUz;
-  const progress = inReview ? step + Number(Boolean(checkResult?.correct)) : openedCheckpoints.length;
-  const goal = inReview ? totalSteps : checkpoints.length;
+  const progress = step + Number(Boolean(checkResult?.correct));
+  const goal = totalSteps;
   const isInstantChoice = currentItem.type === "picture_pick" || currentItem.type === "listen_pick";
   const prompt = currentItem.type === "listen_pick" ? currentItem.speakText
     : currentItem.type === "picture_pick" ? currentItem.targetEn : "";
@@ -143,7 +145,7 @@ export function LessonRoom({
             <IconClose />
           </IconButton>
           <strong>
-            {t(inReview ? "Takrorlash" : lesson.titleUz)}
+            {t(inReview ? "Takrorlash" : transfer ? "Maxsus sinov" : lesson.titleUz)}
             <span className="num stat-key">{step + 1}/{totalSteps}</span>
           </strong>
           <IconButton
@@ -169,7 +171,7 @@ export function LessonRoom({
           <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
         </div>
 
-        {isHarvest && <FruitHarvestGame t={t} opened={openedCheckpoints} />}
+        {isHarvest && !transfer && <FruitHarvestGame t={t} opened={openedCheckpoints} />}
 
         <div className="lesson-body arena-body" aria-busy={checking}>
           {errorMsg && (
@@ -232,10 +234,14 @@ export function LessonRoom({
                   {t("Sekin")}
                 </button>
               </div>
-              {currentItem.type === "listen_pick" && (audioFallback || muted) && (
-                <p className="prompt-transcript" role="status">
-                  <strong lang={course}>{currentItem.speakText}</strong>
-                </p>
+              {currentItem.type === "listen_pick" && (
+                <ListeningText
+                  key={`${currentItem.id}-${inReview}`}
+                  t={t}
+                  text={prompt}
+                  muted={muted}
+                  failed={audioFallback === prompt}
+                />
               )}
               {currentItem.type === "picture_pick" && audioFallback && (
                 <small role="status">{t("Ovoz ishlamadi. Yuqoridagi soʻzga mos rasmni tanla.")}</small>

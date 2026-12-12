@@ -35,6 +35,15 @@ export type ParentProfile = {
   completedLessonIds: string[];
   mistakeWordIds: string[];
   albumIds: string[];
+  weeklyDays?: Array<{
+    day: string;
+    lessons: number;
+    independent: number;
+    assisted: number;
+    missed: number;
+    recalled: number;
+    wordIds: string[];
+  }>;
   lastPractice?: {
     lessonId: string;
     lessonTitleUz: string;
@@ -204,8 +213,8 @@ export type LessonDetail = {
   items: GameItem[];
 };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${coursePath(path)}`, {
+async function request<T>(path: string, init?: RequestInit, selected = course): Promise<T> {
+  const res = await fetch(`${API_URL}${coursePath(path, selected)}`, {
     ...init,
     credentials: "include",
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,
@@ -227,16 +236,17 @@ function session() {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const selected = course;
   const currentSession = session();
   await currentSession;
   try {
-    return await request<T>(path, init);
+    return await request<T>(path, init, selected);
   } catch (error) {
     if ((error as { status?: number }).status !== 401) throw error;
     if (pendingSession === currentSession) pendingSession = undefined;
     if (init?.method) throw error;
     await session();
-    return request<T>(path, init);
+    return request<T>(path, init, selected);
   }
 }
 
@@ -246,7 +256,7 @@ export const kidsApi = {
     if ((result.course ?? "en") !== course) throw new Error("course_unavailable");
     return { ...result, googleEnabled: (await session()).googleEnabled };
   },
-  googleLogin: `${API_URL}${coursePath("/v1/auth/google/start")}`,
+  get googleLogin() { return `${API_URL}${coursePath("/v1/auth/google/start")}`; },
   logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
   deleteAccount: () => req<{ ok: boolean }>("/v1/account/delete", { method: "POST" }),
   getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),

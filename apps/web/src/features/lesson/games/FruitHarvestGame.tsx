@@ -14,7 +14,9 @@ type Props = {
 
 export function FruitHarvestGame({ t, opened }: Props) {
   const count = harvest.filter(({ checkpoint }) => opened.includes(checkpoint)).length;
-  const goal = count === 0 ? "3 ta meva ter!" : count === harvest.length ? "Savat toʻldi!" : `Yana ${harvest.length - count} ta meva ter!`;
+  const goal = count === 0 ? "Rangni top, meva ol!"
+    : count === harvest.length ? "Savat toʻldi!"
+    : `Yana ${harvest.length - count} ta rang top!`;
   return (
     <div className="harvest-goal" role="status">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"

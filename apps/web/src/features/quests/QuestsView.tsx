@@ -3,17 +3,18 @@ import { Orchard } from "../path/Orchard";
 import { weekNumber, weeklyWords } from "./weeklyWords";
 import { Weekly } from "./Weekly";
 import "./quests.css";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { StickerPractice } from "./StickerPractice";
 import type { PathResponse, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import { IconCards, IconCrown, IconLock } from "../../icons";
-import { speakEnglish } from "../../sound";
 
 type Props = {
   t: (text: string) => string;
   data: PathResponse;
   vocab: VocabEntry[];
   busy: boolean;
+  muted: boolean;
   dueCount: number;
   onStartLesson: (lessonId: string) => void;
   onStartTraining: (topicId?: string) => void;
@@ -24,10 +25,13 @@ export function QuestsView({
   data,
   vocab,
   busy,
+  muted,
   dueCount,
   onStartLesson,
   onStartTraining,
 }: Props) {
+  const [selected, setSelected] = useState<string>();
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const [albumTopicId, setAlbumTopicId] = useState<string>("all");
   const { profile } = data;
   const albumIds = new Set(profile.albumIds ?? []);
@@ -52,6 +56,8 @@ export function QuestsView({
     albumTopicId === "all"
       ? unlocked
       : unlocked.filter((w) => w.topicId === albumTopicId);
+
+  const sticker = filteredAlbum.find((word) => word.id === selected);
 
   return (
     <div className="garden-page">
@@ -151,7 +157,7 @@ export function QuestsView({
         </div>
         <p>
           {t(
-            "Sandiqni ochib, stiker yigʻ. Stikerni bossang, soʻzni eshitasan.",
+            "Stikerni tanla, soʻzni tingla va maʼnosini top.",
           )}
         </p>
         <div className="topic-filter">
@@ -160,7 +166,10 @@ export function QuestsView({
             id="album-topic"
             className="input"
             value={albumTopicId}
-            onChange={(event) => setAlbumTopicId(event.target.value)}
+            onChange={(event) => {
+              setSelected(undefined);
+              setAlbumTopicId(event.target.value);
+            }}
           >
             <option value="all">{t("Barcha mavzular")}</option>
             {data.topics.map((topic) => (
@@ -168,17 +177,31 @@ export function QuestsView({
             ))}
           </select>
         </div>
-        {!filteredAlbum.length && <p role="status">{t("Hozircha stiker yoʻq.")}</p>}
-        <div className="album-grid">
+        {!filteredAlbum.length && <p role="status">{t("Stiker olish uchun bekatni tugatib, sandiqni och.")}</p>}
+        {sticker && (
+          <StickerPractice
+            muted={muted}
+            key={sticker.id}
+            t={t}
+            word={sticker}
+            vocab={vocab}
+            onClose={() => {
+              setSelected(undefined);
+              requestAnimationFrame(() => trigger.current?.focus());
+            }}
+          />
+        )}
+        <div className="album-grid" hidden={!!sticker}>
           {filteredAlbum.map((w) => {
             return (
               <button
                 key={`alb-${w.id}`}
                 type="button"
                 className="album-card"
-                onClick={() =>
-                  speakEnglish(w.en, false, undefined, w.audioEnUrl)
-                }
+                onClick={(event) => {
+                  trigger.current = event.currentTarget;
+                  setSelected(w.id);
+                }}
               >
                 <span className="visual-lg">
                   <WordVisual visual={w.visual} imageUrl={w.imageUrl} />

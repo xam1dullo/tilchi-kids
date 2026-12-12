@@ -37,6 +37,12 @@ function independentCount(items: GameItem[], evidence: Map<string, ItemEvidence>
   return items.filter((item) => item.type !== "learn_card" && evidence.get(item.id)?.first === "independent").length;
 }
 
+export type PracticeDay = Pick<PracticeSummary, "independent" | "assisted" | "missed" | "recalled"> & {
+  day: string;
+  lessons: number;
+  wordIds: string[];
+};
+
 export type ParentProfile = {
   id: string;
   parentName: string;
@@ -58,6 +64,7 @@ export type ParentProfile = {
   mistakeWordIds: string[];
   albumIds?: string[];
   lastPractice?: PracticeSummary;
+  weeklyDays?: PracticeDay[];
 };
 
 export type PublicGameItem =
@@ -96,9 +103,38 @@ function tashkentDayKey(nowMs: number = Date.now()): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-function cloneProfile(p: ParentProfile): ParentProfile {
+// Keep this week and the previous week, including the current Tashkent day.
+// Old snapshots have no history. Never infer a practice date from lifetime XP.
+function recentDays(profile: ParentProfile, nowMs: number) {
+  if (!profile.weeklyDays) return undefined;
+  const oldest = tashkentDayKey(nowMs - 13 * DAY_MS);
+  const today = tashkentDayKey(nowMs);
+  return profile.weeklyDays
+    .filter(({ day }) => day >= oldest && day <= today)
+    .map(row => ({ ...row, wordIds: [...row.wordIds] }));
+}
+
+function recordPracticeDay(profile: ParentProfile, nowMs: number, summary: PracticeSummary, wordIds: Set<string>) {
+  const day = tashkentDayKey(nowMs);
+  const rows = recentDays(profile, nowMs) ?? [];
+  const current = rows.at(-1);
+  const row = current?.day === day ? current : {
+    day, lessons: 0, independent: 0, assisted: 0, missed: 0, recalled: 0, wordIds: [],
+  };
+  row.lessons++;
+  row.independent += summary.independent;
+  row.assisted += summary.assisted;
+  row.missed += summary.missed;
+  row.recalled += summary.recalled;
+  row.wordIds = [...new Set([...row.wordIds, ...wordIds])];
+  if (row !== current) rows.push(row);
+  profile.weeklyDays = rows;
+}
+
+function cloneProfile(p: ParentProfile, nowMs = Date.now()): ParentProfile {
   return {
     ...p,
+    weeklyDays: recentDays(p, nowMs),
     completedLessonIds: [...p.completedLessonIds],
     mistakeWordIds: [...p.mistakeWordIds],
     albumIds: [...(p.albumIds ?? [])],
@@ -156,12 +192,13 @@ export class KidsStore {
     this.observedWords.set(profile.id, new Set(snapshot.observedWords));
   }
 
-  snapshot(parentId: string): ProgressSnapshot {
+  snapshot(parentId: string, nowMs = Date.now()): ProgressSnapshot {
+    const profile = this.getOrCreate(parentId);
     return {
-      profile: this.getOrCreate(parentId),
+      profile: { ...profile, weeklyDays: recentDays(profile, nowMs) },
       completed: [...this.completedAttempts].slice(-256),
       active: [...this.practiceAttempts]
-        .filter(([, attempt]) => attempt.expiresAt > Date.now())
+        .filter(([, attempt]) => attempt.expiresAt > nowMs)
         .slice(-64)
         .map(([key, attempt]) => [key, { expiresAt: attempt.expiresAt, items: [...attempt.items] }]),
       legacyTopics: [...(this.legacyTopics.get(parentId) ?? [])],
@@ -294,7 +331,7 @@ export class KidsStore {
 
     return {
       profile: {
-        ...cloneProfile(profile),
+        ...cloneProfile(profile, nowMs),
         dailyLessonsUsed: snap.usedToday,
         dailyXp: snap.dailyXp,
         dailyCorrect: snap.dailyCorrect,
@@ -507,7 +544,7 @@ export class KidsStore {
         return {
           ok: true as const,
           ...cached,
-          profile: cloneProfile(profile),
+          profile: cloneProfile(profile, nowMs),
         };
       }
     }
@@ -558,19 +595,29 @@ export class KidsStore {
       const words = this.observedWords.get(parentId) ?? new Set<string>();
       const reviewWords = new Set<string>();
       const independentWords = new Set<string>();
+      const attemptedWords = new Set<string>();
       for (const item of assessedItems) {
         const result = evidence.get(item.id);
         if (!result) continue;
         if (result.first === "assisted") summary.assisted++;
         if (result.first === "missed") summary.missed++;
         if (result.recalled) summary.recalled++;
-        if (item.type === "match_pair" || item.type === "memory_match") continue;
+        if (item.type === "match_pair" || item.type === "memory_match") {
+          // Pair IDs in older lessons are local to the exercise.
+          for (const pair of item.pairs) {
+            const word = this.bank.vocabulary.find(w => w.topicId === lesson.topicId && w.en === pair.en);
+            if (word) attemptedWords.add(word.id);
+          }
+          continue;
+        }
+        attemptedWords.add(item.wordId);
         if (result.first !== "missed" || result.recalled) words.add(item.wordId);
         if (result.neededHelp) reviewWords.add(item.wordId);
         else if (result.first === "independent") independentWords.add(item.wordId);
       }
       summary.reviewWordIds = [...reviewWords];
       profile.lastPractice = summary;
+      recordPracticeDay(profile, nowMs, summary, attemptedWords);
       profile.mistakeWordIds = [...new Set([
         ...profile.mistakeWordIds.filter((id) => !independentWords.has(id)),
         ...reviewWords,
@@ -620,7 +667,7 @@ export class KidsStore {
     return {
       ok: true as const,
       ...outcome,
-      profile: cloneProfile(profile),
+      profile: cloneProfile(profile, nowMs),
     };
   }
 
@@ -667,7 +714,7 @@ export class KidsStore {
       profile.dailyCorrect = snap.dailyCorrect + goodCount;
       profile.lastCorrectDay = snap.today;
     }
-    return { xpEarned, profile: cloneProfile(profile) };
+    return { xpEarned, profile: cloneProfile(profile, nowMs) };
   }
 
   updateSettings(

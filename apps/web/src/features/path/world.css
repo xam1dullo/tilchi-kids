@@ -109,13 +109,10 @@
   gap: 12px;
   min-height: 58px;
   padding: 12px 20px;
-  color: var(--action-ink);
-  background: var(--green);
 }
 
 .world-hero .world-start:hover:not(:disabled) {
-  background: var(--green);
-  box-shadow: 0 5px 0 var(--green-lip), inset 0 0 0 2px var(--forest);
+  text-decoration: underline;
 }
 
 .world-hero .garden-copy small { text-align: center; }
@@ -152,6 +149,7 @@
 .world-atlas p { margin-top: 8px; }
 
 .world-atlas button,
+.world-route .world-stop-label,
 .world-route button,
 .garden-choices-list button {
   width: 100%;
@@ -171,6 +169,7 @@
   min-height: 56px;
 }
 
+.world-route .world-stop-label,
 .world-route button {
   flex-direction: column;
   justify-content: center;
@@ -185,7 +184,29 @@
 }
 
 .world-atlas svg { margin-inline-start: auto; flex-shrink: 0; }
-.world-route [aria-current="step"]:enabled,
+.world-route [aria-current="step"] .world-stop-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.world-atlas summary {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  min-height: 48px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.world-route .world-stop-label {
+  background: transparent;
+  cursor: default;
+  font-size: var(--t-sm);
+}
+
+.world-route [aria-current="step"] .world-stop-label strong {
+  font-size: var(--t-md);
+}
+
 .world-atlas [aria-pressed="true"],
 .garden-choices-list [aria-pressed="true"] {
   color: var(--action-ink);

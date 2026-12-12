@@ -183,8 +183,12 @@ describe("D1 progress and parent sessions", () => {
     };
     expect(await cards("ru")).toMatchObject({ reviewCount: 1 });
     expect(await cards("en")).toMatchObject({ reviewCount: 0 });
-    expect(await path("?course=ru")).toMatchObject({ profile: { xp: 25, lastPractice: { missed: 4 } } });
-    expect(await path()).toMatchObject({ profile: { xp: 60, lastPractice: { independent: 4 } } });
+    expect(await path("?course=ru")).toMatchObject({
+      profile: { xp: 25, lastPractice: { missed: 4 }, weeklyDays: [{ lessons: 1, independent: 0, missed: 4 }] },
+    });
+    expect(await path()).toMatchObject({
+      profile: { xp: 60, lastPractice: { independent: 4 }, weeklyDays: [{ lessons: 1, independent: 4, missed: 0 }] },
+    });
   });
 
   it("counts duplicate first answers and transfer reviews once even when requests race", async () => {
@@ -246,7 +250,14 @@ describe("D1 progress and parent sessions", () => {
     const replayScores = await Promise.all(replayOutcomes.map((res) => res.json() as Promise<{ dropsEarned: number }>));
     expect(replayScores.map((outcome) => outcome.dropsEarned).sort()).toEqual([0, 0, 2]);
     expect(await (await a.request("/v1/path")).json()).toMatchObject({
-      profile: { dailyLessonsUsed: 1, roundScores: { "colors-1": { stars: 3, drops: 4 } } },
+      profile: {
+        dailyLessonsUsed: 1,
+        roundScores: { "colors-1": { stars: 3, drops: 4 } },
+        weeklyDays: [{
+          lessons: 4, independent: 14, assisted: 2, missed: 0, recalled: 1,
+          wordIds: ["w-red", "w-blue", "w-yellow"],
+        }],
+      },
     });
   });
 
@@ -444,6 +455,57 @@ describe("D1 progress and parent sessions", () => {
     expect(after.some((n, i) => n === before[i])).toBe(true);
     expect((await a.request("/v1/path")).status).toBe(401);
     expect((await b.request("/v1/path")).status).toBe(200);
+  });
+
+  it("counts matching vocabulary once by curriculum ID, never by exercise-local ID", async () => {
+    const { browser } = fixture();
+    const a = browser();
+    await startGuest(a);
+    await check(a, "animals-2", "farm", "a2-1", "completed");
+    expect((await complete(a, "animals-2", "farm")).status).toBe(409);
+    expect(await (await a.request("/v1/path")).json()).not.toHaveProperty("profile.weeklyDays");
+    const result = await completeLessonWithReveals(a, "animals-2", "farm");
+    expect(result.status).toBe(200);
+    const { profile } = await result.json() as { profile: { weeklyDays: Array<{ wordIds: string[] }> } };
+    const words = profile.weeklyDays[0].wordIds;
+    expect(words).toEqual(expect.arrayContaining(["w-dog", "w-cat", "w-fish", "w-bird", "w-horse"]));
+    expect(words).not.toContain("p1");
+    expect(new Set(words).size).toBe(words.length);
+  });
+
+  it("buckets lesson summaries at Tashkent midnight and prunes expired days after a restart", () => {
+    const midnight = Date.UTC(2026, 11, 31, 19);
+    const day = 86_400_000;
+    const owner = "parent";
+    const legacy = new KidsStore();
+    legacy.recordMemoryRound(owner, "topic-colors", 3);
+    const original = legacy.snapshot(owner);
+    expect(original.profile.weeklyDays).toBeUndefined();
+    const store = new KidsStore(original);
+    const play = (now: number, attempt: string) => {
+      for (const [item, answer] of [["c1-1", "red"], ["c1-2", "blue"], ["c1-3", "yellow"], ["c1-transfer", "red"]]) {
+        store.checkItem(owner, "colors-1", item, answer, now, attempt);
+      }
+      expect(store.completeLesson(owner, "colors-1", 0, 1, attempt, now, true).ok).toBe(true);
+    };
+    play(midnight - 1, "last");
+    play(midnight, "first");
+    const history = store.getPath(owner, midnight).profile.weeklyDays;
+    expect(history).toEqual(["2026-12-31", "2027-01-01"].map(date => ({
+      day: date, lessons: 1, independent: 4, assisted: 0, missed: 0, recalled: 0,
+      wordIds: ["w-red", "w-blue", "w-yellow"],
+    })));
+    history![0].wordIds.pop();
+    for (let n = 1; n <= 12; n++) play(midnight + n * day, "day-" + n);
+    const persisted = store.snapshot(owner, midnight + 12 * day);
+    expect(persisted.profile.weeklyDays).toHaveLength(14);
+    expect(persisted.profile.weeklyDays![0].wordIds).toHaveLength(3);
+    expect(persisted.profile.bestMemoryPairs).toEqual({ "topic-colors": 3 });
+    const restored = new KidsStore(persisted);
+    const later = midnight + 13 * day;
+    expect(restored.getPath(owner, later).profile.weeklyDays?.[0].day).toBe("2027-01-01");
+    expect(restored.snapshot(owner, later).profile.weeklyDays).toHaveLength(13);
+    expect(restored.getPath(owner, midnight + 26 * day).profile.weeklyDays).toEqual([]);
   });
 
   it("advances streak across Tashkent days after an answer", () => {

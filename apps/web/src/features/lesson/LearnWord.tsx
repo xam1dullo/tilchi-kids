@@ -18,7 +18,7 @@ export function LearnWord({ t, item, word }: Props) {
     setFailed(false);
     const text = sentence ? item.exampleEn : item.wordEn;
     const url = sentence ? word?.sentenceAudioEnUrl : word?.audioEnUrl;
-    if (!speakEnglish(text, slow, () => setFailed(true), url)) setFailed(true);
+    speakEnglish(text, slow, () => setFailed(true), url);
   }
 
   return (

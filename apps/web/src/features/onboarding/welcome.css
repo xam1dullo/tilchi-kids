@@ -52,13 +52,14 @@
 .cover-entry > p { margin-top: 12px; max-width: 32ch }
 .cover-entry fieldset { min-width:0; margin:36px 0 24px; padding:0; border:0 }
 .cover-entry legend { font-size:var(--t-sm); padding:0; font-weight:700; margin-bottom:12px }
-.course-options { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.course-options { display:grid; grid-template-columns:1fr 1fr 48px; gap:8px }
 .course-options button {
   cursor:pointer;
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:10px;
+  flex-direction:column;
+  gap:0;
   min-height:72px;
   font:inherit;
   font-weight:700;
@@ -69,7 +70,7 @@
   border-radius:var(--radius-control);
 }
 .course-options [aria-pressed=true] { background:var(--green); color:var(--forest); box-shadow:inset 0 0 0 2px var(--leaf) }
-.course-sample { font-size:var(--t-lg); letter-spacing:-.05em }
+.course-sample { font-size:var(--t-sm); font-weight:400 }
 .orchard-cover .cover-play { width:100%; background:var(--forest); color:var(--paper-light); min-height:64px; box-shadow:none }
 .orchard-cover .cover-play:hover { background:var(--leaf) }
 .cover-map { margin:12px auto 0 }
@@ -80,9 +81,9 @@
 @media(max-width:900px) {
   .orchard-cover { --edge:20px }
   .cover-story { grid-template-columns:minmax(330px,42%) 1fr }
-  .course-options button { font-size:var(--t-sm); gap:8px }
+  .course-options button { font-size:var(--t-sm); gap:0 }
 }
-@media(max-width:740px) {
+@media(max-width:740px), (max-width:1100px) and (orientation:portrait) {
   .orchard-cover { --edge:16px }
   .cover-tools { padding-block:max(8px,env(safe-area-inset-top)) 8px }
   .cover-tools > div { gap:8px }
@@ -102,6 +103,7 @@
   .course-options button, .orchard-cover .cover-play { min-height:56px }
 }
 @media(max-width:380px) {
+  .course-options button { padding:4px }
   .cover-tools .wordmark img, .cover-tools .cover-link svg { display:none }
   .cover-entry h1 { font-size:var(--t-lg) }
 }
@@ -112,3 +114,5 @@
   .cover-entry > p { font-size:var(--t-sm) }
   .course-options button, .orchard-cover .cover-play { min-height:48px }
 }
+.course-options .icon-btn { width:100%; height:100%; box-shadow:none }
+.course-options .tooltip { left:auto; right:0; transform:none }

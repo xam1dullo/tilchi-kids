@@ -4,6 +4,8 @@ import type { GameItem } from "../../api";
 import { FruitHarvestGame } from "./games/FruitHarvestGame";
 import { RetryHint } from "./RetryHint";
 import { LearnWord } from "./LearnWord";
+import { ListeningText } from "./ListeningText";
+import { SayGame } from "./games/SayGame";
 
 const active = vi.hoisted(() => ({ course: "en" as "en" | "ru" }));
 vi.mock("../../course", () => active);
@@ -17,8 +19,9 @@ const item: GameItem = {
 describe("orchard lesson", () => {
   it("fills the basket once per checkpoint and ignores unrelated questions", () => {
     const output = (opened: string[]) => renderToStaticMarkup(<FruitHarvestGame t={t} opened={opened} />);
+    expect(output([])).toContain("Rangni top, meva ol!");
     const first = output(["c1-1", "c1-1", "c1-transfer"]);
-    expect(first).toContain("Yana 2 ta meva ter!");
+    expect(first).toContain("Yana 2 ta rang top!");
     expect(first).toContain('aria-label="Qizil olma savatda"');
     expect(output(["c1-1", "c1-2", "c1-3"])).toContain("Savat toʻldi!");
   });
@@ -45,5 +48,36 @@ describe("orchard lesson", () => {
     expect(intro).toContain('lang="ru">Красный');
     expect(intro).toMatch(/<details[^>]*>.*Это красное яблоко.*<\/details>/);
     expect(intro).not.toContain("<details open");
+  });
+});
+
+describe("reading a listening prompt", () => {
+  it("offers the question text without a hint when speech is available", () => {
+    const output = renderToStaticMarkup(<ListeningText t={t} text="Find blue." muted={false} failed={false} />);
+    expect(output).toContain("Matnni koʻrsat");
+    expect(output).not.toContain("Find blue.");
+  });
+
+  it.each([
+    ["ru", "Найди синий цвет.", true, true, "Ovoz oʻchiq."],
+    ["en", "Find blue.", false, true, "Ovoz ishlamadi."],
+  ] as const)("shows one %s transcript with an appropriate status", (course, prompt, muted, failed, status) => {
+    active.course = course;
+    const output = renderToStaticMarkup(<ListeningText t={t} text={prompt} muted={muted} failed={failed} />);
+    expect(output).toContain(status);
+    expect(output).not.toContain("Matnni koʻrsat");
+    expect(output).toContain(`lang="${course}">${prompt}</strong>`);
+    expect(output.split(prompt)).toHaveLength(2);
+  });
+
+  it("uses the current course in SayGame after switching languages without a reload", () => {
+    const speak = () => renderToStaticMarkup(<SayGame t={t} words={[{
+      id: "w-red", topicId: "topic-colors", en: "Red", uz: "Qizil", phoneticUz: "red",
+      visual: "🍎", exampleEn: "Red apple", exampleUz: "Qizil olma", learned: false, needsReview: false,
+    }]} muted={false} onExit={vi.fn()} onToggleMute={vi.fn()} />);
+    active.course = "ru";
+    expect(speak()).toContain("Rangini ruscha ayt.");
+    active.course = "en";
+    expect(speak()).toContain("Rangini inglizcha ayt.");
   });
 });

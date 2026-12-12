@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   kidsApi,
   type GameItem,
+  type ParentProfile,
   type LessonDetail,
   type PracticePhase,
   type ReviewRating,
@@ -14,6 +15,7 @@ import {
 import { WordVisual } from "./components/WordVisual";
 import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
 import { SayGame } from "./features/lesson/games/SayGame";
+import { PracticeResult } from "./features/reward/PracticeResult";
 import { RoundStars } from "./features/lesson/RoundStars";
 import { LessonRoom } from "./features/lesson/LessonRoom";
 import { course, courseName, switchCourse } from "./course";
@@ -40,10 +42,10 @@ import { playTone, speakEnglish, stopSpeech } from "./sound";
 type Tab = "learn" | "quests" | "vocab" | "parent";
 type Mode = "onboard" | "shell" | "lesson" | "training" | "recall" | "market" | "memory" | "say" | "done" | "paywall";
 
-const WELCOME_KEY = course === "ru" ? "tilchi_kids_welcome_ru" : "tilchi_kids_age_group";
 const SCRIPT_KEY = "tilchi_kids_script";
 
-export function App() {
+export function App({ welcome }: { welcome: boolean }) {
+  const WELCOME_KEY = course === "ru" ? "tilchi_kids_welcome_ru" : "tilchi_kids_age_group";
   const queryClient = useQueryClient();
   const [loginResult] = useState(() => window.location.hash);
   const returnedToParent =
@@ -52,6 +54,7 @@ export function App() {
     returnedToParent ? "parent" : loginResult === "#quests" ? "quests" : loginResult === "#vocab" ? "vocab" : "learn",
   );
   const [mode, setMode] = useState<Mode>(() => {
+    if (welcome) return "onboard";
     if (returnedToParent || ["#learn", "#quests", "#vocab"].includes(loginResult)) return "shell";
     try {
       return window.localStorage.getItem(WELCOME_KEY) ? "shell" : "onboard";
@@ -70,7 +73,13 @@ export function App() {
 
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
   const [miniGame, setMiniGame] = useState<{ topicId: string; words: VocabEntry[] }>();
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => {
+    try { return sessionStorage.getItem("tilchi_muted") === "yes"; } catch { return false; }
+  });
+  useEffect(() => {
+    if (muted) stopSpeech();
+    try { sessionStorage.setItem("tilchi_muted", muted ? "yes" : "no"); } catch { /* private mode */ }
+  }, [muted]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [claimedCard, setClaimedCard] = useState<{ id: string; isNew: boolean } | null>(null);
   const [hintText, setHintText] = useState<string | null>(null);
@@ -101,6 +110,7 @@ export function App() {
   } | null>(null);
   const [doneStats, setDoneStats] = useState<{
     xpEarned: number;
+    practice?: ParentProfile["lastPractice"];
 
     stars?: number;
     dropsEarned?: number;
@@ -347,6 +357,7 @@ export function App() {
       setDoneStats({
         xpEarned: res.xpEarned,
 
+        practice: res.profile.lastPractice,
         stars: res.stars,
         dropsEarned: res.dropsEarned,
         streakRecovered: res.streakRecovered,
@@ -423,6 +434,7 @@ export function App() {
   }
 
   function playPrompt(text: string, slow = false) {
+    setAudioFallback(null);
     const request = ++promptRequest.current;
     const fallback = () => {
       if (request === promptRequest.current) setAudioFallback(text);
@@ -845,15 +857,15 @@ export function App() {
     return (
       <main className="round-reward">
         <div className="reward-room">
-          <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />
-          {doneStats.stars && <RoundStars t={t} stars={doneStats.stars} />}
-          <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>
-          {doneStats.stars && profile?.lastPractice && (
-            <p>{t(`Mustaqil topding: ${profile.lastPractice.independent}. Qayta eslading: ${profile.lastPractice.recalled}.`)}</p>
-          )}
+          {doneStats.stars ? <RoundStars t={t} stars={doneStats.stars} />
+            : <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />}
+          {doneStats.stars && lesson && profile && doneStats.practice?.lessonId === lesson.id ? (
+            <PracticeResult lesson={lesson} profile={profile} practice={doneStats.practice}
+              drops={doneStats.dropsEarned ?? 0} vocab={vocab} muted={muted} t={t} />
+          ) : <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>}
           <div className="reward-meter">
             <strong>+{doneStats.xpEarned} XP</strong>
-            {doneStats.dropsEarned != null && (
+            {!!doneStats.dropsEarned && (
               <strong><IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}</strong>
             )}
           </div>
@@ -876,7 +888,6 @@ export function App() {
               <IconPlay size={20} /> {t("Keyingi bekat")}
             </button>
           ) : null}
-          {doneStats.stars && <p>{t("Ertaga bogʻingga qaytib, tanish soʻzlarni eslab koʻr!")}</p>}
           <button type="button" className="btn btn-surface" disabled={busy} onClick={() => openTab("learn")}>
             <IconPath size={20} /> {t("Xaritaga qaytish")}
           </button>
@@ -1002,6 +1013,7 @@ export function App() {
 
         {mode === "shell" && tab === "learn" && data && (
           <LearnPathView
+            checkpoint={saved}
             resumeLessonId={saved?.lessonId}
             onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
             t={t}
@@ -1022,6 +1034,7 @@ export function App() {
 
         {mode === "shell" && tab === "quests" && data && (
           <QuestsView
+            muted={muted}
             t={t}
             data={data}
             vocab={vocab}
@@ -1047,6 +1060,7 @@ export function App() {
 
         {mode === "shell" && tab === "parent" && data && (
           <ParentView
+            checkpoint={saved}
             onOpenMap={() => openTab("learn")}
             t={t}
             data={data}
