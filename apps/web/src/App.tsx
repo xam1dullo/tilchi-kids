@@ -17,7 +17,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
 import { setProgressRefresher } from "./progress-queue";
 import { toggleMuted, uiStore } from "./ui-store";
-import { IconButton } from "./components/IconButton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   kidsApi,
@@ -35,10 +34,18 @@ import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
 import { SayGame } from "./features/lesson/games/SayGame";
 import { PracticeResult } from "./features/reward/PracticeResult";
 import { RoundStars } from "./features/lesson/RoundStars";
+import { AppHeader } from "./features/app/AppHeader";
+import { useSpeechPermission } from "./features/app/useSpeechPermission";
 import { LessonRoom } from "./features/lesson/LessonRoom";
+import {
+  extractSubmittedAnswer,
+  resolveCheckPhase,
+  resolveCurrentItem,
+  resolveHintForItem,
+} from "./features/lesson/lessonLogic";
 import { course, courseName, switchCourse, rememberCourse } from "./course";
 import { checkpointKey, readCheckpoint, saveCheckpoint, clearDeviceProgress } from "./checkpoint";
-import { OnboardingView, Wordmark } from "./features/onboarding/OnboardingView";
+import { OnboardingView } from "./features/onboarding/OnboardingView";
 import { ParentView } from "./features/parent/ParentView";
 import { useLessonReturn } from "./features/path/useLessonReturn";
 import { questionPosition, restartStation, resumeStation } from "./features/path/nextVisit";
@@ -169,25 +176,7 @@ export function App({ welcome }: { welcome: boolean }) {
   });
 
   const owner = pathQuery.data?.profile.id.replace(/:ru$/, "") ?? "";
-  const voiceKey = "tilchi_kids_speech:" + owner;
-  const [speechSetting, setSpeechSetting] = useState<{ key: string; allowed: boolean }>();
-  const speechAllowed = useMemo(() => {
-    if (speechSetting?.key === voiceKey) return speechSetting.allowed;
-    try {
-      return localStorage.getItem(voiceKey) === "yes";
-    } catch {
-      return false;
-    }
-  }, [speechSetting, voiceKey]);
-  function changeSpeech(allowed: boolean) {
-    setSpeechSetting({ key: voiceKey, allowed });
-    try {
-      if (allowed) localStorage.setItem(voiceKey, "yes");
-      else localStorage.removeItem(voiceKey);
-    } catch {
-      /* Keep the choice only for this session. */
-    }
-  }
+  const { speechAllowed, changeSpeech } = useSpeechPermission(owner);
   const learner = useMemo(() => (personal?.owner === owner ? personal.value : loadLearner(owner)), [owner, personal]);
   const learning = useLearningPolicy({
     ownerId: owner,
@@ -198,7 +187,7 @@ export function App({ welcome }: { welcome: boolean }) {
   });
   const trainingDueQuery = useQuery({
     queryKey: ["kids", "training-due", learning.policy.roundSize],
-    enabled: mode === "shell" && tab === "quests",
+    enabled: mode === "shell" && (tab === "learn" || tab === "quests"),
     queryFn: () => kidsApi.getTrainingCards(undefined, learning.policy.roundSize),
   });
   const data = useMemo(
@@ -536,12 +525,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   const activeItems = inReview ? reviewQueue : (lesson?.items ?? []);
   const activeItem = activeItems[step];
-  const currentItem = useMemo(() => {
-    if (inReview && activeItem?.type === "listen_pick" && activeItem.review) {
-      return { ...activeItem, ...activeItem.review };
-    }
-    return activeItem;
-  }, [activeItem, inReview]);
+  const currentItem = useMemo(() => resolveCurrentItem(activeItem, inReview), [activeItem, inReview]);
 
   function playPrompt(text: string, slow = false) {
     if (muted) return;
@@ -555,19 +539,10 @@ export function App({ welcome }: { welcome: boolean }) {
 
   function handleHint() {
     if (!currentItem || busy || checkResult || modelAnswer) return;
-    if (currentItem.type === "picture_pick" || currentItem.type === "listen_pick") {
-      const text = currentItem.type === "picture_pick" ? currentItem.targetEn : currentItem.speakText;
-      playPrompt(text, true);
-      setHintText(
-        currentItem.type === "listen_pick" && currentItem.hintUz
-          ? currentItem.hintUz
-          : `Soʻzning birinchi harfi: ${text[0]?.toUpperCase()}`,
-      );
-    } else if (currentItem.type === "word_build") {
-      setHintText(`Harflar soni: ${currentItem.letters.length}`);
-    } else if (currentItem.type === "sentence_build") {
-      setHintText(`Soʻzlar soni: ${currentItem.words.length}`);
-    }
+    const hint = resolveHintForItem(currentItem);
+    if (!hint) return;
+    if (hint.speakText) playPrompt(hint.speakText, true);
+    setHintText(hint.hintText);
   }
 
   function handleDontKnow() {
@@ -626,35 +601,24 @@ export function App({ welcome }: { welcome: boolean }) {
         return;
       }
 
-      let answer = "";
+      const answer = extractSubmittedAnswer(currentItem, { choice, builtLetters, sentenceIndices });
+      if (!answer) return;
       if (currentItem.type === "picture_pick" || currentItem.type === "listen_pick") {
-        if (!choice) return;
-        setSelectedChoice(choice);
-        answer = choice;
+        setSelectedChoice(answer);
         playTone("tap", muted);
-      } else if (currentItem.type === "word_build") {
-        if (builtLetters.length !== currentItem.letters.length) return;
-        answer = builtLetters.map((idx) => currentItem.letters[idx]).join("");
-      } else if (currentItem.type === "sentence_build") {
-        if (sentenceIndices.length !== currentItem.words.length) return;
-        answer = sentenceIndices.map((idx) => currentItem.words[idx]).join(" ");
-      } else {
-        return;
       }
 
       checkItemMut.mutate({
         lessonId: lesson.id,
         itemId: currentItem.id,
         answer,
-        phase: inReview
-          ? modelAnswer || hintText || needsRetry || restoredHelp
-            ? "review_helped"
-            : "review"
-          : modelAnswer || needsRetry
-            ? "retry"
-            : hintText || restoredHelp
-              ? "helped"
-              : "first",
+        phase: resolveCheckPhase({
+          inReview,
+          hasModelAnswer: Boolean(modelAnswer),
+          hasHint: Boolean(hintText),
+          needsRetry,
+          restoredHelp,
+        }),
       });
     },
     [
@@ -1036,81 +1000,33 @@ export function App({ welcome }: { welcome: boolean }) {
 
   return (
     <div className="play-shell">
-      <header className="game-header">
-        <Wordmark />
-        <nav className="rail" aria-label={t("Asosiy navigatsiya")}>
-          <button
-            type="button"
-            aria-current={tab === "learn" && mode === "shell" ? "page" : undefined}
-            className={`nav-item ${tab === "learn" && mode === "shell" ? "nav-item-active" : ""}`}
-            onClick={() => openTab("learn", tab === "learn" && mode === "shell")}
-          >
-            <IconPath />
-            <span>{t("Xarita")}</span>
-          </button>
-          <button
-            type="button"
-            aria-current={tab === "quests" && mode === "shell" ? "page" : undefined}
-            className={`nav-item ${tab === "quests" && mode === "shell" ? "nav-item-active" : ""}`}
-            onClick={() => openTab("quests")}
-          >
-            <IconQuest />
-            <span>{t("Bogʻ")}</span>
-          </button>
-          <button
-            type="button"
-            aria-current={tab === "vocab" && mode === "shell" ? "page" : undefined}
-            className={`nav-item ${tab === "vocab" && mode === "shell" ? "nav-item-active" : ""}`}
-            onClick={() => openTab("vocab")}
-          >
-            <IconBook />
-            <span>{t("Lugʻat")}</span>
-          </button>
-          <button
-            type="button"
-            aria-current={tab === "parent" && mode === "shell" ? "page" : undefined}
-            className={`nav-item ${tab === "parent" && mode === "shell" ? "nav-item-active" : ""}`}
-            onClick={() => {
-              setParentNotice(null);
-              setCopiedReport(false);
-              openTab("parent");
-            }}
-          >
-            <IconFamily />
-            <span>{t("Ota-ona")}</span>
-          </button>
-        </nav>
-        <select
-          className="course-select"
-          value={course}
-          aria-label={t("Oʻrganiladigan til")}
-          disabled={busy}
-          onChange={(e) => {
-            if (
-              tab === "parent" &&
-              data?.signedIn &&
-              profile &&
-              (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)
-            ) {
-              setPendingCourse({ course: e.target.value === "ru" ? "ru" : "en", section: tab });
-              return;
-            }
-            switchCourse(e.target.value === "ru" ? "ru" : "en", tab);
-          }}
-        >
-          <option value="en">{t("Ingliz kursi")}</option>
-          <option value="ru">{t("Rus kursi")}</option>
-        </select>
-        <div className="header-actions">
-          <IconButton
-            label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
-            aria-pressed={muted}
-            onClick={() => toggleMuted()}
-          >
-            {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
-          </IconButton>
-        </div>
-      </header>
+      <AppHeader
+        tab={tab}
+        inShell={mode === "shell"}
+        course={course}
+        busy={busy}
+        muted={muted}
+        t={t}
+        onOpenTab={openTab}
+        onOpenParentTab={() => {
+          setParentNotice(null);
+          setCopiedReport(false);
+          openTab("parent");
+        }}
+        onCourseChange={(nextCourse) => {
+          if (
+            tab === "parent" &&
+            data?.signedIn &&
+            profile &&
+            (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)
+          ) {
+            setPendingCourse({ course: nextCourse, section: tab });
+            return;
+          }
+          switchCourse(nextCourse, tab);
+        }}
+        onToggleMuted={() => toggleMuted()}
+      />
 
       <main className="stage">
         {(errorMsg || pathQuery.isError) && (
