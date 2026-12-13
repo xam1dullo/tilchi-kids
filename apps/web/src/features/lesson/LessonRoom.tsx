@@ -15,7 +15,7 @@ import {
   IconSpeakerOff,
 } from "../../icons";
 import { course } from "../../course";
-import { speakEnglish, stopSpeech } from "../../sound";
+import { playTone, speakEnglish, stopSpeech } from "../../sound";
 import { LearnWord } from "./LearnWord";
 import { ListeningText } from "./ListeningText";
 import { RetryHint } from "./RetryHint";
@@ -357,7 +357,7 @@ export function LessonRoom({
                     onClick={() => onSelectChoice(opt.id)}
                   >
                     {selectedChoice === opt.id && checkResult?.correct && <IconCheck size={24} />}
-                    {selectedChoice === opt.id && needsRetry && !checking && <IconClose size={20} />}
+                    {selectedChoice === opt.id && needsRetry && !checking && <IconHint size={20} />}
                     <span className="tile-key num" aria-hidden="true">Alt+{idx + 1}</span>
                     <span className="visual-lg" aria-hidden="true">
                       <WordVisual visual={opt.visual} />
@@ -510,8 +510,20 @@ export function LessonRoom({
           )}
 
           {needsRetry && !checking && !hintText && (
-            <div className="retry-hint" role="status">
-              <RetryHint item={currentItem} selected={selectedChoice} t={t} />
+            <div className="retry-hint">
+              <span className="retry-hint-copy" role="status">
+                <RetryHint item={currentItem} selected={selectedChoice} t={t} />
+              </span>
+              {isInstantChoice && prompt && !muted && (
+                <button
+                  type="button"
+                  className="btn btn-surface retry-listen-btn"
+                  onClick={() => onPlayPrompt(prompt, true)}
+                >
+                  <IconSpeaker size={20} />
+                  {t("Sekin tinglash")}
+                </button>
+              )}
             </div>
           )}
 
@@ -553,7 +565,16 @@ export function LessonRoom({
             {checkResult && (
               <div className="arena-feedback" role="status">
                 <span className={checkResult.correct ? "arena-hero-celebrate" : "arena-hero-encourage"}>
-                  <Hero id="fox" size={48} />
+                  <Hero
+                    id="fox"
+                    size={48}
+                    interactive
+                    label={t("Qahramon bilan salomlash")}
+                    onTap={() => {
+                      if (prompt && !muted) onPlayPrompt(prompt);
+                      else playTone("tap", muted);
+                    }}
+                  />
                 </span>
                 <div>
                   <strong>

@@ -722,10 +722,6 @@ html[data-age="6-7"] .study-sheet .btn {
   font-size: var(--t-md);
 }
 
-html[data-age="6-7"] .study-sheet .speaker-hero {
-  min-height: 60px;
-  padding-inline: 24px;
-}
 
 /* Duolingo-style sticky feedback banner, combo badge & mascot micro-interactions */
 .arena-combo,
@@ -786,4 +782,57 @@ html[data-age="6-7"] .study-sheet .speaker-hero {
     transition: none;
     transform: none;
   }
+}
+
+html[data-age="6-7"] .study-sheet .speaker-hero {
+  min-height: 68px;
+  padding-inline: 28px;
+  font-size: var(--t-lg);
+}
+
+html[data-age="6-7"] .study-sheet .choice-grid .choice-tile {
+  min-height: max(168px, var(--age-card-min, 48px));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  html[data-age="6-7"] .study-sheet .choice-grid .choice-tile {
+    min-height: max(136px, var(--age-card-min, 48px));
+  }
+}
+
+@media (max-height: 710px), (max-width: 360px) {
+  html[data-age="6-7"] .study-sheet .choice-grid .choice-tile {
+    min-height: 96px;
+  }
+}
+
+html[data-age="6-7"] .study-sheet .choice-grid .choice-tile .visual-lg {
+  font-size: 3rem;
+}
+
+html[data-age="6-7"] .study-sheet .tile-key {
+  display: none;
+}
+
+@media (hover: none) {
+  .study-sheet .tile-key {
+    display: none;
+  }
+}
+
+.study-sheet .retry-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.study-sheet .retry-hint-copy {
+  flex: 1 1 200px;
+}
+
+.study-sheet .retry-listen-btn {
+  min-height: 48px;
 }

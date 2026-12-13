@@ -11,6 +11,7 @@ import { ShareCourse } from "./ShareCourse";
 import { course, courseName, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
+import { playTone } from "../../sound";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
 import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock, IconFlame, IconStar, IconCrown, IconPath, IconCards } from "../../icons";
 import { Hero } from "../profile/Hero";
@@ -130,7 +131,7 @@ export function ParentView({
       <header className="profile-hero family-block family-paper">
         <div className="profile-hero-main">
           <div className="profile-avatar-frame">
-            <Hero id={heroId} size={72} />
+            <Hero id={heroId} size={72} interactive label={t("Qahramon bilan salomlash")} onTap={() => playTone("tap", false)} />
           </div>
           <div className="profile-hero-meta">
             <div className="profile-hero-title">
