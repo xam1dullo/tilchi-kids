@@ -323,11 +323,6 @@
   font-size: var(--t-lg);
 }
 
-.profile-hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 
 .profile-chip {
   display: inline-flex;
@@ -445,12 +440,13 @@
 .profile-badge-emblem {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: var(--white);
   color: var(--ink);
   border: 2px solid var(--surface-lip);
+  box-shadow: 0 3px 0 var(--surface-lip), inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
 .profile-badge-coin[data-unlocked="true"] .profile-badge-emblem {
@@ -512,12 +508,6 @@
   color: color-mix(in srgb, var(--ink) 74%, var(--white));
 }
 
-.profile-badge-emblem {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  box-shadow: 0 3px 0 var(--surface-lip), inset 0 2px 0 rgba(255, 255, 255, 0.35);
-}
 
 .profile-badge-coin[data-unlocked="false"] .profile-badge-emblem {
   background: color-mix(in srgb, var(--ink) 8%, var(--surface));
