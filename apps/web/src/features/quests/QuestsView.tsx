@@ -69,7 +69,7 @@ export function QuestsView({
   return (
     <div className="garden-page">
       <Orchard key={profile.id} profile={profile} t={t} customize />
-      <StreakCalendar profile={profile} t={t} />
+      <StreakCalendar profile={profile} streakCanRecover={Boolean(data.streakCanRecover)} t={t} />
       {challenge.length > 0 && (
         <Weekly
           key={`${storageKey}:${week}`}

@@ -5,11 +5,12 @@ import { buildStreakWeek } from "./streakCalendar";
 
 type Props = {
   profile: ParentProfile;
+  streakCanRecover?: boolean;
   t: (text: string) => string;
   now?: Date;
 };
 
-export function StreakCalendar({ profile, t, now }: Props) {
+export function StreakCalendar({ profile, streakCanRecover = false, t, now }: Props) {
   const days = buildStreakWeek(profile, now);
   const activeCount = days.filter((d) => d.state === "done").length;
   const streak = profile.streakDays;
@@ -27,9 +28,11 @@ export function StreakCalendar({ profile, t, now }: Props) {
         <div>
           <h2>{headline}</h2>
           <p>
-            {streak >= 1
-              ? t("1 kun dam olsang ham bogʻing seni kutadi.")
-              : t("Har kuni 1 ta qisqa dars qilsang, daraxting tez oʻsadi.")}
+            {streakCanRecover
+              ? t("Muz qalqon faol! 1 ta dars tugatsang seriyang saqlanadi.")
+              : streak >= 1
+                ? t("1 kun dam olsang ham bogʻing seni kutadi.")
+                : t("Har kuni 1 ta qisqa dars qilsang, daraxting tez oʻsadi.")}
           </p>
         </div>
         <span className="streak-count num" aria-label={t(`Bu hafta ${activeCount} kun`)}>
