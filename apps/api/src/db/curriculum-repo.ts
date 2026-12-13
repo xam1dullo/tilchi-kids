@@ -11,6 +11,7 @@ import type {
   VocabWord,
 } from "../data/curriculum-types";
 import type { KidsDatabase } from "./progress";
+import { relations } from "./relations";
 import * as schema from "./schema";
 import {
   curriculumLessonItems,
@@ -19,10 +20,12 @@ import {
   curriculumWords,
 } from "./schema";
 
-export type KidsDrizzleDb = DrizzleD1Database<typeof schema>;
+export { relations };
+
+export type KidsDrizzleDb = DrizzleD1Database<typeof relations>;
 
 export function createDrizzle(d1: KidsDatabase): KidsDrizzleDb {
-  return drizzle(d1 as unknown as Parameters<typeof drizzle>[0], { schema });
+  return drizzle(d1 as unknown as Parameters<typeof drizzle>[0], { relations });
 }
 
 function chunk<T>(items: T[], size: number): T[][] {

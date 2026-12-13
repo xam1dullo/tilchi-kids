@@ -1,8 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { CurriculumBank, VocabWord } from "../data/curriculum-types";
-import { ProgressConflict, readProgress, type KidsDatabase } from "./progress";
+import { ProgressConflict, asDrizzle, readProgress, type KidsDatabase } from "./progress";
 import { createDrizzle, type KidsDrizzleDb } from "./curriculum-repo";
-import { childWordMastery, type MasteryLevel } from "./schema";
+import { childWordMastery, kidsProgress, type MasteryLevel } from "./schema";
 
 export type ReviewRating = "again" | "hard" | "easy";
 
@@ -169,7 +169,7 @@ export async function recordReviews(
         profile: store.getPath(ownerId, nowMs).profile };
     }
 
-    const rows = await createDrizzle(db).select().from(childWordMastery).where(and(
+    const rows = await asDrizzle(db).select().from(childWordMastery).where(and(
       eq(childWordMastery.ownerId, ownerId),
       inArray(childWordMastery.wordId, reviews.map(r => r.wordId)),
     ));
@@ -192,26 +192,47 @@ export async function recordReviews(
 
     // D1 executes a batch atomically. Both statements check the same old
     // revision, so a racing retry either commits both changes or neither.
-    const schedule = db.prepare(`
-      INSERT INTO child_word_mastery
-        (owner_id, word_id, level, next_review_at, review_count, lapses, updated_at)
-      SELECT ?, json_extract(value, '$.wordId'), json_extract(value, '$.level'),
-        json_extract(value, '$.nextReviewAt'), json_extract(value, '$.reviewCount'),
-        json_extract(value, '$.lapses'), ?
-      FROM json_each(?)
-      WHERE (SELECT revision FROM kids_progress WHERE owner_id = ?) IS ?
-      ON CONFLICT(owner_id, word_id) DO UPDATE SET
-        level = excluded.level, next_review_at = excluded.next_review_at,
-        review_count = excluded.review_count, lapses = excluded.lapses,
-        updated_at = excluded.updated_at
-    `).bind(ownerId, nowMs, JSON.stringify(results), ownerId, row?.revision ?? null);
+    const orm = asDrizzle(db);
+    const expectedRevision = row?.revision ?? null;
+    const schedule = orm
+      .insert(childWordMastery)
+      .select((qb) =>
+        qb
+          .select({
+            ownerId: sql<string>`${ownerId}`.as("owner_id"),
+            wordId: sql<string>`json_extract(value, '$.wordId')`.as("word_id"),
+            level: sql<MasteryLevel>`json_extract(value, '$.level')`.as("level"),
+            nextReviewAt: sql<number>`json_extract(value, '$.nextReviewAt')`.as("next_review_at"),
+            reviewCount: sql<number>`json_extract(value, '$.reviewCount')`.as("review_count"),
+            lapses: sql<number>`json_extract(value, '$.lapses')`.as("lapses"),
+            updatedAt: sql<number>`${nowMs}`.as("updated_at"),
+          })
+          .from(sql`json_each(${JSON.stringify(results)})`)
+          .where(sql`(SELECT revision FROM kids_progress WHERE owner_id = ${ownerId}) IS ${expectedRevision}`),
+      )
+      .onConflictDoUpdate({
+        target: [childWordMastery.ownerId, childWordMastery.wordId],
+        set: {
+          level: sql`excluded.level`,
+          nextReviewAt: sql`excluded.next_review_at`,
+          reviewCount: sql`excluded.review_count`,
+          lapses: sql`excluded.lapses`,
+          updatedAt: sql`excluded.updated_at`,
+        },
+      });
     const progress = row
-      ? db.prepare("UPDATE kids_progress SET revision = revision + 1, snapshot = ? WHERE owner_id = ? AND revision = ? RETURNING revision")
-          .bind(snapshot, ownerId, row.revision)
-      : db.prepare("INSERT INTO kids_progress(owner_id, snapshot) VALUES (?, ?) ON CONFLICT(owner_id) DO NOTHING RETURNING revision")
-          .bind(ownerId, snapshot);
-    const [, saved] = await db.batch([schedule, progress]);
-    if (saved.results.length) {
+      ? orm
+          .update(kidsProgress)
+          .set({ revision: sql`${kidsProgress.revision} + 1`, snapshot })
+          .where(and(eq(kidsProgress.ownerId, ownerId), eq(kidsProgress.revision, row.revision)))
+          .returning({ revision: kidsProgress.revision })
+      : orm
+          .insert(kidsProgress)
+          .values({ ownerId, snapshot })
+          .onConflictDoNothing({ target: kidsProgress.ownerId })
+          .returning({ revision: kidsProgress.revision });
+    const [, saved] = await orm.batch([schedule, progress]);
+    if (saved.length) {
       return { ok: true as const, xpEarned, results, profile: store.getPath(ownerId, nowMs).profile };
     }
   }
