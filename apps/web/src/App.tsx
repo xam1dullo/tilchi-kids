@@ -1,18 +1,18 @@
-import { useMutation } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-store";
 import { parseAgeBand } from "@tilchi-kids/domain";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { kidsApi, requestId, type ReviewRating, type TrainingCard, type VocabEntry } from "./api";
-import { checkpointKey, clearDeviceProgress, readCheckpoint } from "./checkpoint";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { TrainingCard, VocabEntry } from "./api";
+import { checkpointKey, readCheckpoint } from "./checkpoint";
 import { course, rememberCourse, switchCourse } from "./course";
 import { AppHeader } from "./features/app/AppHeader";
+import { PaywallCard, RewardOverlay } from "./features/app/RewardOverlay";
+import { useAppMutations } from "./features/app/useAppMutations";
 import { useKidsQueries, useTrainingDueQuery } from "./features/app/useKidsQueries";
 import { useSpeechPermission } from "./features/app/useSpeechPermission";
 import { MarketGame } from "./features/lesson/games/MarketGame";
 import { MemoryPavilion } from "./features/lesson/games/MemoryPavilion";
 import { SayGame } from "./features/lesson/games/SayGame";
 import { LessonRoom } from "./features/lesson/LessonRoom";
-import { RoundStars } from "./features/lesson/RoundStars";
 import { type DoneStats, useLessonSession } from "./features/lesson/useLessonSession";
 import { OnboardingView } from "./features/onboarding/OnboardingView";
 import { ConfirmDialog } from "./features/parent/ConfirmDialog";
@@ -23,10 +23,8 @@ import { useLessonReturn } from "./features/path/useLessonReturn";
 import { Hero } from "./features/profile/Hero";
 import { dayKey, journeyTopics } from "./features/profile/journey";
 import { LearnerSetup } from "./features/profile/LearnerSetup";
-import { forgetLearning } from "./features/profile/learningSync";
 import {
   biography,
-  forgetLearner,
   type Learner,
   loadLearner,
   saveLearner,
@@ -34,13 +32,11 @@ import {
 } from "./features/profile/profile";
 import { useLearningPolicy } from "./features/profile/useLearningPolicy";
 import { QuestsView } from "./features/quests/QuestsView";
-import { PracticeResult } from "./features/reward/PracticeResult";
-import { RewardScene } from "./features/reward/RewardScene";
 import { TrainingDeck } from "./features/training/TrainingDeck";
 import { VocabView } from "./features/vocab/VocabView";
 import { currentLocale, subscribeLocale, translate } from "./i18n";
-import { IconDrop, IconNext, IconPath, IconPlay } from "./icons";
-import { playTone, stopSpeech } from "./sound";
+import { IconNext } from "./icons";
+import { stopSpeech } from "./sound";
 import { toggleMuted, uiStore } from "./ui-store";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
@@ -88,7 +84,6 @@ export function App({ welcome }: { welcome: boolean }) {
   const [setup, setSetup] = useState(false);
   const [preview, setPreview] = useState<Theme>();
   const [personal, setPersonal] = useState<{ owner: string; value?: Learner }>();
-  const deckId = useRef("");
   const [childInput, setChildInput] = useState("");
   const [goalInput, setGoalInput] = useState(15);
   const [parentNotice, setParentNotice] = useState<string | null>(null);
@@ -184,76 +179,31 @@ export function App({ welcome }: { welcome: boolean }) {
     }
   }, [WELCOME_KEY]);
 
-  const startTrainingMut = useMutation({
-    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, learning.policy.roundSize, tab !== "vocab"),
-    onSuccess: ({ cards }) => {
-      if (!cards.length) {
-        setErrorMsg("Takrorlash uchun hali soʻz yoʻq. Avval bitta bekatdan oʻt.");
-        return;
-      }
-      deckId.current = requestId();
+  const {
+    startTrainingMut,
+    submitTrainingMut,
+    singleSpeechReviewMut,
+    logoutMut,
+    deleteMut,
+    settingsMut,
+    appMutationsBusy,
+  } = useAppMutations({
+    owner,
+    muted,
+    roundSize: learning.policy.roundSize,
+    excludeVocabTab: tab !== "vocab",
+    invalidateAll,
+    onOpenTraining: (cards) => {
       setTrainingCards(cards);
-      setErrorMsg(null);
-      window.scrollTo(0, 0);
       setMode("training");
     },
-    onError: () => setErrorMsg("Fleshkartalarni yuklab boʻlmadi."),
-  });
-
-  const submitTrainingMut = useMutation({
-    mutationFn: (reviews: Array<{ wordId: string; rating: ReviewRating }>) =>
-      kidsApi.submitTrainingReview(reviews, deckId.current),
-    onSuccess: async (res) => {
-      playTone("win", muted);
-      await invalidateAll();
-      setDoneStats({ xpEarned: res.xpEarned });
+    onCompleteTraining: (stats) => {
+      setDoneStats(stats);
       setMode("done");
     },
-    onError: () => setErrorMsg("Natijani saqlab boʻlmadi."),
+    onError: setErrorMsg,
+    onParentNotice: setParentNotice,
   });
-
-  const singleSpeechReviewMut = useMutation({
-    mutationFn: (vars: { wordId: string; rating: ReviewRating }) => kidsApi.submitTrainingReview([vars]),
-    onSuccess: () => {
-      void invalidateAll();
-    },
-  });
-
-  const logoutMut = useMutation({
-    mutationFn: kidsApi.logout,
-    onSuccess: () => {
-      window.history.replaceState(null, "", `${window.location.pathname}#parent`);
-      window.location.reload();
-    },
-    onError: () => setParentNotice("Chiqib boʻlmadi. Qayta urinib koʻring."),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: kidsApi.deleteAccount,
-    onSuccess: () => {
-      clearDeviceProgress(owner);
-      forgetLearner(owner);
-      forgetLearning();
-      window.location.assign("/");
-    },
-    onError: () => setParentNotice("Maʼlumotlarni oʻchirib boʻlmadi. Qayta urinib koʻring."),
-  });
-
-  const settingsMut = useMutation({
-    mutationFn: kidsApi.updateSettings,
-    onSuccess: async () => {
-      await invalidateAll();
-      setParentNotice("Saqlandi.");
-    },
-    onError: () => setErrorMsg("Sozlamalarni saqlab boʻlmadi."),
-  });
-
-  const appMutationsBusy =
-    startTrainingMut.isPending ||
-    submitTrainingMut.isPending ||
-    logoutMut.isPending ||
-    deleteMut.isPending ||
-    settingsMut.isPending;
 
   const handleClearSelectedMapTopic = useCallback(() => setSelectedMapTopic(undefined), []);
   const handleEnterLesson = useCallback(() => setMode("lesson"), []);
@@ -498,66 +448,20 @@ export function App({ welcome }: { welcome: boolean }) {
   }
 
   if (mode === "done" && doneStats) {
-    const card = doneStats.card;
-    const next = doneStats.stars && data?.topics.flatMap((topic) => topic.lessons).find((entry) => !entry.completed);
     return (
-      <RewardScene
-        hero={learner?.hero}
-        nickname={learner?.nickname}
-        lesson={session.lesson ?? undefined}
-        t={t}
+      <RewardOverlay
+        doneStats={doneStats}
+        data={data}
+        lesson={session.lesson}
+        learner={learner}
+        vocab={vocab}
         muted={muted}
-        card={card}
-        word={card && vocab.find((word) => word.id === card.id)}
-        next={
-          next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
-            <button
-              type="button"
-              className="btn btn-green"
-              disabled={busy}
-              onClick={() => session.startLesson(next.id)}
-            >
-              <IconPlay size={20} /> {t("Keyingi bekat")}
-            </button>
-          ) : null
-        }
-        actions={
-          <>
-            <button type="button" className="btn btn-surface" disabled={busy} onClick={() => openTab("learn")}>
-              <IconPath size={20} /> {t("Xaritaga qaytish")}
-            </button>
-            {errorMsg && <p role="alert">{t(errorMsg)}</p>}
-          </>
-        }
-      >
-        {doneStats.stars ? (
-          <RoundStars t={t} stars={doneStats.stars} />
-        ) : (
-          <img src="/art/trophy-win.jpg" alt="" className="trophy-img" width="144" height="144" />
-        )}
-        {doneStats.stars && session.lesson && profile && doneStats.practice?.lessonId === session.lesson.id ? (
-          <PracticeResult
-            lesson={session.lesson}
-            profile={profile}
-            practice={doneStats.practice}
-            drops={doneStats.dropsEarned ?? 0}
-            vocab={vocab}
-            muted={muted}
-            t={t}
-          />
-        ) : (
-          <h1>{t(doneStats.stars ? "Bekatdan oʻtding!" : "Mashq tugadi!")}</h1>
-        )}
-        <div className="reward-meter">
-          <strong>+{doneStats.xpEarned} XP</strong>
-          {!!doneStats.dropsEarned && (
-            <strong>
-              <IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}
-            </strong>
-          )}
-        </div>
-        {doneStats.streakRecovered && <p>{t("Kunlar seriyang tiklandi!")}</p>}
-      </RewardScene>
+        busy={busy}
+        errorMsg={errorMsg}
+        t={t}
+        onStartLesson={session.startLesson}
+        onOpenMap={() => openTab("learn")}
+      />
     );
   }
 
@@ -614,26 +518,14 @@ export function App({ welcome }: { welcome: boolean }) {
         {pathQuery.isLoading && <p>{t("Yuklanmoqda...")}</p>}
 
         {mode === "paywall" && (
-          <section className="card">
-            <div className="mascot-card">
-              <Hero id={learner?.hero ?? "fox"} size={76} />
-              <h1>{t(`Bugungi ${freeLimit} ta bepul dars tugadi`)}</h1>
-            </div>
-            <p>{t("Ertaga yangi darslarni boshlashing mumkin.")}</p>
-            <button
-              type="button"
-              className="btn btn-green"
-              disabled={busy}
-              onClick={() => startTrainingMut.mutate(undefined)}
-            >
-              {t("Soʻzlarni takrorlash")}
-            </button>
-            <div className="row">
-              <button type="button" className="btn" onClick={() => setMode("shell")}>
-                {t("Orqaga")}
-              </button>
-            </div>
-          </section>
+          <PaywallCard
+            learner={learner}
+            freeLimit={freeLimit}
+            busy={busy}
+            t={t}
+            onStartTraining={() => startTrainingMut.mutate(undefined)}
+            onBack={() => setMode("shell")}
+          />
         )}
 
         {mode === "shell" && tab === "learn" && data && (

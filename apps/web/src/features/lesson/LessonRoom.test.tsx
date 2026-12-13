@@ -146,4 +146,65 @@ describe("lesson assistance", () => {
     expect(result).toContain("Topding! Barakalla!");
     expect(result).not.toContain("Eslab qolding!");
   });
+
+  it("shows Uzbek fallback cue in ListeningText when audio is muted", () => {
+    active.course = "en";
+    const output = renderToStaticMarkup(
+      <ListeningText t={t} text="Find the red fruit." hint="Qizil meva" muted={true} failed={false} />,
+    );
+    expect(output).toContain("Find the red fruit.");
+    expect(output).toContain("Qizil meva");
+  });
+
+  it("keeps wrong choice tile distinct from selected state on retry", () => {
+    const output = renderToStaticMarkup(
+      <LessonRoom
+        t={t}
+        lesson={{ id: "test", topicId: "colors", titleUz: "Ranglar", gameType: item.type, items: [item] }}
+        vocab={[{
+          id: "w-red", topicId: "colors", en: "Red", uz: "Qizil", phoneticUz: "red",
+          visual: "🔴", exampleEn: "Red apple", exampleUz: "Qizil olma", learned: false, needsReview: false,
+        }]}
+        currentItem={item}
+        step={0}
+        totalSteps={1}
+        inReview={false}
+        combo={0}
+        roundDrops={0}
+        needsRetry={true}
+        checking={false}
+        openedCheckpoints={[]}
+        busy={false}
+        muted
+        errorMsg={null}
+        audioFallback={null}
+        hintText={null}
+        modelAnswer={null}
+        checkResult={null}
+        selectedChoice="blue"
+        builtLetters={[]}
+        sentenceIndices={[]}
+        selectedEn={null}
+        matchedIds={[]}
+        questionRef={{ current: null }}
+        onExit={noop}
+        onToggleMute={noop}
+        onPlayPrompt={noop}
+        onSelectChoice={noop}
+        onAddLetter={noop}
+        onRemoveLetterAt={noop}
+        onAddSentenceWord={noop}
+        onRemoveSentenceWordAt={noop}
+        onClearSentenceWords={noop}
+        onPairPick={noop}
+        onMemorySolved={noop}
+        onHint={noop}
+        onDontKnow={noop}
+        onCheck={noop}
+        onNext={noop}
+      />,
+    );
+    expect(output).toContain("choice-tile choice-retry");
+    expect(output).not.toContain("choice-tile-selected choice-retry");
+  });
 });
