@@ -111,3 +111,30 @@ it("keeps parent-zone collapsed by default and opens on notice or login error", 
   );
   expect(openHtml).toContain('<details class="parent-zone" open="">');
 });
+
+it("renders real learning evidence with topic mastery and next step inside parent-zone", () => {
+  const html = renderToStaticMarkup(
+    <ParentView
+      locale="uz-lat"
+      data={{
+        ...guest,
+        profile: {
+          ...guest.profile,
+          completedLessonIds: ["colors-1"],
+          weeklyDays: [{ day: "2026-12-13", lessons: 1, independent: 4, assisted: 1, missed: 0, recalled: 0, wordIds: ["w1"] }],
+        },
+      }}
+      t={(s) => s}
+      vocab={[
+        { id: "w1", topicId: "colors", en: "red", uz: "qizil", phoneticUz: "red", visual: "red", exampleEn: "Red.", exampleUz: "Qizil.", learned: true, needsReview: false },
+      ]}
+      loginResult="" childInput="" goalInput={15} parentNotice={null} copiedReport={false} busy={false}
+      onOpenMap={() => {}} onChangeChildInput={() => {}} onChangeGoalInput={() => {}} onSaveSettings={() => {}}
+      onLogout={() => {}} onDeleteData={() => {}} onSetCopiedReport={() => {}} onSetParentNotice={() => {}}
+    />,
+  );
+  expect(html).toContain("Oʻrganish dalillari");
+  expect(html).toContain("80% (4/5)");
+  expect(html).toContain("1/1 dars");
+  expect(html).toContain("Keyingi 1 ta qadam");
+});
