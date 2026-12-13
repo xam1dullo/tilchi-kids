@@ -371,4 +371,38 @@ describe("voice selection", () => {
     expect(resume).toHaveBeenCalledOnce();
     expect(speak).toHaveBeenCalledOnce();
   });
+
+  it("plays rising frequencies as combo increases and stays silent when muted", async () => {
+    const freqs: number[] = [];
+    class FakeAudioContext {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        return {
+          type: "sine",
+          frequency: { setValueAtTime: (f: number) => freqs.push(f) },
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+        };
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
+          connect: vi.fn(),
+        };
+      }
+    }
+    vi.stubGlobal("window", { location: { search: "" }, AudioContext: FakeAudioContext });
+    const { playComboTone } = await import("./sound");
+    playComboTone(3, true);
+    expect(freqs).toHaveLength(0);
+    playComboTone(1, false);
+    const firstBase = freqs[0] ?? 0;
+    freqs.length = 0;
+    playComboTone(5, false);
+    expect(freqs.length).toBe(3);
+    expect(freqs[0]).toBeGreaterThan(firstBase);
+  });
 });

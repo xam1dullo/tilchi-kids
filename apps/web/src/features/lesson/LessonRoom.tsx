@@ -220,6 +220,12 @@ export function LessonRoom({
 
         <div className="arena-progress">
           <StepTrack label={t("Raund progressi")} completed={progress} total={goal} current={step} />
+          {inReview && <span className="arena-review-pill">{t("Xatolarni tuzatamiz")}</span>}
+          {hudMode !== "minimal" && combo >= 2 && (
+            <span className="arena-combo num" aria-label={t(`${combo} ketma-ket!`)}>
+              {t(`${combo} ketma-ket!`)}
+            </span>
+          )}
           {hudMode !== "minimal" && <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>}
           {optionalTimerEnabled && (
             <button
@@ -522,12 +528,20 @@ export function LessonRoom({
         </div>
 
         {(checkResult || (!isAutoCompleteGame && !isInstantChoice)) && (
-          <footer className="study-footer">
+          <footer
+            className="study-footer"
+            data-state={checkResult ? (checkResult.correct ? "correct" : "wrong") : "idle"}
+          >
             {checkResult && (
               <div className="arena-feedback" role="status">
-                <Hero id="fox" size={48} />
+                <span className={checkResult.correct ? "arena-hero-celebrate" : "arena-hero-encourage"}>
+                  <Hero id="fox" size={48} />
+                </span>
                 <div>
-                  <strong>{t(checkResult.feedbackUz)}{hudMode !== "minimal" && combo >= 2 && " " + t(`${combo} ketma-ket!`)}</strong>
+                  <strong>
+                    {t(checkResult.feedbackUz)}
+                    {checkResult.correct && hudMode !== "minimal" && combo >= 2 && " " + t(`${combo} ketma-ket!`)}
+                  </strong>
                 </div>
               </div>
             )}

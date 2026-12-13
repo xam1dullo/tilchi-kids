@@ -53,6 +53,36 @@ export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
   });
 }
 
+const comboScales: readonly (readonly number[])[] = [
+  [523.25, 659.25],           // combo 1: C5 -> E5
+  [587.33, 739.99],           // combo 2: D5 -> F#5
+  [659.25, 830.61],           // combo 3: E5 -> G#5
+  [698.46, 880.0],            // combo 4: F5 -> A5
+  [783.99, 987.77, 1174.66],  // combo 5+: G5 -> B5 -> D6
+];
+
+export function playComboTone(combo: number, muted: boolean) {
+  if (muted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const idx = Math.max(0, Math.min(comboScales.length - 1, Math.max(1, combo) - 1));
+  const notes = comboScales[idx] ?? comboScales[0];
+  if (!notes) return;
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+    gain.gain.setValueAtTime(0.11, now + i * 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.17);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + i * 0.08);
+    osc.stop(now + i * 0.08 + 0.19);
+  });
+}
+
 // Offsets are in seconds on the audio clock. The two short partials make
 // the latch click, then a C major arpeggio lands on the sticker reveal.
 const chestNotes = [
