@@ -233,7 +233,7 @@
   grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  min-height: 64px;
+  min-height: max(64px, var(--age-card-min, 48px));
   text-align: start;
   font: inherit;
   font-size: var(--t-sm);
@@ -480,7 +480,7 @@
 
 .island-mini-game {
   font-size: var(--t-sm);
-  min-height: 48px;
+  min-height: max(48px, var(--age-control-min, 48px));
   padding-inline: 12px;
   justify-self: end;
 }
@@ -645,7 +645,7 @@
 }
 
 .memory-pavilion .memory-card {
-  min-height: 92px;
+  min-height: max(92px, var(--age-card-min, 48px));
   padding-inline: 8px;
   box-shadow: 0 6px 0 var(--forest);
 }

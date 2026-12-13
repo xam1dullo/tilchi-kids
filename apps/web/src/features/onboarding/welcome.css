@@ -53,7 +53,9 @@
 .cover-entry p { margin-top: 16px; line-height: 1.5 }
 .cover-resume span { display: block; color: var(--brand) }
 .course-options #other-progress { color: var(--brand); font-weight: 700 }
-.cover-entry fieldset { border: 0; padding: 0; margin: 28px 0 20px; min-width: 0 }
+.cover-entry fieldset { border: 0; padding: 0; min-width: 0 }
+.cover-entry fieldset:not(.age-band) { margin: 28px 0 20px }
+.cover-entry .age-band { margin: 0 0 12px }
 .cover-entry legend { font-weight: 700; margin-bottom: 12px; padding: 0 }
 .course-options {
   display: grid;
@@ -170,7 +172,8 @@
   .cover-entry h1 span { display: inline }
   .cover-entry p { font-size: var(--t-sm); margin-top: 8px }
   .cover-entry legend { font-size: var(--t-sm); margin: 0 auto 8px }
-  .cover-entry fieldset { margin: 16px 0 }
+  .cover-entry fieldset:not(.age-band) { margin: 16px 0 }
+  .cover-entry .age-band { margin: 0 0 8px }
 }
 @media (orientation: portrait), (max-width: 539px) {
   .intro-hero { display: flex; flex-direction: column; gap: 16px; padding-block: 12px 20px }
@@ -182,7 +185,7 @@
   .intro-hero { gap: 8px }
   .intro-tour { margin-top: 10px }
   .cover-entry p { max-width: 300px; margin-inline: auto }
-  .cover-entry fieldset { margin-block: 14px 18px }
+  .cover-entry fieldset:not(.age-band) { margin-block: 14px 18px }
 }
 @media (max-width: 539px), (orientation: landscape) and (max-height: 380px) {
   .cover-entry legend { display: none }
@@ -194,14 +197,23 @@
 @media (max-height: 720px) and (max-width: 800px), (max-height: 520px) {
   .course-options > button { padding: 8px 0 }
   .intro-hero { padding-block: 0 12px; gap: 8px }
-  .cover-entry fieldset { margin: 14px 0 18px }
+  .cover-entry fieldset:not(.age-band) { margin: 14px 0 18px }
   .flight-cover .cover-play { font-size: var(--t-md); min-height: 48px }
   .intro-tour { margin-top: 10px }
 }
 @media (orientation: landscape) and (max-width: 800px) {
   .intro-hero { grid-template-columns: 51% 47% }
 }
+@media (max-height: 520px) {
+  .flight-cover fieldset.age-band button[type="button"] { min-height: 44px }
+}
 @media (orientation: landscape) and (max-height: 520px) {
+  .cover-entry fieldset:not(.age-band) { margin: 8px 0 }
+  .cover-entry .age-band { margin-bottom: 4px }
+  .cover-resume { margin-top: 4px }
+  .cover-resume span { display: inline }
+  .cover-resume span::before { content: " · " }
+  .course-options > button { padding-block: 4px }
   .cover-tools { padding-block: 8px }
   .cover-entry h1 { font-size: var(--t-lg) }
   .cover-entry h1 span { display: inline }

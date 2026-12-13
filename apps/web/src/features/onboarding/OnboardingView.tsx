@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from "react";
+import type { AgeBand } from "../../../../api/src/learning/policy";
+import type { UiLocale } from "../../i18n";
+import { AgeBandSelector } from "../profile/AgeBandSelector";
 import { IconButton } from "../../components/IconButton";
 import { course, courseName, switchCourse } from "../../course";
 import { IconCheck, IconFamily, IconPath, IconNext, IconPlay, IconSpeaker } from "../../icons";
@@ -10,6 +13,9 @@ import "./welcome.css";
 
 type Props = {
   t: (text: string) => string;
+  locale: UiLocale;
+  ageBand: AgeBand;
+  onAgeBand: (band: AgeBand) => void;
   scriptPicker: ReactNode;
   busy: boolean;
   waiting: boolean;
@@ -41,7 +47,7 @@ function jump(selector: string) {
 }
 
 export function OnboardingView({
-  t, scriptPicker, busy, waiting, errorMsg, resume, restartTitle, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
+  t, locale, ageBand, onAgeBand, scriptPicker, busy, waiting, errorMsg, resume, restartTitle, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
 }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const params = new URLSearchParams(window.location.search);
@@ -104,6 +110,7 @@ export function OnboardingView({
             </div>
             {unavailable && <p role="status">{t("Ovoz chiqmadi. Salomlashish soʻzi")} <b lang={course}>{greetings[course]}</b></p>}
           </fieldset>
+          <AgeBandSelector locale={locale} value={ageBand} onChange={onAgeBand} />
           <button type="button" className="btn cover-play" disabled={busy || waiting}
             aria-describedby={lastLesson ? "cover-resume" : undefined} onClick={onStartFirstLesson}>
             <IconPlay />{t(busy ? "Oʻyin ochilyapti…" : returnAction ?? "Oʻyinni boshlash")}

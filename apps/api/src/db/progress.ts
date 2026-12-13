@@ -1,5 +1,8 @@
 import type { CurriculumBank } from "../data/curriculum-types";
+import { normalizeSnapshot } from "../learning/snapshot";
 import { KidsStore, type ProgressSnapshot } from "../store";
+
+export { normalizeSnapshot, SNAPSHOT_SCHEMA_VERSION } from "../learning/snapshot";
 
 type Value = string | number | null;
 
@@ -23,7 +26,8 @@ export class ProgressConflict extends Error {}
 export async function readProgress(db: KidsDatabase, ownerId: string, bank?: CurriculumBank) {
   const row = await db.prepare("SELECT revision, snapshot FROM kids_progress WHERE owner_id = ?")
     .bind(ownerId).first<Row>();
-  const store = new KidsStore(row ? JSON.parse(row.snapshot) as ProgressSnapshot : undefined, bank);
+  const snapshot = row ? normalizeSnapshot(JSON.parse(row.snapshot)) as ProgressSnapshot : undefined;
+  const store = new KidsStore(snapshot, bank);
   return { row, store };
 }
 

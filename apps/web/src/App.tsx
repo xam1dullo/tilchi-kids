@@ -1,7 +1,11 @@
 import { LearnerSetup } from "./features/profile/LearnerSetup";
 import { Hero } from "./features/profile/Hero";
 import { biography, loadLearner, saveLearner, forgetLearner, type Theme, type Learner } from "./features/profile/profile";
-import { journeyTopics, practiceSize, dayKey } from "./features/profile/journey";
+import { forgetLearning } from "./features/profile/learningSync";
+import { useLearningPolicy } from "./features/profile/useLearningPolicy";
+import { journeyTopics, dayKey } from "./features/profile/journey";
+import { parseAgeBand } from "../../api/src/learning/policy";
+import { uiLocaleForScript } from "./i18n";
 import { MarketGame } from "./features/lesson/games/MarketGame";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "./components/IconButton";
@@ -78,6 +82,7 @@ export function App({ welcome }: { welcome: boolean }) {
     }
   });
   const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
+  const locale = uiLocaleForScript(uzScript);
 
   const [mapRequested, setMapRequested] = useState(false);
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
@@ -154,12 +159,6 @@ export function App({ welcome }: { welcome: boolean }) {
     refetchOnWindowFocus: tab === "parent",
   });
 
-  const trainingDueQuery = useQuery({
-    queryKey: ["kids", "training-due"],
-    enabled: mode === "shell" && tab === "quests",
-    queryFn: () => kidsApi.getTrainingCards(undefined, 12),
-  });
-
   const owner = pathQuery.data?.profile.id.replace(/:ru$/, "") ?? "";
   const voiceKey = "tilchi_kids_speech:" + owner;
   const [speechSetting, setSpeechSetting] = useState<{ key: string; allowed: boolean }>();
@@ -175,6 +174,18 @@ export function App({ welcome }: { welcome: boolean }) {
     } catch { /* Keep the choice only for this session. */ }
   }
   const learner = useMemo(() => personal?.owner === owner ? personal.value : loadLearner(owner), [owner, personal]);
+  const learning = useLearningPolicy({
+    ownerId: owner,
+    learner,
+    snapshot: pathQuery.data,
+    practiceDays: pathQuery.data?.profile.weeklyDays,
+    onLearner: (value) => setPersonal({ owner, value }),
+  });
+  const trainingDueQuery = useQuery({
+    queryKey: ["kids", "training-due", learning.policy.roundSize],
+    enabled: mode === "shell" && tab === "quests",
+    queryFn: () => kidsApi.getTrainingCards(undefined, learning.policy.roundSize),
+  });
   const data = useMemo(() => pathQuery.data && ({
     ...pathQuery.data, topics: journeyTopics(pathQuery.data.topics, learner),
   }), [pathQuery.data, learner]);
@@ -304,7 +315,7 @@ export function App({ welcome }: { welcome: boolean }) {
   });
 
   const startTrainingMut = useMutation({
-    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, practiceSize(learner), tab !== "vocab"),
+    mutationFn: (topicId?: string) => kidsApi.getTrainingCards(topicId, learning.policy.roundSize, tab !== "vocab"),
     onSuccess: ({ cards }) => {
       if (!cards.length) {
         setErrorMsg("Takrorlash uchun hali soʻz yoʻq. Avval bitta bekatdan oʻt.");
@@ -461,7 +472,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   const deleteMut = useMutation({
     mutationFn: kidsApi.deleteAccount,
-    onSuccess: () => { clearDeviceProgress(owner); forgetLearner(owner); window.location.assign("/"); },
+    onSuccess: () => { clearDeviceProgress(owner); forgetLearner(owner); forgetLearning(); window.location.assign("/"); },
     onError: () => setParentNotice("Maʼlumotlarni oʻchirib boʻlmadi. Qayta urinib koʻring."),
   });
 
@@ -800,7 +811,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   if (setup) {
     return <main className="setup-page">
-      <LearnerSetup initial={learner} t={t} onPreview={setPreview}
+      <LearnerSetup initial={learner} locale={locale} t={t} onPreview={setPreview}
         onSkip={() => {
           setPreview(undefined);
           setSetup(false);
@@ -812,6 +823,8 @@ export function App({ welcome }: { welcome: boolean }) {
           setSelectedMapTopic(undefined);
           saveLearner(owner, value);
           setPersonal({ owner, value });
+          const band = parseAgeBand(value.age);
+          if (band) learning.rememberAge(band);
           if (mode === "onboard") beginJourney(value);
           window.scrollTo(0, 0);
         }} />
@@ -827,6 +840,9 @@ export function App({ welcome }: { welcome: boolean }) {
         restartTitle={ready?.title}
         otherProgress={paused && questionPosition(paused)}
         t={t}
+        locale={locale}
+        ageBand={learning.ageBand}
+        onAgeBand={learning.setAgeBand}
         scriptPicker={scriptPicker}
         busy={busy}
         waiting={pathQuery.isFetching}
@@ -1176,6 +1192,9 @@ export function App({ welcome }: { welcome: boolean }) {
 
         {mode === "shell" && tab === "parent" && data && (
           <ParentView
+            locale={locale}
+            ageBand={learning.ageBand}
+            onAgeBand={learning.setAgeBand}
             speechAllowed={speechAllowed} onChangeSpeech={changeSpeech}
             checkpoint={saved}
             onOpenMap={() => openTab("learn")}

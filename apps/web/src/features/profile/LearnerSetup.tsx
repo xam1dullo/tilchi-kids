@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ageBandToProfileAge, normalizeAgeBand } from "../../../../api/src/learning/policy";
+import type { UiLocale } from "../../i18n";
 import { IconCheck, IconNext } from "../../icons";
+import { AgeBandSelector } from "./AgeBandSelector";
 import { Hero } from "./Hero";
 import {
-  ages, biography, defaultLearner, firstTopic, heroes, hobbies, interests, nicknameLimit, themes,
+  biography, defaultLearner, firstTopic, heroes, hobbies, interests, nicknameLimit, themes,
   validNickname, type HeroId, type Learner, type Theme,
 } from "./profile";
 import "./learner.css";
 
 type Props = {
   initial?: Learner;
+  locale: UiLocale;
   t: (s: string) => string;
   onSave: (value: Learner) => void;
   onSkip: () => void;
@@ -39,7 +43,7 @@ function Choice({ selected, onChoose, children }: {
   );
 }
 
-export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
+export function LearnerSetup({ initial, locale, t, onSave, onSkip, onPreview }: Props) {
   const [draft, setDraft] = useState(initial ?? defaultLearner);
   const [step, setStep] = useState(0);
   const top = useRef<HTMLDivElement>(null);
@@ -101,13 +105,8 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
             ? "Bitta soʻz yoz. Raqam va boʻsh joy ishlatma."
             : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</small>
         </div>
-        <fieldset>
-          <legend>{t("Yoshing nechada?")}</legend>
-          <div className="learner-options learner-three">
-            {ages.map(age => <Choice key={age} selected={draft.age === age}
-              onChoose={() => setDraft({ ...draft, age: draft.age === age ? "" : age })}>{age}</Choice>)}
-          </div>
-        </fieldset>
+        <AgeBandSelector locale={locale} value={normalizeAgeBand(draft.age)}
+          onChange={(band) => setDraft({ ...draft, age: ageBandToProfileAge(band) })} />
       </>}
 
       {step === 1 && (["interest", "hobby"] as const).map(field => (

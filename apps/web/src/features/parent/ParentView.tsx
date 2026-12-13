@@ -1,4 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import type { AgeBand } from "../../../../api/src/learning/policy";
+import type { UiLocale } from "../../i18n";
+import { AgeBandSelector } from "../profile/AgeBandSelector";
 import type { Checkpoint } from "../../checkpoint";
 import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
 import { ShareCourse } from "./ShareCourse";
@@ -12,6 +15,9 @@ import { speakEnglish, stopSpeech } from "../../sound";
 type Props = {
   speechAllowed?: boolean;
   onChangeSpeech?: (allowed: boolean) => void;
+  locale?: UiLocale;
+  ageBand?: AgeBand;
+  onAgeBand?: (band: AgeBand) => void;
   t: (text: string) => string;
   data: PathResponse;
   vocab: VocabEntry[];
@@ -34,6 +40,9 @@ type Props = {
 
 export function ParentView({
   t,
+  locale = "uz-Latn",
+  ageBand = "8-9",
+  onAgeBand,
   data,
   vocab,
   loginResult,
@@ -220,6 +229,9 @@ export function ParentView({
         </div>
 
         <div className="family-stack family-settings">
+          <section className="family-block">
+            <AgeBandSelector locale={locale} value={ageBand} onChange={onAgeBand ?? (() => {})} hint />
+          </section>
           <section className="family-block">
             {!data.signedIn ? (
               <>

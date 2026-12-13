@@ -234,7 +234,7 @@
 }
 
 .study-sheet .choice-tile {
-  min-height: 160px;
+  min-height: max(160px, var(--age-card-min, 48px));
   gap: 8px;
   padding: 16px 8px;
   box-shadow: 0 5px 0 var(--surface-lip);
@@ -449,7 +449,7 @@
 }
 
 .lesson-stage:is(.study-game, .study-sheet) .memory-card {
-  min-height: 112px;
+  min-height: max(112px, var(--age-card-min, 48px));
   padding: 8px;
   box-shadow: 0 4px 0 var(--surface-lip);
 }
@@ -504,7 +504,7 @@
   }
 
   .study-sheet .choice-tile {
-    min-height: 124px;
+    min-height: max(124px, var(--age-card-min, 48px));
     padding: 12px 8px;
     font-size: var(--t-sm);
   }
@@ -589,7 +589,7 @@
   }
 
   .lesson-stage:is(.study-game, .study-sheet) .memory-card {
-    min-height: 94px;
+    min-height: max(94px, var(--age-card-min, 48px));
     padding: 6px 3px;
     gap: 8px;
   }
@@ -620,7 +620,7 @@
   }
 
   .study-sheet .choice-grid .choice-tile {
-    min-height: 96px;
+    min-height: max(96px, var(--age-card-min, 48px));
     padding-block: 8px;
   }
 
