@@ -74,6 +74,14 @@ export function ParentView({
   onDeleteData,
 }: Props) {
   const { profile } = data;
+  const [parentOpen, setParentOpen] = useState(
+    Boolean(loginResult === "#parent-login-error" || parentNotice),
+  );
+  useEffect(() => {
+    if (loginResult === "#parent-login-error" || parentNotice) {
+      setParentOpen(true);
+    }
+  }, [loginResult, parentNotice]);
   const pausedTopic =
     checkpoint &&
     data.topics.find(
@@ -195,11 +203,17 @@ export function ParentView({
         </ul>
       </section>
 
-      <details className="parent-zone" open={Boolean(loginResult === "#parent-login-error" || parentNotice)}>
+      <details
+        className="parent-zone"
+        open={parentOpen}
+        onToggle={(event) => setParentOpen(event.currentTarget.open)}
+      >
         <summary className="parent-zone-summary">
-          <span>{t("Ota-ona va sozlamalar")}</span>
-          <span className="parent-zone-hint">
-            {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+          <span className="parent-zone-title-group">
+            <span>{t("Ota-ona va sozlamalar")}</span>
+            <span className="parent-zone-hint">
+              {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+            </span>
           </span>
         </summary>
         <div className="parent-zone-body">

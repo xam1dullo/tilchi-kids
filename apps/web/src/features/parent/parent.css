@@ -533,10 +533,10 @@
 }
 
 .profile-badge-coin[data-unlocked="true"][data-badge="streak-3"] .profile-badge-emblem {
-  background: #f76707;
+  background: #d9480f;
   color: #fff;
-  border-color: #c74b00;
-  box-shadow: 0 4px 0 #c74b00, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  border-color: #a63205;
+  box-shadow: 0 4px 0 #a63205, inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
 .profile-badge-coin[data-unlocked="true"][data-badge="words-10"] .profile-badge-emblem {
@@ -561,10 +561,10 @@
 }
 
 .profile-badge-coin[data-unlocked="true"][data-badge="gold-rank"] .profile-badge-emblem {
-  background: #e67700;
-  color: #fff;
-  border-color: #a65300;
-  box-shadow: 0 4px 0 #a65300, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  background: #fab005;
+  color: #1c2430;
+  border-color: #b87400;
+  box-shadow: 0 4px 0 #b87400, inset 0 2px 0 rgba(255, 255, 255, 0.4);
 }
 
 .parent-zone {
@@ -580,7 +580,6 @@
 
 .parent-zone-summary::after {
   content: "+";
-  margin-inline-start: auto;
   font-size: var(--t-lg);
   line-height: 1;
   color: color-mix(in srgb, var(--ink) 70%, var(--white));
@@ -592,15 +591,28 @@
 
 .parent-zone-summary {
   cursor: pointer;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+  min-height: 48px;
   font-size: var(--t-md);
   font-weight: 700;
   color: var(--ink);
   list-style: none;
+  border-radius: 10px;
+}
+
+.parent-zone-summary:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+
+.parent-zone-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .parent-zone-hint {
