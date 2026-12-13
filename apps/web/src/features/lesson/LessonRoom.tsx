@@ -479,6 +479,7 @@ export function LessonRoom({
               disabled={busy || Boolean(checkResult)}
               muted={muted}
               saveFailed={Boolean(errorMsg)}
+              vocab={vocab}
               onMistake={onMemoryMistake}
               onSolved={(hadMistake) => onMemorySolved(currentItem, hadMistake)}
             />

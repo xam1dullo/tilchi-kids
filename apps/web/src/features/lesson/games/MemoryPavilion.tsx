@@ -78,6 +78,7 @@ export function MemoryPavilion({ t, words, topicId, topicName, initialBest, mute
           item={item}
           disabled={solved}
           muted={muted}
+          vocab={words}
           onSolved={() => {
             playTone("win", muted);
             setSolved(true);

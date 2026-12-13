@@ -2,7 +2,7 @@ import { IconStar } from "../../../icons";
 import { shuffled } from "./shuffled";
 import { course } from "../../../course";
 import { useEffect, useRef, useState } from "react";
-import type { GameItem } from "../../../api";
+import type { GameItem, VocabEntry } from "../../../api";
 import { WordVisual } from "../../../components/WordVisual";
 import { playTone, speakEnglish } from "../../../sound";
 
@@ -25,6 +25,7 @@ type Props = {
   onMistake?: () => void;
   onSolved: (hadMistake: boolean) => void;
   saveFailed?: boolean;
+  vocab?: VocabEntry[];
 };
 
 export function MemoryMatchGame({
@@ -34,6 +35,7 @@ export function MemoryMatchGame({
   muted,
   onSolved, onMistake,
   saveFailed,
+  vocab,
 }: Props) {
   const [cards] = useState<MemoryCard[]>(() => {
     const raw: MemoryCard[] = [];
@@ -72,7 +74,9 @@ export function MemoryMatchGame({
     if (matchedPairIds.includes(card.pairId) || flippedIds.includes(card.cardId)) return;
 
     if (card.speakText && !muted) {
-      speakEnglish(card.speakText, false);
+      const normalized = card.speakText.trim().toLowerCase();
+      const audioUrl = vocab?.find((w) => w.en.trim().toLowerCase() === normalized)?.audioEnUrl;
+      speakEnglish(card.speakText, false, undefined, audioUrl);
     }
 
     const nextFlipped = [...flippedIds, card.cardId];
