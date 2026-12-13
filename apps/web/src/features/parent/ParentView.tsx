@@ -7,6 +7,7 @@ import { AgeBandSelector } from "../profile/AgeBandSelector";
 import type { UiLocale } from "../../i18n";
 import type { Checkpoint } from "../../checkpoint";
 import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
+import { LearningEvidence } from "./LearningEvidence";
 import { ShareCourse } from "./ShareCourse";
 import { course, courseName, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
@@ -218,6 +219,14 @@ export function ParentView({
           </span>
         </summary>
         <div className="parent-zone-body">
+      <LearningEvidence
+        data={data}
+        vocab={vocab}
+        checkpoint={checkpoint}
+        course={course}
+        t={t}
+        onSpeakWord={(word) => speakEnglish(word.en, false, undefined, word.audioEnUrl)}
+      />
       <section className="family-block family-paper language-settings" aria-labelledby="language-settings-title">
         <h2 id="language-settings-title">{t("Tillar")}</h2>
         <LanguagePicker locale={locale} t={t} />
