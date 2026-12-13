@@ -120,10 +120,25 @@ export function playChest(muted: boolean): () => void {
 }
 
 const preferredVoicePattern = /google|natural|enhanced|premium|samantha|karen|daniel|milena|yuri/i;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesListenerBound = false;
+
+function readSpeechVoices(): readonly SpeechSynthesisVoice[] {
+  if (typeof window === "undefined" || !window.speechSynthesis?.getVoices) return [];
+  if (!voicesListenerBound && typeof window.speechSynthesis.addEventListener === "function") {
+    voicesListenerBound = true;
+    window.speechSynthesis.addEventListener("voiceschanged", () => {
+      cachedVoices = window.speechSynthesis?.getVoices?.() ?? [];
+    });
+  }
+  const live = window.speechSynthesis.getVoices() ?? [];
+  if (live.length > 0) cachedVoices = live;
+  return cachedVoices;
+}
 
 export function pickSpeechVoice(
   locale: string,
-  voices: readonly SpeechSynthesisVoice[] = typeof window !== "undefined" ? (window.speechSynthesis?.getVoices?.() ?? []) : [],
+  voices: readonly SpeechSynthesisVoice[] = readSpeechVoices(),
 ): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
   const target = locale.replace("_", "-").toLowerCase();

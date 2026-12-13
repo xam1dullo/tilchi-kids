@@ -46,6 +46,17 @@ type UseLessonSessionParams = {
   onPrefetchVocabulary: () => void;
 };
 
+function findVocabAudioUrl(vocab: VocabEntry[], text?: string | null): string | null | undefined {
+  if (!text) return undefined;
+  const normalized = text.trim().toLowerCase();
+  if (!normalized) return undefined;
+  for (const word of vocab) {
+    if (word.en.trim().toLowerCase() === normalized && word.audioEnUrl) return word.audioEnUrl;
+    if (word.exampleEn.trim().toLowerCase() === normalized && word.sentenceAudioEnUrl) return word.sentenceAudioEnUrl;
+  }
+  return undefined;
+}
+
 export function useLessonSession({
   active,
   muted,
@@ -209,7 +220,8 @@ export function useLessonSession({
             : [];
       const model = options.find((option) => option.id === res.correctOptionId);
       setModelAnswer(model ? { label: model.label, visual: model.visual } : { label: res.correctAnswer });
-      if (!muted) speakEnglish(model?.speakText ?? res.correctAnswer, true);
+      const modelText = model?.speakText ?? res.correctAnswer;
+      if (!muted) speakEnglish(modelText, true, undefined, findVocabAudioUrl(vocab, modelText));
       setHintText(null);
       setSelectedChoice(null);
       setBuiltLetters([]);
@@ -307,9 +319,9 @@ export function useLessonSession({
       const fallback = () => {
         if (request === promptRequest.current) setAudioFallback(text);
       };
-      speakEnglish(text, slow, fallback);
+      speakEnglish(text, slow, fallback, findVocabAudioUrl(vocab, text));
     },
-    [muted],
+    [muted, vocab],
   );
 
   const handleHint = useCallback(() => {
@@ -454,7 +466,7 @@ export function useLessonSession({
       if (side === "en") {
         setSelectedEn(pairId);
         const pair = item.pairs.find((p) => p.id === pairId);
-        if (pair && !muted) speakEnglish(pair.en);
+        if (pair && !muted) speakEnglish(pair.en, false, undefined, findVocabAudioUrl(vocab, pair.en));
         return;
       }
       if (!selectedEn) return;

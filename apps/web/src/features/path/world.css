@@ -291,8 +291,8 @@ li[data-complete="true"] .station-track { opacity: 1; }
 }
 
 .world-games .btn span { font-size: var(--t-sm); }
-.world-atlas button:disabled,
-.garden-choices-list button:disabled { background: transparent; cursor: default; }
+.world-atlas button:disabled { background: transparent; cursor: default; }
+.garden-choices-list button:disabled { background: var(--surface); opacity: 0.72; cursor: default; }
 .garden-choices-list [aria-pressed="true"] {
   color: var(--brand-ink);
   background: var(--accent);
