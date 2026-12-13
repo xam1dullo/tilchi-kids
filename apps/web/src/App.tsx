@@ -14,6 +14,9 @@ import { journeyTopics, dayKey } from "./features/profile/journey";
 import { parseAgeBand } from "@tilchi-kids/domain";
 import { MarketGame } from "./features/lesson/games/MarketGame";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useStore } from "@tanstack/react-store";
+import { setProgressRefresher } from "./progress-queue";
+import { toggleMuted, uiStore } from "./ui-store";
 import { IconButton } from "./components/IconButton";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -85,13 +88,7 @@ export function App({ welcome }: { welcome: boolean }) {
   const [mapRequested, setMapRequested] = useState(false);
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
   const [miniGame, setMiniGame] = useState<{ topicId: string; words: VocabEntry[] }>();
-  const [muted, setMuted] = useState(() => {
-    try {
-      return sessionStorage.getItem("tilchi_muted") === "yes";
-    } catch {
-      return false;
-    }
-  });
+  const muted = useStore(uiStore, (state) => state.muted);
   useEffect(() => {
     if (muted) stopSpeech();
     try {
@@ -152,6 +149,12 @@ export function App({ welcome }: { welcome: boolean }) {
   const promptRequest = useRef(0);
 
   // TanStack Queries
+  // Before retrying a write that lost the revision race, refresh cached progress.
+  useEffect(() => {
+    setProgressRefresher(() => queryClient.invalidateQueries({ queryKey: ["kids"] }));
+    return () => setProgressRefresher(undefined);
+  }, [queryClient]);
+
   const pathQuery = useQuery({
     queryKey: ["kids", "path"],
     queryFn: kidsApi.getPath,
@@ -400,6 +403,8 @@ export function App({ welcome }: { welcome: boolean }) {
     mutationFn: (vars: { lessonId: string; itemId: string; answer: string; phase: PracticePhase }) =>
       kidsApi.checkItem(vars.lessonId, vars.itemId, vars.answer, attemptId, vars.phase),
     onSuccess: (res, vars) => {
+      // check writes kids_progress; keep cached path/vocabulary/training fresh.
+      void queryClient.invalidateQueries({ queryKey: ["kids"] });
       const item = lesson?.items.find((entry) => entry.id === vars.itemId);
       if (!item) return;
       setErrorMsg(null);
@@ -746,12 +751,12 @@ export function App({ welcome }: { welcome: boolean }) {
     });
   }
 
-  function handleSaveSettings(e: React.FormEvent) {
+  function handleSaveSettings(e: React.FormEvent, values?: { childName: string; dailyGoalMin: number }) {
     e.preventDefault();
-    const trimmed = childInput.trim();
+    const trimmed = (values?.childName ?? childInput).trim();
     if (!trimmed || busy) return;
     setParentNotice(null);
-    settingsMut.mutate({ childName: trimmed, dailyGoalMin: goalInput });
+    settingsMut.mutate({ childName: trimmed, dailyGoalMin: values?.dailyGoalMin ?? goalInput });
   }
 
   function openTab(nextTab: Tab, showMap = false) {
@@ -864,7 +869,7 @@ export function App({ welcome }: { welcome: boolean }) {
         t={t}
         words={miniGame.words}
         muted={muted}
-        onToggleMute={() => setMuted((value) => !value)}
+        onToggleMute={() => toggleMuted()}
         onExit={() => {
           setMiniGame(undefined);
           openTab("learn");
@@ -882,7 +887,7 @@ export function App({ welcome }: { welcome: boolean }) {
         topicName={data?.topics.find((topic) => topic.id === miniGame.topicId)?.titleUz ?? ""}
         initialBest={profile?.bestMemoryPairs?.[miniGame.topicId] ?? 0}
         muted={muted}
-        onToggleMute={() => setMuted((value) => !value)}
+        onToggleMute={() => toggleMuted()}
         onExit={() => {
           setMiniGame(undefined);
           openTab("learn");
@@ -899,7 +904,7 @@ export function App({ welcome }: { welcome: boolean }) {
         cards={trainingCards}
         muted={muted}
         busy={submitTrainingMut.isPending}
-        onToggleMute={() => setMuted((m) => !m)}
+        onToggleMute={() => toggleMuted()}
         onFinish={(reviews) => {
           setErrorMsg(null);
           submitTrainingMut.mutate(reviews);
@@ -942,7 +947,7 @@ export function App({ welcome }: { welcome: boolean }) {
           stopSpeech();
           setMode("shell");
         }}
-        onToggleMute={() => setMuted((m) => !m)}
+        onToggleMute={() => toggleMuted()}
         onPlayPrompt={playPrompt}
         onSelectChoice={checkCurrentAnswer}
         onAddLetter={(idx) => setBuiltLetters((prev) => [...prev, idx])}
@@ -1096,7 +1101,7 @@ export function App({ welcome }: { welcome: boolean }) {
           <IconButton
             label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")}
             aria-pressed={muted}
-            onClick={() => setMuted((m) => !m)}
+            onClick={() => toggleMuted()}
           >
             {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
           </IconButton>
