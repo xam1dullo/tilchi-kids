@@ -294,14 +294,14 @@ export class KidsStore {
       },
       {
         id: "q-xp",
-        titleUz: "Bugun 40 XP toʻplang",
+        titleUz: "Bugun 40 XP toʻpla",
         current: Math.min(40, snap.dailyXp),
         target: 40,
         done: snap.dailyXp >= 40,
       },
       {
         id: "q-correct",
-        titleUz: "5 ta toʻgʻri javob bering",
+        titleUz: "5 ta toʻgʻri javob top",
         current: Math.min(5, snap.dailyCorrect),
         target: 5,
         done: snap.dailyCorrect >= 5,
