@@ -791,8 +791,20 @@ html[data-age="6-7"] .study-sheet .speaker-hero {
 }
 
 html[data-age="6-7"] .study-sheet .choice-tile {
-  min-height: 132px;
+  min-height: max(168px, var(--age-card-min, 48px));
   gap: 10px;
+}
+
+@media (max-width: 640px) {
+  html[data-age="6-7"] .study-sheet .choice-tile {
+    min-height: max(136px, var(--age-card-min, 48px));
+  }
+}
+
+@media (max-height: 620px) {
+  html[data-age="6-7"] .study-sheet .choice-tile {
+    min-height: 96px;
+  }
 }
 
 html[data-age="6-7"] .study-sheet .choice-tile .visual-lg {

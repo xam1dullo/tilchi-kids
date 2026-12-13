@@ -119,10 +119,12 @@ export function Hero({
   const Portrait = portraits[id];
   const [booped, setBooped] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -141,9 +143,14 @@ export function Hero({
       data-booped={booped}
       aria-label={label ?? "Qahramon"}
       onClick={() => {
-        setBooped(true);
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(() => setBooped(false), 240);
+        if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+        setBooped(false);
+        rafRef.current = window.requestAnimationFrame(() => {
+          rafRef.current = null;
+          setBooped(true);
+          timerRef.current = window.setTimeout(() => setBooped(false), 220);
+        });
         onTap?.();
       }}
     >
