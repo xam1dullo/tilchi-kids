@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconCheck, IconClose, IconNext, IconSpeaker, IconStar } from "../../icons";
+import { IconCheck, IconClose, IconCrown, IconNext, IconSpeaker, IconStar } from "../../icons";
 import { playComboTone, playTone, speakEnglish } from "../../sound";
 import { Hero } from "../profile/Hero";
 import {
@@ -86,6 +86,7 @@ export function StoriesView({ t, muted, storageKey }: Props) {
         ? { turnId: latestTurn.id, question: latestTurn.question }
         : null;
     const isFinished = visibleCount >= activeStory.turns.length && !activeQuestion;
+    const nextStory = KID_STORIES.find((story) => story.id !== activeStory.id && !completedIds.includes(story.id));
 
     return (
       <section className="garden-stories" aria-label={t("Mini-Hikoyalar")}>
@@ -179,10 +180,18 @@ export function StoriesView({ t, muted, storageKey }: Props) {
                   <span>{t("Yangi soʻzlarni juda zoʻr tushunding.")}</span>
                 </div>
               </div>
-              <button type="button" className="btn btn-green" onClick={closeStory}>
-                <IconCheck />
-                {t("Boshqa hikoya")}
-              </button>
+              <div className="story-finish-actions">
+                {nextStory && (
+                  <button type="button" className="btn btn-green" onClick={() => openStory(nextStory)}>
+                    {t("Keyingi hikoya")}
+                    <IconNext />
+                  </button>
+                )}
+                <button type="button" className={nextStory ? "btn btn-surface" : "btn btn-green"} onClick={closeStory}>
+                  <IconCheck />
+                  {t("Boshqa hikoya")}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -200,6 +209,17 @@ export function StoriesView({ t, muted, storageKey }: Props) {
         <strong className="num">
           <IconStar filled size={18} /> {completedIds.length}/{KID_STORIES.length}
         </strong>
+      </div>
+      <div className="stories-progress">
+        <div className="track" aria-hidden="true">
+          <div className="fill" style={{ width: `${Math.round((completedIds.length / KID_STORIES.length) * 100)}%` }} />
+        </div>
+        {completedIds.length === KID_STORIES.length && (
+          <span className="stories-master-badge">
+            <IconCrown size={18} />
+            {t("Oltin hikoyachi")}
+          </span>
+        )}
       </div>
       <div className="stories-grid">
         {KID_STORIES.map((story) => {

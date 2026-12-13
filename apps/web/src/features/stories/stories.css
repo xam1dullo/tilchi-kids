@@ -241,3 +241,43 @@
     transform: none;
   }
 }
+
+.stories-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.stories-progress .track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.stories-progress .fill {
+  height: 100%;
+  border-radius: 6px;
+  background: var(--brand);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stories-master-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--brand-ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  border: 2px solid color-mix(in srgb, var(--accent) 72%, #000);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 68%, #000);
+}
+
+.story-finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

@@ -4,8 +4,8 @@ import { KID_STORIES } from "./stories";
 import { StoriesView } from "./StoriesView";
 
 describe("KID_STORIES", () => {
-  it("provides 4 kid-friendly stories with 4-6 turns and 2 interactive questions each", () => {
-    expect(KID_STORIES).toHaveLength(4);
+  it("provides 6 kid-friendly stories with 4-6 turns and 2 interactive questions each", () => {
+    expect(KID_STORIES).toHaveLength(6);
     for (const story of KID_STORIES) {
       expect(story.turns.length).toBeGreaterThanOrEqual(4);
       expect(story.turns.length).toBeLessThanOrEqual(6);
@@ -18,7 +18,7 @@ describe("KID_STORIES", () => {
     }
   });
 
-  it("renders the Mini-Hikoyalar story picker with all 4 stories", () => {
+  it("renders the Mini-Hikoyalar story picker with all 6 stories and progress bar", () => {
     const html = renderToStaticMarkup(
       <StoriesView t={(text) => text} muted storageKey="test:stories" />,
     );
@@ -27,5 +27,8 @@ describe("KID_STORIES", () => {
     expect(html).toContain("Salom, doʻstim!");
     expect(html).toContain("Nechta yulduz?");
     expect(html).toContain("Mening bogʻim");
+    expect(html).toContain("Kichkina mushukcha");
+    expect(html).toContain("Moviy dengiz");
+    expect(html).toContain("0/6");
   });
 });

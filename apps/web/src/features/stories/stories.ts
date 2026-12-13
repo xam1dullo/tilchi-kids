@@ -267,6 +267,130 @@ export const KID_STORIES: KidStory[] = [
       },
     ],
   },
+  {
+    id: "story-little-cat",
+    titleUz: "Kichkina mushukcha",
+    titleEn: "Little Cat",
+    hero: "bear",
+    badgeUz: "Hayvonlar",
+    turns: [
+      {
+        id: "lc-1",
+        hero: "bear",
+        speakerUz: "Ayiq",
+        en: "Look, Fox! A little white cat is here.",
+        uz: "Qara, Tulki! Bu yerda kichkina oq mushukcha bor.",
+      },
+      {
+        id: "lc-2",
+        hero: "fox",
+        speakerUz: "Tulki",
+        en: "Hello, little cat! Do you want milk?",
+        uz: "Salom, kichkina mushukcha! Sut ichasanmi?",
+        question: {
+          promptUz: "Tulki mushukchaga nima taklif qildi?",
+          options: [
+            { id: "milk", labelUz: "Sut", en: "Milk" },
+            { id: "bread", labelUz: "Non", en: "Bread" },
+          ],
+          correctId: "milk",
+          hintUz: "Milk degani sut.",
+        },
+      },
+      {
+        id: "lc-3",
+        hero: "bear",
+        speakerUz: "Ayiq",
+        en: "The cat drinks milk and smiles.",
+        uz: "Mushukcha sut ichdi va jilmaydi.",
+      },
+      {
+        id: "lc-4",
+        hero: "fox",
+        speakerUz: "Tulki",
+        en: "Now the cat is happy! She is our friend.",
+        uz: "Endi mushukcha xursand! U bizning doʻstimiz.",
+        question: {
+          promptUz: "Mushukchaning kayfiyati qanday?",
+          options: [
+            { id: "happy", labelUz: "Xursand", en: "Happy" },
+            { id: "sad", labelUz: "Xafa", en: "Sad" },
+          ],
+          correctId: "happy",
+          hintUz: "Happy degani xursand.",
+        },
+      },
+      {
+        id: "lc-5",
+        hero: "bear",
+        speakerUz: "Ayiq",
+        en: "Let us play together in the sun!",
+        uz: "Kel, quyosh ostida birga oʻynaymiz!",
+      },
+    ],
+  },
+  {
+    id: "story-blue-sea",
+    titleUz: "Moviy dengiz",
+    titleEn: "Blue Sea",
+    hero: "owl",
+    badgeUz: "Dengiz",
+    turns: [
+      {
+        id: "bs-1",
+        hero: "owl",
+        speakerUz: "Boyqush",
+        en: "Look down, Rabbit! The sea is blue.",
+        uz: "Pastga qara, Quyon! Dengiz moviy rangda.",
+      },
+      {
+        id: "bs-2",
+        hero: "rabbit",
+        speakerUz: "Quyon",
+        en: "I see two orange fish swimming!",
+        uz: "Men ikkita toʻq sariq baliq suzayotganini koʻryapman!",
+        question: {
+          promptUz: "Quyon nechta baliq koʻrdi?",
+          options: [
+            { id: "2", labelUz: "2 ta baliq" },
+            { id: "4", labelUz: "4 ta baliq" },
+          ],
+          correctId: "2",
+          hintUz: "Two degani ikki.",
+        },
+      },
+      {
+        id: "bs-3",
+        hero: "owl",
+        speakerUz: "Boyqush",
+        en: "And there is a big whale!",
+        uz: "Ana u yerda esa katta kit bor!",
+      },
+      {
+        id: "bs-4",
+        hero: "rabbit",
+        speakerUz: "Quyon",
+        en: "The whale says hello with water!",
+        uz: "Kit suv sepib salom beryapti!",
+        question: {
+          promptUz: "Katta dengiz hayvoni nima edi?",
+          options: [
+            { id: "whale", labelUz: "Kit", en: "Whale" },
+            { id: "bird", labelUz: "Qush", en: "Bird" },
+          ],
+          correctId: "whale",
+          hintUz: "Whale bu kit degani.",
+        },
+      },
+      {
+        id: "bs-5",
+        hero: "owl",
+        speakerUz: "Boyqush",
+        en: "Goodbye, blue sea! See you soon!",
+        uz: "Xayr, moviy dengiz! Tez orada koʻrishamiz!",
+      },
+    ],
+  }
 ];
 
 export function readCompletedStoryIds(storageKey: string): string[] {
