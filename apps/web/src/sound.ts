@@ -119,6 +119,32 @@ export function playChest(muted: boolean): () => void {
   return cancel;
 }
 
+const preferredVoicePattern = /google|natural|enhanced|premium|samantha|karen|daniel|milena|yuri/i;
+
+export function pickSpeechVoice(
+  locale: string,
+  voices: readonly SpeechSynthesisVoice[] = typeof window !== "undefined" ? (window.speechSynthesis?.getVoices?.() ?? []) : [],
+): SpeechSynthesisVoice | null {
+  if (!voices.length) return null;
+  const target = locale.replace("_", "-").toLowerCase();
+  const langPrefix = target.split("-")[0];
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+  for (const voice of voices) {
+    const lang = (voice.lang || "").replace("_", "-").toLowerCase();
+    if (lang !== target && !lang.startsWith(langPrefix + "-")) continue;
+    let score = lang === target ? 10 : 5;
+    if (preferredVoicePattern.test(voice.name || "")) score += 4;
+    if (voice.localService) score += 2;
+    if (voice.default) score += 1;
+    if (score > bestScore) {
+      bestScore = score;
+      best = voice;
+    }
+  }
+  return best;
+}
+
 export function stopSpeech() {
   cancelPlayback?.();
 }
@@ -163,7 +189,10 @@ function playSpeech(
       if (typeof window !== "undefined" && window.speechSynthesis) {
         utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = speechLocale;
+        const voice = pickSpeechVoice(speechLocale);
+        if (voice) utterance.voice = voice;
         utterance.rate = slow ? 0.58 : 0.88;
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume?.();
         utterance.onstart = started;
         startTimeout = setTimeout(() => cancel(true), playbackStartTimeoutMs);
         utterance.onend = () => finish();
