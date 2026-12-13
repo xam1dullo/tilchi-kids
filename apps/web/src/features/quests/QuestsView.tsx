@@ -2,6 +2,8 @@ import { course } from "../../course";
 import { Orchard } from "../path/Orchard";
 import { weekNumber, weeklyWords } from "./weeklyWords";
 import { Weekly } from "./Weekly";
+import { StreakCalendar } from "./StreakCalendar";
+import { Hero } from "../profile/Hero";
 import "./quests.css";
 import { useRef, useState } from "react";
 import { StickerPractice } from "./StickerPractice";
@@ -67,6 +69,7 @@ export function QuestsView({
   return (
     <div className="garden-page">
       <Orchard key={profile.id} profile={profile} t={t} customize />
+      <StreakCalendar profile={profile} t={t} />
       {challenge.length > 0 && (
         <Weekly
           key={`${storageKey}:${week}`}
@@ -95,10 +98,20 @@ export function QuestsView({
               </div>
               <div className="track" role="progressbar" aria-label={t(q.titleUz)}
                 aria-valuenow={q.current} aria-valuemax={q.target}>
-                <div className="fill" style={{ width: `${(q.current / q.target) * 100}%` }} />
+                <div className="fill" style={{ width: `${Math.min(100, (q.current / q.target) * 100)}%` }} />
               </div>
             </div>
           ))}
+          {data.quests.length > 0 && data.quests.every((q) => q.done) && (
+            <div className="quest-chest" role="status">
+              <Hero id="rabbit" size={44} />
+              <div>
+                <strong>{t("Bugungi hamma vazifa bajarildi!")}</strong>
+                <span>{t("Barakalla, bogʻing bugun yanada kuchaydi.")}</span>
+              </div>
+              <IconCrown size={22} />
+            </div>
+          )}
         </section>
         <section className="garden-recall">
           <div className="row-between">

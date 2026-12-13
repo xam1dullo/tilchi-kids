@@ -156,3 +156,100 @@
   .garden-page .garden-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .garden-recall .btn, .sticker-practice .row .btn { flex: 1 1 100%; }
 }
+
+.garden-page .garden-streak {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3cqi, 24px);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+}
+
+.streak-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.streak-head h2 {
+  font-size: var(--t-md);
+}
+
+.streak-head p {
+  font-size: var(--t-sm);
+  margin-top: 2px;
+}
+
+.streak-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+
+.streak-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.streak-day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.streak-dot {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.streak-day[data-state="done"] .streak-dot {
+  background: var(--accent);
+  color: var(--brand-ink);
+}
+
+.streak-day[data-state="today"] .streak-dot {
+  background: color-mix(in srgb, var(--brand) 16%, var(--white));
+  color: var(--brand);
+  border: 2px solid var(--brand);
+}
+
+.streak-day[data-state="missed"] .streak-dot {
+  opacity: 0.55;
+}
+
+.streak-label {
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.quest-chest {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 22%, var(--white));
+  color: var(--ink);
+}
+
+.quest-chest span {
+  display: block;
+  font-size: var(--t-sm);
+}
