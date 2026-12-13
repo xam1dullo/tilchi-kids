@@ -2,6 +2,10 @@
   "name": "@tilchi-kids/api",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc": "./src/rpc.ts"
+  },
   "scripts": {
     "dev": "wrangler dev --env dev --port 8789",
     "build": "tsc --noEmit",
@@ -11,9 +15,10 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@hono/zod-validator": "catalog:",
     "@tilchi-kids/domain": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "4.13.14",
+    "hono": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

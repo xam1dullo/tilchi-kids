@@ -9,6 +9,12 @@ catalogs:
     '@biomejs/biome':
       specifier: 2.6.11
       version: 2.6.11
+    '@hono/zod-validator':
+      specifier: 0.9.1
+      version: 0.9.1
+    hono:
+      specifier: 5.0.2
+      version: 5.0.2
     knip:
       specifier: 6.55.0
       version: 6.55.0
@@ -44,6 +50,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@hono/zod-validator':
+        specifier: 'catalog:'
+        version: 0.9.1(hono@5.0.2)(zod@4.6.7)
       '@tilchi-kids/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -51,8 +60,8 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@cloudflare/workers-types@5.20261208.1)(zod@4.6.7)
       hono:
-        specifier: 4.13.14
-        version: 4.13.14
+        specifier: 'catalog:'
+        version: 5.0.2
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -439,6 +448,12 @@ packages:
 
   '@fontsource/nunito@5.3.1':
     resolution: {integrity: sha512-3/rJbalkzyF1Hj6lXnS15AJc+B8fLWLmSGtseDLYFKaNyamJXz6fMNUMbvpnkAQShRaLiS+su5t7oap4UpvlIA==}
+
+  '@hono/zod-validator@0.9.1':
+    resolution: {integrity: sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw==}
+    peerDependencies:
+      hono: '>=4.11.2'
+      zod: ^3.25.0 || ^4.0.0
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1510,9 +1525,9 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.13.14:
-    resolution: {integrity: sha512-yhRLQ21U6qa9Hsu2N7Qcbh8tE+WKEcoErjIo56LeSGiGXGp9sA7UpE86Ui9uexb61KakiGwuHMn2QdV7w6i6kQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.2:
+    resolution: {integrity: sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==}
+    engines: {node: '>=22.12.0'}
 
   humanize-ms@1.2.1:
     resolution: {integrity: sha512-Fl70vYtsAFb/C06PTS9dZBo7ihau+Tu/DNCk/OyHhea07S+aeMWpFFkUaXRa8fI+ScZbEI8dfSxwY7gxZ9SAVQ==}
@@ -2129,6 +2144,11 @@ snapshots:
     optional: true
 
   '@fontsource/nunito@5.3.1': {}
+
+  '@hono/zod-validator@0.9.1(hono@5.0.2)(zod@4.6.7)':
+    dependencies:
+      hono: 5.0.2
+      zod: 4.6.7
 
   '@img/colour@1.1.0': {}
 
@@ -2779,7 +2799,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.13.14: {}
+  hono@5.0.2: {}
 
   humanize-ms@1.2.1:
     dependencies:
