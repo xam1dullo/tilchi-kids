@@ -9,6 +9,7 @@ import "./styles.css";
 import "./game.css";
 import "./features/profile/themes.css";
 import "./features/profile/identity.css";
+import "./tactile3d.css";
 
 function CourseSession({ welcome }: { welcome: boolean }) {
   const [queryClient] = useState(() => new QueryClient({
