@@ -396,6 +396,7 @@ export function App({ welcome }: { welcome: boolean }) {
     return (
       <LessonRoom
         t={t}
+        heroId={learner?.hero ?? "owl"}
         lesson={session.lesson}
         currentItem={session.currentItem}
         step={session.step}

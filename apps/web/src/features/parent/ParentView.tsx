@@ -224,8 +224,10 @@ export function ParentView({
         vocab={vocab}
         checkpoint={checkpoint}
         course={course}
+        busy={busy}
         t={t}
-        onSpeakWord={(word) => speakEnglish(word.en, false, undefined, word.audioEnUrl)}
+        onOpenMap={onOpenMap}
+        onSpeakWord={(word, onFail) => speakEnglish(word.en, false, onFail, word.audioEnUrl)}
       />
       <section className="family-block family-paper language-settings" aria-labelledby="language-settings-title">
         <h2 id="language-settings-title">{t("Tillar")}</h2>

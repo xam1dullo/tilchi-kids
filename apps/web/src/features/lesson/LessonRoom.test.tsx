@@ -363,3 +363,65 @@ describe("voice-first 6-7 retry and tactile hero", () => {
     expect(doneHtml).toContain('aria-label="Qahramon bilan salomlash"');
   });
 });
+
+it("renders the learner selected hero companion instead of hardcoded fox in feedback", () => {
+  const item = {
+    id: "item-1",
+    wordId: "w-red",
+    type: "listen_pick" as const,
+    promptUz: "Tingla va top",
+    speakText: "red",
+    options: [
+      { id: "red", label: "qizil", visual: "red", speakText: "red" },
+      { id: "blue", label: "koʻk", visual: "blue", speakText: "blue" },
+    ],
+  };
+  const noop = () => {};
+  const html = renderToStaticMarkup(
+    <LessonRoom
+      t={(s) => s}
+      heroId="rabbit"
+      lesson={{ id: "colors-1", topicId: "colors", titleUz: "Ranglar", gameType: "listen_pick", items: [item] }}
+      vocab={[]}
+      currentItem={item}
+      step={0}
+      totalSteps={1}
+      inReview={false}
+      combo={0}
+      roundDrops={0}
+      needsRetry={false}
+      checking={false}
+      openedCheckpoints={[]}
+      busy={false}
+      muted={false}
+      errorMsg={null}
+      audioFallback={null}
+      hintText={null}
+      modelAnswer={null}
+      checkResult={{ correct: true, feedbackUz: "Barakalla!" }}
+      selectedChoice="red"
+      builtLetters={[]}
+      sentenceIndices={[]}
+      selectedEn={null}
+      matchedIds={[]}
+      questionRef={{ current: null }}
+      onExit={noop}
+      onToggleMute={noop}
+      onPlayPrompt={noop}
+      onSelectChoice={noop}
+      onAddLetter={noop}
+      onRemoveLetterAt={noop}
+      onAddSentenceWord={noop}
+      onRemoveSentenceWordAt={noop}
+      onClearSentenceWords={noop}
+      onPairPick={noop}
+      onMemorySolved={noop}
+      onHint={noop}
+      onDontKnow={noop}
+      onCheck={noop}
+      onNext={noop}
+    />,
+  );
+  expect(html).toContain("#ffe3c9");
+  expect(html).not.toContain("#ff9335");
+});

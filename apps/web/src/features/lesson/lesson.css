@@ -836,3 +836,9 @@ html[data-age="6-7"] .study-sheet .tile-key {
 .study-sheet .retry-listen-btn {
   min-height: 48px;
 }
+
+@media (max-width: 640px) {
+  .study-sheet .retry-hint {
+    justify-content: center;
+  }
+}

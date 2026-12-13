@@ -1,4 +1,5 @@
 import { Hero } from "../profile/Hero";
+import type { HeroId } from "../profile/profile";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { IconButton } from "../../components/IconButton";
 import type { HudMode } from "@tilchi-kids/domain";
@@ -57,6 +58,7 @@ type Props = {
   step: number;
   totalSteps: number;
   inReview: boolean;
+  heroId?: HeroId;
   hudMode?: HudMode;
   optionalTimerEnabled?: boolean;
   combo: number;
@@ -107,6 +109,7 @@ export function LessonRoom({
   step,
   totalSteps,
   inReview,
+  heroId = "owl",
   hudMode = "standard",
   optionalTimerEnabled = false,
   combo,
@@ -566,7 +569,7 @@ export function LessonRoom({
               <div className="arena-feedback" role="status">
                 <span className={checkResult.correct ? "arena-hero-celebrate" : "arena-hero-encourage"}>
                   <Hero
-                    id="fox"
+                    id={heroId}
                     size={48}
                     interactive
                     label={t("Qahramon bilan salomlash")}

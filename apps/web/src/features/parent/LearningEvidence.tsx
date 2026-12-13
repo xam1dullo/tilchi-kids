@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PathResponse, VocabEntry } from "../../api";
 import type { Checkpoint } from "../../checkpoint";
-import { IconSpeaker } from "../../icons";
+import { IconNext, IconSpeaker } from "../../icons";
 import { buildLearningEvidence } from "./evidence";
 
 type Props = {
@@ -9,18 +9,20 @@ type Props = {
   vocab: VocabEntry[];
   checkpoint?: Checkpoint;
   course: "en" | "ru";
+  busy?: boolean;
   t: (text: string) => string;
-  onSpeakWord: (word: VocabEntry) => boolean;
+  onOpenMap?: () => void;
+  onSpeakWord: (word: VocabEntry, onFail: () => void) => boolean;
 };
 
-export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWord }: Props) {
+export function LearningEvidence({ data, vocab, checkpoint, course, busy = false, t, onOpenMap, onSpeakWord }: Props) {
   const [audioFailed, setAudioFailed] = useState(false);
   const evidence = buildLearningEvidence(data, vocab, checkpoint);
   const { accuracy, nextStep } = evidence;
 
   function handleSpeak(word: VocabEntry) {
     setAudioFailed(false);
-    if (!onSpeakWord(word)) {
+    if (!onSpeakWord(word, () => setAudioFailed(true))) {
       setAudioFailed(true);
     }
   }
@@ -83,9 +85,16 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
       <div className="evidence-next">
         <h3>{t("Keyingi 1 ta qadam")}</h3>
         {nextStep.kind === "resume" && (
-          <p>
-            {t("Tugallanmagan darsni yakunlang:")} «{t(nextStep.lessonTitleUz)}».
-          </p>
+          <>
+            <p>
+              {t("Tugallanmagan darsni yakunlang:")} «{t(nextStep.lessonTitleUz)}».
+            </p>
+            {onOpenMap && (
+              <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
+                {t("Darsni davom ettirish")} <IconNext />
+              </button>
+            )}
+          </>
         )}
         {nextStep.kind === "review_words" && (
           <>
@@ -105,9 +114,16 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
           </>
         )}
         {nextStep.kind === "next_lesson" && (
-          <p>
-            {t("Keyingi dars:")} «{t(nextStep.topicTitleUz)} · {t(nextStep.lessonTitleUz)}».
-          </p>
+          <>
+            <p>
+              {t("Keyingi dars:")} «{t(nextStep.topicTitleUz)} · {t(nextStep.lessonTitleUz)}».
+            </p>
+            {onOpenMap && (
+              <button type="button" className="btn btn-green" onClick={onOpenMap} disabled={busy}>
+                {t("Darsga oʻtish")} <IconNext />
+              </button>
+            )}
+          </>
         )}
         {nextStep.kind === "all_done" && (
           <p>
