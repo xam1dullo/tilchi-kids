@@ -9,7 +9,7 @@ import {
   type AgeBand,
   type LearningPolicy,
   type ProgressionStage,
-} from "../../../../api/src/learning";
+} from "@tilchi-kids/domain";
 import { defaultLearner, saveLearner, type Learner } from "./profile";
 
 const STORAGE_KEY = "tilchi_kids_learning_v1";
@@ -37,7 +37,7 @@ type PracticeDay = {
 function readRaw(): unknown {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) as unknown : undefined;
+    return raw ? (JSON.parse(raw) as unknown) : undefined;
   } catch {
     return undefined;
   }
@@ -59,13 +59,17 @@ export function writeDeviceLearning(value: DeviceLearning): void {
   try {
     if (!stored.ageBand && !stored.progressionStage) localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
-  } catch { /* The in-memory choice still applies for this visit. */ }
+  } catch {
+    /* The in-memory choice still applies for this visit. */
+  }
 }
 
 export function forgetLearning(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
-  } catch { /* Storage may be disabled. */ }
+  } catch {
+    /* Storage may be disabled. */
+  }
 }
 
 export function alignLearning(input: {

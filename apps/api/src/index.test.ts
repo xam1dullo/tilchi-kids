@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createKidsApp } from "./index";
 import { FREE_DAILY_LIMIT, KidsStore } from "./store";
-import { CURRICULUM } from "./data/curriculum";
+import { CURRICULUM } from "@tilchi-kids/domain";
 import { clientKey, type Bindings } from "./auth";
 
 const origin = "http://localhost:5176";
@@ -16,7 +16,10 @@ function fixture() {
   sqlite.exec(migration);
   sqlite.exec(curriculumMigration);
   const env: Bindings = {
-    ENVIRONMENT: "development", APP_ORIGIN: origin, API_ORIGIN: apiOrigin, ALLOWED_ORIGINS: origin,
+    ENVIRONMENT: "development",
+    APP_ORIGIN: origin,
+    API_ORIGIN: apiOrigin,
+    ALLOWED_ORIGINS: origin,
     DB: {
       prepare(sql) {
         const query = sqlite.prepare(sql);
@@ -49,17 +52,23 @@ function fixture() {
     return {
       cookies,
       async request(path: string, init: RequestInit = {}) {
-        const response = await createKidsApp().request(path, {
-          ...init,
-          headers: {
-            Origin: origin,
-            Cookie: [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join("; "),
-            ...init.headers,
+        const response = await createKidsApp().request(
+          path,
+          {
+            ...init,
+            headers: {
+              Origin: origin,
+              Cookie: [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join("; "),
+              ...init.headers,
+            },
           },
-        }, env);
+          env,
+        );
         for (const line of response.headers.getSetCookie()) {
-          const [pair] = line.split(";");
-          const [name, value] = pair.split("=");
+          const [pair = ""] = line.split(";");
+          const separator = pair.indexOf("=");
+          const name = separator < 0 ? pair : pair.slice(0, separator);
+          const value = separator < 0 ? "" : pair.slice(separator + 1);
           if (/Max-Age=0/i.test(line)) cookies.delete(name);
           else cookies.set(name, value);
         }
@@ -85,19 +94,23 @@ const check = (
   itemId: string,
   answer: string,
   phase = "first",
-) =>
-  post(browser, `/v1/lessons/${lessonId}/check`, { attemptId, itemId, answer, phase });
+) => post(browser, `/v1/lessons/${lessonId}/check`, { attemptId, itemId, answer, phase });
 const complete = (browser: Browser, lessonId: string, attemptId: string) =>
   post(browser, `/v1/lessons/${lessonId}/complete`, { attemptId });
 
 async function answerRound(browser: Browser, attemptId: string) {
-  for (const [id, answer] of [["c1-1", "red"], ["c1-2", "blue"], ["c1-3", "yellow"], ["c1-transfer", "red"]]) {
+  for (const [id = "", answer = ""] of [
+    ["c1-1", "red"],
+    ["c1-2", "blue"],
+    ["c1-3", "yellow"],
+    ["c1-transfer", "red"],
+  ]) {
     expect((await check(browser, "colors-1", attemptId, id, answer)).status).toBe(200);
   }
 }
 
 async function completeLessonWithReveals(browser: Browser, lessonId: string, attemptId: string) {
-  const payload = await (await browser.request(`/v1/lessons/${lessonId}`)).json() as {
+  const payload = (await (await browser.request(`/v1/lessons/${lessonId}`)).json()) as {
     lesson: { items: { id: string; type: string }[] };
   };
   for (const item of payload.lesson.items) {
@@ -114,11 +127,13 @@ describe("D1 progress and parent sessions", () => {
     const { browser } = fixture();
     const a = browser();
     expect((await a.request("/v1/path", { headers: { "X-Parent-Id": "demo-parent" } })).status).toBe(401);
-    expect((await a.request("/v1/auth/session", { method: "POST", headers: { Origin: "https://example.org" } })).status).toBe(403);
+    expect(
+      (await a.request("/v1/auth/session", { method: "POST", headers: { Origin: "https://example.org" } })).status,
+    ).toBe(403);
     const boot = await startGuest(a);
     expect(boot.headers.getSetCookie()[0]).toContain("HttpOnly");
     expect(boot.headers.get("Cache-Control")).toBe("no-store");
-    const path = await (await a.request("/v1/path")).json() as { topics: unknown[]; remainingFreeLessons: number };
+    const path = (await (await a.request("/v1/path")).json()) as { topics: unknown[]; remainingFreeLessons: number };
     expect(path.topics).toHaveLength(24);
     expect(path.remainingFreeLessons).toBe(FREE_DAILY_LIMIT);
     const b = browser();
@@ -142,9 +157,11 @@ describe("D1 progress and parent sessions", () => {
     expect(before).toMatchObject({ course: "en", profile: { xp: 0 } });
     expect(await path("?course=ru")).toMatchObject({ course: "ru", profile: { xp: 0 } });
     const vocab = await (await a.request("/v1/vocabulary?course=ru")).json();
-    expect(vocab).toMatchObject({ words: expect.arrayContaining([
-      expect.objectContaining({ id: "w-red", en: expect.stringMatching(/^красный$/iu) }),
-    ]) });
+    expect(vocab).toMatchObject({
+      words: expect.arrayContaining([
+        expect.objectContaining({ id: "w-red", en: expect.stringMatching(/^красный$/iu) }),
+      ]),
+    });
     for (const route of ["/v1/lessons/colors-1", "/v1/topics/topic-colors/boss"]) {
       const lesson = await (await a.request(route + "?course=ru")).json();
       expect(JSON.stringify(lesson)).toMatch(/красн/iu);
@@ -152,21 +169,35 @@ describe("D1 progress and parent sessions", () => {
 
     // The same item ID has different valid answers in the two courses.
     const spelling = await post(a, "/v1/lessons/colors-2/check?course=ru", {
-      attemptId: "spell", itemId: "c2-2", answer: "reveal", phase: "reveal",
+      attemptId: "spell",
+      itemId: "c2-2",
+      answer: "reveal",
+      phase: "reveal",
     });
-    const answer = await spelling.json() as { correctAnswer: string };
+    const answer = (await spelling.json()) as { correctAnswer: string };
     expect(answer.correctAnswer).toMatch(/^[А-ЯЁ]+$/iu);
-    expect(await (await post(a, "/v1/lessons/colors-2/check?course=ru", {
-      attemptId: "spell", itemId: "c2-2", answer: answer.correctAnswer.toLowerCase(), phase: "retry",
-    })).json()).toMatchObject({ correct: true });
-    expect(await (await check(a, "colors-2", "spell", "c2-2", answer.correctAnswer)).json())
-      .toMatchObject({ correct: false });
+    expect(
+      await (
+        await post(a, "/v1/lessons/colors-2/check?course=ru", {
+          attemptId: "spell",
+          itemId: "c2-2",
+          answer: answer.correctAnswer.toLowerCase(),
+          phase: "retry",
+        })
+      ).json(),
+    ).toMatchObject({ correct: true });
+    expect(await (await check(a, "colors-2", "spell", "c2-2", answer.correctAnswer)).json()).toMatchObject({
+      correct: false,
+    });
     await answerRound(a, "shared");
     const finishRu = () => post(a, "/v1/lessons/colors-1/complete?course=ru", { attemptId: "shared" });
     expect((await finishRu()).status).toBe(409);
     for (const itemId of ["c1-1", "c1-2", "c1-3", "c1-transfer"]) {
       const response = await post(a, "/v1/lessons/colors-1/check?course=ru", {
-        attemptId: "shared", itemId, answer: "reveal", phase: "reveal",
+        attemptId: "shared",
+        itemId,
+        answer: "reveal",
+        phase: "reveal",
       });
       expect(response.status).toBe(200);
     }
@@ -178,8 +209,8 @@ describe("D1 progress and parent sessions", () => {
     expect(await review.json()).toMatchObject({ xpEarned: 5 });
     const cards = async (course: string) => {
       const res = await a.request(`/v1/training/cards?topicId=topic-colors&limit=10&course=${course}`);
-      const deck = await res.json() as { cards: { word: { id: string }; reviewCount: number }[] };
-      return deck.cards.find(card => card.word.id === "w-red");
+      const deck = (await res.json()) as { cards: { word: { id: string }; reviewCount: number }[] };
+      return deck.cards.find((card) => card.word.id === "w-red");
     };
     expect(await cards("ru")).toMatchObject({ reviewCount: 1 });
     expect(await cards("en")).toMatchObject({ reviewCount: 0 });
@@ -194,8 +225,7 @@ describe("D1 progress and parent sessions", () => {
   it("persists failed and helped review attempts before a later correct retry", async () => {
     const a = fixture().browser();
     await startGuest(a);
-    const answer = (id: string, value: string, phase: string) =>
-      check(a, "colors-1", "correction", id, value, phase);
+    const answer = (id: string, value: string, phase: string) => check(a, "colors-1", "correction", id, value, phase);
     await answer("c1-1", "blue", "first");
     await answer("c1-1", "red", "retry");
     await answer("c1-1", "blue", "review");
@@ -218,17 +248,20 @@ describe("D1 progress and parent sessions", () => {
     const a = browser();
     await startGuest(a);
     await a.request("/v1/path");
-    const submit = (rating = "easy", course = "en") => post(a, "/v1/training/review?course=" + course, {
-      submissionId: "round-1", reviews: [{ wordId: "w-red", rating }],
-    });
+    const submit = (rating = "easy", course = "en") =>
+      post(a, "/v1/training/review?course=" + course, {
+        submissionId: "round-1",
+        reviews: [{ wordId: "w-red", rating }],
+      });
     const both = await Promise.all([submit(), submit()]);
-    const responses = await Promise.all(both.map(r => r.json()));
+    const responses = await Promise.all(both.map((r) => r.json()));
     expect(responses[0]).toEqual(responses[1]);
     expect(responses[0]).toMatchObject({ xpEarned: 5, profile: { xp: 5, dailyXp: 5 } });
     expect(await (await submit()).json()).toEqual(responses[0]);
     expect((await submit("hard")).status).toBe(409);
-    expect(sqlite.prepare("SELECT review_count, correct_count FROM child_word_mastery").all())
-      .toEqual([{ review_count: 1, correct_count: 0 }]);
+    expect(sqlite.prepare("SELECT review_count, correct_count FROM child_word_mastery").all()).toEqual([
+      { review_count: 1, correct_count: 0 },
+    ]);
     expect(await (await submit("hard", "ru")).json()).toMatchObject({ xpEarned: 3, profile: { xp: 3 } });
   });
 
@@ -236,9 +269,10 @@ describe("D1 progress and parent sessions", () => {
     const { browser, sqlite } = fixture();
     const a = browser();
     await startGuest(a);
-    const rate = (rating: string) => post(a, "/v1/training/review", {
-      reviews: [{ wordId: "w-red", rating }],
-    });
+    const rate = (rating: string) =>
+      post(a, "/v1/training/review", {
+        reviews: [{ wordId: "w-red", rating }],
+      });
     await rate("again");
     await rate("hard");
     await rate("easy");
@@ -246,13 +280,17 @@ describe("D1 progress and parent sessions", () => {
     expect(await (await a.request("/v1/path")).json()).toMatchObject({
       profile: { xp: 13, dailyXp: 13, lastLessonDay: "", dailyCorrect: 0, mistakeWordIds: ["w-red"] },
     });
-    expect(sqlite.prepare("SELECT level, review_count, correct_count FROM child_word_mastery").get())
-      .toMatchObject({ level: "learning", review_count: 4, correct_count: 0 });
+    expect(sqlite.prepare("SELECT level, review_count, correct_count FROM child_word_mastery").get()).toMatchObject({
+      level: "learning",
+      review_count: 4,
+      correct_count: 0,
+    });
     expect(await (await a.request("/v1/vocabulary")).json()).toMatchObject({
       words: expect.arrayContaining([expect.objectContaining({ id: "w-red", learned: false, needsReview: true })]),
     });
     expect(await (await a.request("/v1/training/cards?reviewOnly=true")).json()).toMatchObject({
-      cards: [{ word: { id: "w-red" } }], dueCount: 1,
+      cards: [{ word: { id: "w-red" } }],
+      dueCount: 1,
     });
   });
 
@@ -260,18 +298,19 @@ describe("D1 progress and parent sessions", () => {
     const { browser } = fixture();
     const a = browser();
     await startGuest(a);
-    const rate = (ids: string[]) => post(a, "/v1/training/review", {
-      reviews: ids.map(wordId => ({ wordId, rating: "again" })),
-    });
+    const rate = (ids: string[]) =>
+      post(a, "/v1/training/review", {
+        reviews: ids.map((wordId) => ({ wordId, rating: "again" })),
+      });
     await rate(["w-red", "w-blue"]);
     const next = async () => {
-      const { cards } = await (await a.request("/v1/training/cards?reviewOnly=true&limit=1")).json() as {
+      const { cards } = (await (await a.request("/v1/training/cards?reviewOnly=true&limit=1")).json()) as {
         cards: Array<{ word: { id: string } }>;
       };
-      return cards[0].word.id;
+      return cards[0]?.word.id;
     };
     const first = await next();
-    await rate([first]);
+    await rate(first === undefined ? [] : [first]);
     expect(await next()).not.toBe(first);
   });
 
@@ -285,7 +324,8 @@ describe("D1 progress and parent sessions", () => {
     expect(await reviews()).toEqual({ cards: [], dueCount: 0 });
     sqlite.exec("UPDATE child_word_mastery SET level = 'mastered', next_review_at = 1");
     expect(await (await a.request("/v1/training/cards?limit=1")).json()).toMatchObject({
-      cards: [{ word: { id: "w-yellow" }, due: true }], dueCount: 1,
+      cards: [{ word: { id: "w-yellow" }, due: true }],
+      dueCount: 1,
     });
     await answerRound(a, "colors");
     await complete(a, "colors-1", "colors");
@@ -316,7 +356,9 @@ describe("D1 progress and parent sessions", () => {
     const finish = async () => (await complete(a, "colors-1", "resumed")).json();
     const outcome = await finish();
     expect(outcome).toMatchObject({
-      xpEarned: 50, dropsEarned: 3, accuracy: 75,
+      xpEarned: 50,
+      dropsEarned: 3,
+      accuracy: 75,
       profile: { dailyCorrect: 3, lastPractice: { independent: 3, assisted: 1, recalled: 1 } },
     });
     await answer("c1-1", "red");
@@ -327,22 +369,37 @@ describe("D1 progress and parent sessions", () => {
     const { browser } = fixture();
     const a = browser();
     await startGuest(a);
-    const lesson = await (await a.request("/v1/lessons/colors-1")).json() as { lesson: { items: unknown[] } };
+    const lesson = (await (await a.request("/v1/lessons/colors-1")).json()) as { lesson: { items: unknown[] } };
     for (const item of lesson.lesson.items) expect(item).not.toHaveProperty("correctOptionId");
     expect((await complete(a, "colors-1", "round-a")).status).toBe(409);
-    expect(await (await check(a, "colors-1", "round-a", "c1-1", "reveal", "reveal")).json()).toMatchObject({ correct: false, correctAnswer: "Qizil olma" });
-    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "retry")).json()).toMatchObject({ firstStatus: "assisted" });
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "reveal", "reveal")).json()).toMatchObject({
+      correct: false,
+      correctAnswer: "Qizil olma",
+    });
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "retry")).json()).toMatchObject({
+      firstStatus: "assisted",
+    });
     await check(a, "colors-1", "round-a", "c1-2", "blue", "helped");
     await check(a, "colors-1", "round-a", "c1-3", "yellow");
     await check(a, "colors-1", "round-a", "c1-transfer", "red");
-    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "review")).json()).toMatchObject({ correctAnswer: "Qizil atirgul" });
+    expect(await (await check(a, "colors-1", "round-a", "c1-1", "red", "review")).json()).toMatchObject({
+      correctAnswer: "Qizil atirgul",
+    });
 
     const both = await Promise.all([complete(a, "colors-1", "round-a"), complete(a, "colors-1", "round-a")]);
     const [first, second] = await Promise.all(both.map((response) => response.json()));
     expect(first).toEqual(second);
-    expect(first).toMatchObject({ accuracy: 50, stars: 1, dropsEarned: 2, profile: {
-      xp: 40, dailyLessonsUsed: 1, albumIds: ["w-red"], lastPractice: { independent: 2, assisted: 2, recalled: 1 },
-    } });
+    expect(first).toMatchObject({
+      accuracy: 50,
+      stars: 1,
+      dropsEarned: 2,
+      profile: {
+        xp: 40,
+        dailyLessonsUsed: 1,
+        albumIds: ["w-red"],
+        lastPractice: { independent: 2, assisted: 2, recalled: 1 },
+      },
+    });
     await answerRound(a, "round-b");
     await answerRound(a, "round-c");
     await answerRound(a, "round-d");
@@ -356,10 +413,16 @@ describe("D1 progress and parent sessions", () => {
       profile: {
         dailyLessonsUsed: 1,
         roundScores: { "colors-1": { stars: 3, drops: 4 } },
-        weeklyDays: [{
-          lessons: 4, independent: 14, assisted: 2, missed: 0, recalled: 1,
-          wordIds: ["w-red", "w-blue", "w-yellow"],
-        }],
+        weeklyDays: [
+          {
+            lessons: 4,
+            independent: 14,
+            assisted: 2,
+            missed: 0,
+            recalled: 1,
+            wordIds: ["w-red", "w-blue", "w-yellow"],
+          },
+        ],
       },
     });
   });
@@ -422,7 +485,7 @@ describe("D1 progress and parent sessions", () => {
     expect(await (await restored.request("/v1/path")).json()).toMatchObject({
       profile: { xp: 0, dailyLessonsUsed: 0, bestMemoryPairs: { "topic-colors": 4 } },
     });
-    const other = await (await b.request("/v1/path")).json() as { profile: { bestMemoryPairs?: unknown } };
+    const other = (await (await b.request("/v1/path")).json()) as { profile: { bestMemoryPairs?: unknown } };
     expect(other.profile.bestMemoryPairs).toBeUndefined();
   });
 
@@ -430,10 +493,16 @@ describe("D1 progress and parent sessions", () => {
     const { browser, env } = fixture();
     env.GOOGLE_CLIENT_ID = "test-client";
     env.GOOGLE_CLIENT_SECRET = "not-a-production-secret";
-    const keys = await crypto.subtle.generateKey({
-      name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256",
-    }, true, ["sign", "verify"]);
+    const keys = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"],
+    );
     const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
     let nonce: string | null = null;
     let audience = env.GOOGLE_CLIENT_ID;
@@ -442,7 +511,12 @@ describe("D1 progress and parent sessions", () => {
       const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
       const now = Math.floor(Date.now() / 1000);
       const jwt = `${encode({ alg: "RS256", kid: "test-key" })}.${encode({
-        iss: "https://accounts.google.com", aud: audience, sub: "test-parent", nonce, iat: now, exp: now + 300,
+        iss: "https://accounts.google.com",
+        aud: audience,
+        sub: "test-parent",
+        nonce,
+        iat: now,
+        exp: now + 300,
       })}`;
       const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(jwt));
       return Response.json({ id_token: `${jwt}.${Buffer.from(signature).toString("base64url")}` });
@@ -461,7 +535,8 @@ describe("D1 progress and parent sessions", () => {
       nonce = target.searchParams.get("nonce");
       return target.searchParams.get("state");
     };
-    const callback = (client: Browser, state: string | null) => client.request(`/v1/auth/google/callback?state=${state}&code=fixture`);
+    const callback = (client: Browser, state: string | null) =>
+      client.request(`/v1/auth/google/callback?state=${state}&code=fixture`);
     await begin(a);
     expect((await callback(a, "invalid")).headers.get("Location")).toContain("#parent-login-error");
     expect(mockFetch).not.toHaveBeenCalled();
@@ -469,13 +544,22 @@ describe("D1 progress and parent sessions", () => {
     expect((await callback(a, await begin(a))).headers.get("Location")).toContain("#parent-login-error");
     audience = env.GOOGLE_CLIENT_ID;
     expect((await callback(a, await begin(a))).headers.get("Location")).toBe(`${origin}/#parent`);
-    expect(await (await a.request("/v1/path")).json()).toMatchObject({ signedIn: true, profile: { xp: 60, albumIds: ["w-red"] } });
+    expect(await (await a.request("/v1/path")).json()).toMatchObject({
+      signedIn: true,
+      profile: { xp: 60, albumIds: ["w-red"] },
+    });
     const guestReplay = browser();
     guestReplay.cookies.set("kids_guest", oldGuest);
     expect((await guestReplay.request("/v1/path")).status).toBe(401);
-    expect((await a.request("/v1/parent/settings", {
-      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ childName: "Ali" }),
-    })).status).toBe(200);
+    expect(
+      (
+        await a.request("/v1/parent/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ childName: "Ali" }),
+        })
+      ).status,
+    ).toBe(200);
     const oldParent = a.cookies.get("kids_parent")!;
     expect((await post(a, "/v1/auth/logout")).status).toBe(200);
     a.cookies.set("kids_parent", oldParent);
@@ -485,7 +569,8 @@ describe("D1 progress and parent sessions", () => {
     await startGuest(b);
     expect((await callback(b, await begin(b))).headers.get("Location")).toBe(`${origin}/#parent`);
     expect(await (await b.request("/v1/path?course=ru")).json()).toMatchObject({
-      signedIn: true, profile: { xp: 0, bestMemoryPairs: { "topic-colors": 4 } },
+      signedIn: true,
+      profile: { xp: 0, bestMemoryPairs: { "topic-colors": 4 } },
     });
     expect(await (await b.request("/v1/path")).json()).toMatchObject({
       signedIn: true,
@@ -532,7 +617,11 @@ describe("D1 progress and parent sessions", () => {
     const { browser, sqlite } = fixture();
     const owned = (ownerId: string) =>
       ["kids_progress", "child_word_mastery", "kids_sessions", "kids_google_identities"].reduce(
-        (sum, table) => sum + Number((sqlite.prepare(`SELECT count(*) AS n FROM ${table} WHERE owner_id = ?`).get(ownerId) as { n: number }).n),
+        (sum, table) =>
+          sum +
+          Number(
+            (sqlite.prepare(`SELECT count(*) AS n FROM ${table} WHERE owner_id = ?`).get(ownerId) as { n: number }).n,
+          ),
         0,
       );
     const [a, b] = [browser(), browser()];
@@ -544,7 +633,9 @@ describe("D1 progress and parent sessions", () => {
       });
       await answerRound(guest, `del-${guest === a ? "a" : "b"}`);
     }
-    const owners = (sqlite.prepare("SELECT owner_id FROM kids_sessions").all() as { owner_id: string }[]).map((r) => r.owner_id);
+    const owners = (sqlite.prepare("SELECT owner_id FROM kids_sessions").all() as { owner_id: string }[]).map(
+      (r) => r.owner_id,
+    );
     expect(owners).toHaveLength(2);
     const before = owners.map(owned);
     expect(before.every((n) => n >= 1)).toBe(true);
@@ -569,11 +660,11 @@ describe("D1 progress and parent sessions", () => {
     expect(await (await a.request("/v1/path")).json()).not.toHaveProperty("profile.weeklyDays");
     const result = await completeLessonWithReveals(a, "animals-2", "farm");
     expect(result.status).toBe(200);
-    const { profile } = await result.json() as { profile: { weeklyDays: Array<{ wordIds: string[] }> } };
-    const words = profile.weeklyDays[0].wordIds;
+    const { profile } = (await result.json()) as { profile: { weeklyDays: Array<{ wordIds: string[] }> } };
+    const words = profile.weeklyDays[0]?.wordIds;
     expect(words).toEqual(expect.arrayContaining(["w-dog", "w-cat", "w-fish", "w-bird", "w-horse"]));
     expect(words).not.toContain("p1");
-    expect(new Set(words).size).toBe(words.length);
+    expect(new Set(words).size).toBe(words?.length);
   });
 
   it("buckets lesson summaries at Tashkent midnight and prunes expired days after a restart", () => {
@@ -586,7 +677,12 @@ describe("D1 progress and parent sessions", () => {
     expect(original.profile.weeklyDays).toBeUndefined();
     const store = new KidsStore(original);
     const play = (now: number, attempt: string) => {
-      for (const [item, answer] of [["c1-1", "red"], ["c1-2", "blue"], ["c1-3", "yellow"], ["c1-transfer", "red"]]) {
+      for (const [item = "", answer = ""] of [
+        ["c1-1", "red"],
+        ["c1-2", "blue"],
+        ["c1-3", "yellow"],
+        ["c1-transfer", "red"],
+      ]) {
         store.checkItem(owner, "colors-1", item, answer, now, attempt);
       }
       expect(store.completeLesson(owner, "colors-1", 0, 1, attempt, now, true).ok).toBe(true);
@@ -594,19 +690,26 @@ describe("D1 progress and parent sessions", () => {
     play(midnight - 1, "last");
     play(midnight, "first");
     const history = store.getPath(owner, midnight).profile.weeklyDays;
-    expect(history).toEqual(["2026-12-31", "2027-01-01"].map(date => ({
-      day: date, lessons: 1, independent: 4, assisted: 0, missed: 0, recalled: 0,
-      wordIds: ["w-red", "w-blue", "w-yellow"],
-    })));
-    history![0].wordIds.pop();
+    expect(history).toEqual(
+      ["2026-12-31", "2027-01-01"].map((date) => ({
+        day: date,
+        lessons: 1,
+        independent: 4,
+        assisted: 0,
+        missed: 0,
+        recalled: 0,
+        wordIds: ["w-red", "w-blue", "w-yellow"],
+      })),
+    );
+    history?.[0]?.wordIds.pop();
     for (let n = 1; n <= 12; n++) play(midnight + n * day, "day-" + n);
     const persisted = store.snapshot(owner, midnight + 12 * day);
     expect(persisted.profile.weeklyDays).toHaveLength(14);
-    expect(persisted.profile.weeklyDays![0].wordIds).toHaveLength(3);
+    expect(persisted.profile.weeklyDays?.[0]?.wordIds).toHaveLength(3);
     expect(persisted.profile.bestMemoryPairs).toEqual({ "topic-colors": 3 });
     const restored = new KidsStore(persisted);
     const later = midnight + 13 * day;
-    expect(restored.getPath(owner, later).profile.weeklyDays?.[0].day).toBe("2027-01-01");
+    expect(restored.getPath(owner, later).profile.weeklyDays?.[0]?.day).toBe("2027-01-01");
     expect(restored.snapshot(owner, later).profile.weeklyDays).toHaveLength(13);
     expect(restored.getPath(owner, midnight + 26 * day).profile.weeklyDays).toEqual([]);
   });
@@ -618,7 +721,8 @@ describe("D1 progress and parent sessions", () => {
     store.completeLesson("parent", "colors-1", 3, 3, "first", day1);
     store.checkItem("parent", "animals-1", "a1-1", "cat", day2);
     expect(store.completeLesson("parent", "animals-1", 3, 3, "second", day2)).toMatchObject({
-      ok: true, profile: { streakDays: 2, dailyLessonsUsed: 1 },
+      ok: true,
+      profile: { streakDays: 2, dailyLessonsUsed: 1 },
     });
   });
 
@@ -641,37 +745,47 @@ describe("D1 progress and parent sessions", () => {
     await startGuest(a);
 
     // First read auto-seeds 24 topics into D1
-    const initialPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
+    const initialPath = (await (await a.request("/v1/path")).json()) as { topics: { id: string }[] };
     expect(initialPath.topics).toHaveLength(24);
 
     // Dynamically add topic #25 + word + lesson through Drizzle admin API
-    expect((await post(a, "/v1/admin/topics", {
-      id: "topic-space",
-      order: 25,
-      titleUz: "Koinot",
-      titleEn: "Space",
-      descriptionUz: "Sayyoralar va raketalar.",
-      artUrl: "/art/nature.jpg",
-    })).status).toBe(200);
+    expect(
+      (
+        await post(a, "/v1/admin/topics", {
+          id: "topic-space",
+          order: 25,
+          titleUz: "Koinot",
+          titleEn: "Space",
+          descriptionUz: "Sayyoralar va raketalar.",
+          artUrl: "/art/nature.jpg",
+        })
+      ).status,
+    ).toBe(200);
 
-    expect((await post(a, "/v1/admin/words", {
-      id: "w-rocket",
-      topicId: "topic-space",
-      en: "Rocket",
-      uz: "Raketa",
-      phoneticUz: "rokit",
-      exampleEn: "The rocket flies high.",
-      exampleUz: "Raketa baland uchadi.",
-      visual: "🚀",
-      difficulty: 2,
-      tags: ["noun", "space"],
-    })).status).toBe(200);
+    expect(
+      (
+        await post(a, "/v1/admin/words", {
+          id: "w-rocket",
+          topicId: "topic-space",
+          en: "Rocket",
+          uz: "Raketa",
+          phoneticUz: "rokit",
+          exampleEn: "The rocket flies high.",
+          exampleUz: "Raketa baland uchadi.",
+          visual: "🚀",
+          difficulty: 2,
+          tags: ["noun", "space"],
+        })
+      ).status,
+    ).toBe(200);
 
-    const updatedPath = await (await a.request("/v1/path")).json() as { topics: { id: string }[] };
+    const updatedPath = (await (await a.request("/v1/path")).json()) as { topics: { id: string }[] };
     expect(updatedPath.topics).toHaveLength(25);
-    expect(updatedPath.topics[24].id).toBe("topic-space");
+    expect(updatedPath.topics[24]?.id).toBe("topic-space");
 
-    const vocab = await (await a.request("/v1/vocabulary")).json() as { words: { id: string; difficulty?: number }[] };
+    const vocab = (await (await a.request("/v1/vocabulary")).json()) as {
+      words: { id: string; difficulty?: number }[];
+    };
     expect(vocab.words.some((w) => w.id === "w-rocket" && w.difficulty === 2)).toBe(true);
   });
 
@@ -691,11 +805,13 @@ describe("D1 progress and parent sessions", () => {
       UPDATE curriculum_topics SET title_uz = 'Ranglar (admin)' WHERE id = 'topic-colors';
     `);
 
-    const path = await (await a.request("/v1/path")).json() as { topics: { id: string; titleUz: string; lessons: unknown[] }[] };
+    const path = (await (await a.request("/v1/path")).json()) as {
+      topics: { id: string; titleUz: string; lessons: unknown[] }[];
+    };
     expect(path.topics).toHaveLength(24);
     expect(path.topics[23]).toMatchObject({ id: "topic-kitchen" });
-    expect(path.topics[23].lessons).toHaveLength(3);
-    expect(path.topics[0].titleUz).toBe("Ranglar (admin)");
+    expect(path.topics[23]?.lessons).toHaveLength(3);
+    expect(path.topics[0]?.titleUz).toBe("Ranglar (admin)");
     expect((await a.request("/v1/lessons/weather-1")).status).toBe(200);
 
     // Steady state: nothing missing, so no seed batch runs again.
@@ -704,12 +820,23 @@ describe("D1 progress and parent sessions", () => {
     expect(batch).not.toHaveBeenCalled();
 
     // Admin trims a seed lesson's items; the next read must keep the trim (no item-level re-seed).
-    const intro = CURRICULUM.find((t) => t.id === "topic-weather")!.lessons[0].items[0];
-    expect((await post(a, "/v1/admin/lessons", {
-      id: "weather-1", topicId: "topic-weather", order: 1, titleUz: "Issiq va sovuq", gameType: "picture_pick", items: [intro],
-    })).status).toBe(200);
+    const intro = CURRICULUM.find((t) => t.id === "topic-weather")?.lessons[0]?.items[0];
+    expect(
+      (
+        await post(a, "/v1/admin/lessons", {
+          id: "weather-1",
+          topicId: "topic-weather",
+          order: 1,
+          titleUz: "Issiq va sovuq",
+          gameType: "picture_pick",
+          items: [intro],
+        })
+      ).status,
+    ).toBe(200);
     expect((await a.request("/v1/path")).status).toBe(200);
-    const trimmed = await (await a.request("/v1/lessons/weather-1")).json() as { lesson: { items: { id: string }[] } };
+    const trimmed = (await (await a.request("/v1/lessons/weather-1")).json()) as {
+      lesson: { items: { id: string }[] };
+    };
     expect(trimmed.lesson.items.map((i) => i.id)).toEqual(["we1-intro"]);
   });
 
@@ -720,10 +847,16 @@ describe("D1 progress and parent sessions", () => {
 
     const bossRes = await a.request("/v1/topics/topic-colors/boss");
     expect(bossRes.status).toBe(200);
-    const { lesson } = await bossRes.json() as {
+    const { lesson } = (await bossRes.json()) as {
       lesson: {
         id: string;
-        items: Array<{ id: string; type: string; words?: string[]; hintUz?: string; options?: Array<{ label: string }> }>;
+        items: Array<{
+          id: string;
+          type: string;
+          words?: string[];
+          hintUz?: string;
+          options?: Array<{ label: string }>;
+        }>;
       };
     };
     expect(lesson.id).toBe("boss:topic-colors");
@@ -744,11 +877,11 @@ describe("D1 progress and parent sessions", () => {
     // SM-2 training cards + rating persistence in Drizzle
     const deckRes = await a.request("/v1/training/cards?topicId=topic-colors&limit=5");
     expect(deckRes.status).toBe(200);
-    const deck = await deckRes.json() as { cards: Array<{ word: { id: string }; level: string }> };
+    const deck = (await deckRes.json()) as { cards: Array<{ word: { id: string }; level: string }> };
     expect(deck.cards).toHaveLength(5);
 
-    const firstWordId = deck.cards[0].word.id;
-    const secondWordId = deck.cards[1].word.id;
+    const firstWordId = deck.cards[0]?.word.id;
+    const secondWordId = deck.cards[1]?.word.id;
     const reviewRes = await post(a, "/v1/training/review", {
       reviews: [
         { wordId: firstWordId, rating: "easy" },
@@ -756,7 +889,7 @@ describe("D1 progress and parent sessions", () => {
       ],
     });
     expect(reviewRes.status).toBe(200);
-    const reviewed = await reviewRes.json() as {
+    const reviewed = (await reviewRes.json()) as {
       xpEarned: number;
       results: Array<{ wordId: string; level: string; lapses: number }>;
     };
@@ -765,10 +898,10 @@ describe("D1 progress and parent sessions", () => {
     expect(reviewed.results[1]).toMatchObject({ wordId: secondWordId, level: "learning", lapses: 1 });
 
     // Re-fetching cards prioritizes the lapsed word first
-    const nextDeck = await (await a.request("/v1/training/cards?topicId=topic-colors&limit=5")).json() as {
+    const nextDeck = (await (await a.request("/v1/training/cards?topicId=topic-colors&limit=5")).json()) as {
       cards: Array<{ word: { id: string }; lapses: number }>;
     };
-    expect(nextDeck.cards[0].word.id).toBe(secondWordId);
-    expect(nextDeck.cards[0].lapses).toBe(1);
+    expect(nextDeck.cards[0]?.word.id).toBe(secondWordId);
+    expect(nextDeck.cards[0]?.lapses).toBe(1);
   });
 });

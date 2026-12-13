@@ -1,14 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
-import type { CurriculumBank } from "../data/curriculum-types";
-import { normalizeSnapshot } from "../learning/snapshot";
-import { AGE_BANDS, PROGRESSION_STAGES } from "../learning/policy";
+import type { CurriculumBank } from "@tilchi-kids/domain";
+import { normalizeSnapshot } from "@tilchi-kids/domain";
+import { AGE_BANDS, PROGRESSION_STAGES } from "@tilchi-kids/domain";
 import { KidsStore, type ProgressSnapshot } from "../store";
 import { createDrizzle, type KidsDrizzleDb } from "./curriculum-repo";
 import { kidsProgress } from "./schema";
 
-export { normalizeSnapshot, SNAPSHOT_SCHEMA_VERSION } from "../learning/snapshot";
+export { normalizeSnapshot, SNAPSHOT_SCHEMA_VERSION } from "@tilchi-kids/domain";
 
 type Value = string | number | null;
 
@@ -97,10 +97,7 @@ export async function writeProgress<T>(
           .update(kidsProgress)
           .set({ revision: sql`${kidsProgress.revision} + 1`, snapshot })
           .where(and(eq(kidsProgress.ownerId, ownerId), eq(kidsProgress.revision, row.revision)))
-      : orm
-          .insert(kidsProgress)
-          .values({ ownerId, snapshot })
-          .onConflictDoNothing({ target: kidsProgress.ownerId });
+      : orm.insert(kidsProgress).values({ ownerId, snapshot }).onConflictDoNothing({ target: kidsProgress.ownerId });
     if (changedRows(await write.run()) === 1) return result;
   }
   throw new ProgressConflict();

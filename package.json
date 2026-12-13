@@ -15,6 +15,16 @@
     "deploy:api": "pnpm --filter @tilchi-kids/api exec wrangler deploy --env=\"\"",
     "deploy:web": "pnpm --filter @tilchi-kids/web build && pnpm --filter @tilchi-kids/web exec wrangler deploy",
     "deploy:all": "pnpm test && pnpm typecheck && pnpm build && pnpm deploy:api && pnpm deploy:web",
-    "db:migrate:local": "pnpm --filter @tilchi-kids/api exec wrangler d1 migrations apply DB --env dev --local"
+    "db:migrate:local": "pnpm --filter @tilchi-kids/api exec wrangler d1 migrations apply DB --env dev --local",
+    "lint": "biome ci .",
+    "format": "biome format .",
+    "knip": "knip",
+    "lint:anti-slop": "pnpm --filter @tilchi-kids/web lint:anti-slop",
+    "smoke:api": "pnpm --filter @tilchi-kids/api smoke"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:"
   }
 }

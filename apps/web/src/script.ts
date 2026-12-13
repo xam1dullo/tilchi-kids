@@ -42,13 +42,58 @@ const DIGRAPHS: Array<[string, string]> = [
 ];
 
 const CHARS: Record<string, string> = {
-  A: "А", a: "а", B: "Б", b: "б", D: "Д", d: "д", E: "Е", e: "е",
-  F: "Ф", f: "ф", G: "Г", g: "г", H: "Ҳ", h: "ҳ", I: "И", i: "и",
-  J: "Ж", j: "ж", K: "К", k: "к", L: "Л", l: "л", M: "М", m: "м",
-  N: "Н", n: "н", O: "О", o: "о", P: "П", p: "п", Q: "Қ", q: "қ",
-  R: "Р", r: "р", S: "С", s: "с", T: "Т", t: "т", U: "У", u: "у",
-  V: "В", v: "в", X: "Х", x: "х", Y: "Й", y: "й", Z: "З", z: "з",
-  "ʼ": "ъ", "'": "ъ", "’": "ъ", "‘": "ъ",
+  A: "А",
+  a: "а",
+  B: "Б",
+  b: "б",
+  D: "Д",
+  d: "д",
+  E: "Е",
+  e: "е",
+  F: "Ф",
+  f: "ф",
+  G: "Г",
+  g: "г",
+  H: "Ҳ",
+  h: "ҳ",
+  I: "И",
+  i: "и",
+  J: "Ж",
+  j: "ж",
+  K: "К",
+  k: "к",
+  L: "Л",
+  l: "л",
+  M: "М",
+  m: "м",
+  N: "Н",
+  n: "н",
+  O: "О",
+  o: "о",
+  P: "П",
+  p: "п",
+  Q: "Қ",
+  q: "қ",
+  R: "Р",
+  r: "р",
+  S: "С",
+  s: "с",
+  T: "Т",
+  t: "т",
+  U: "У",
+  u: "у",
+  V: "В",
+  v: "в",
+  X: "Х",
+  x: "х",
+  Y: "Й",
+  y: "й",
+  Z: "З",
+  z: "з",
+  ʼ: "ъ",
+  "'": "ъ",
+  "’": "ъ",
+  "‘": "ъ",
 };
 
 const WORD_CHAR_RE = /[A-Za-zА-Яа-яЎўҚқҒғҲҳЁё]/;
@@ -68,9 +113,10 @@ const LOANWORDS: Record<string, string> = {
 const LOANWORD_RE = /(?<!\p{L})(?:palto|delfin|konki|multfilm|politsiya|medal(?!\p{L})|tyulen(?!\p{L}))/giu;
 
 function convertLoanword(stem: string) {
-  const cyr = LOANWORDS[stem.toLowerCase()];
+  const cyr = LOANWORDS[stem.toLowerCase()] ?? stem;
   if (stem === stem.toUpperCase()) return cyr.toUpperCase();
-  return stem[0] === stem[0].toUpperCase() ? cyr[0].toUpperCase() + cyr.slice(1) : cyr;
+  const [first = "", ...rest] = cyr;
+  return stem[0] === stem[0]?.toUpperCase() ? first.toUpperCase() + rest.join("") : cyr;
 }
 
 export function toUzScript(text: string, script: UzScript): string {
@@ -85,9 +131,9 @@ export function toUzScript(text: string, script: UzScript): string {
     if (ch === "E" || ch === "e") {
       const prev = i > 0 ? out[i - 1] : "";
       const isInitialOrPostVowel = !prev || !WORD_CHAR_RE.test(prev) || VOWEL_RE.test(prev);
-      res += isInitialOrPostVowel ? (ch === "E" ? "Э" : "э") : (ch === "E" ? "Е" : "е");
+      res += isInitialOrPostVowel ? (ch === "E" ? "Э" : "э") : ch === "E" ? "Е" : "е";
     } else {
-      res += CHARS[ch] ?? ch;
+      res += (ch === undefined ? undefined : CHARS[ch]) ?? ch;
     }
   }
   return res;

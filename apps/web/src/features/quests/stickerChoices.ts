@@ -1,6 +1,10 @@
 import type { VocabEntry } from "../../api";
 
-const key = (text: string) => text.toLowerCase().trim().replace(/['ʻʼ‘’]/g, "ʻ");
+const key = (text: string) =>
+  text
+    .toLowerCase()
+    .trim()
+    .replace(/['ʻʼ‘’]/g, "ʻ");
 
 // A sticker from the first chest should work before any others are collected.
 export function stickerChoices(target: VocabEntry, vocab: VocabEntry[]) {
@@ -17,7 +21,9 @@ export function stickerChoices(target: VocabEntry, vocab: VocabEntry[]) {
   }
   for (let i = choices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
+    const current = choices[i] as VocabEntry;
+    choices[i] = choices[j] as VocabEntry;
+    choices[j] = current;
   }
   return choices;
 }

@@ -1,22 +1,46 @@
-import type { CurriculumBank, GameItem, VocabWord, ChoiceOption } from "./curriculum-types";
+import type { CurriculumBank, GameItem, VocabWord, ChoiceOption } from "@tilchi-kids/domain";
 import { deterministicScramble, tokenizeSentence } from "./lesson-tools";
 import { russianWords } from "./russian-words";
 
 const titles: Record<string, string> = {
-  colors: "Цвета", animals: "Животные", numbers: "Числа", family: "Семья",
-  fruits: "Фрукты", school: "Школа", food: "Еда", body: "Части тела",
-  nature: "Природа", actions: "Приветствия и действия", clothes: "Одежда", home: "Дом",
-  toys: "Игрушки", transport: "Транспорт", seasons: "Времена года и время",
-  feelings: "Чувства", shapes: "Формы и размеры", vegetables: "Овощи",
-  weather: "Погода", sea: "Морские животные", jobs: "Профессии",
-  sports: "Спорт", city: "Город", kitchen: "Кухня",
+  colors: "Цвета",
+  animals: "Животные",
+  numbers: "Числа",
+  family: "Семья",
+  fruits: "Фрукты",
+  school: "Школа",
+  food: "Еда",
+  body: "Части тела",
+  nature: "Природа",
+  actions: "Приветствия и действия",
+  clothes: "Одежда",
+  home: "Дом",
+  toys: "Игрушки",
+  transport: "Транспорт",
+  seasons: "Времена года и время",
+  feelings: "Чувства",
+  shapes: "Формы и размеры",
+  vegetables: "Овощи",
+  weather: "Погода",
+  sea: "Морские животные",
+  jobs: "Профессии",
+  sports: "Спорт",
+  city: "Город",
+  kitchen: "Кухня",
 };
 
 const orchard: Record<string, string> = {
-  "Red apple": "Красное яблоко", Blueberries: "Синие ягоды", "Yellow lemon": "Жёлтый лимон",
-  "Blue fish": "Синяя рыба", "Yellow sun": "Жёлтое солнце", "Red rose": "Красная роза",
-  "Red strawberry": "Красная клубника", "Blue butterfly": "Синяя бабочка", "Yellow chick": "Жёлтый цыплёнок",
-  "Yellow banana": "Жёлтый банан", "Red cherries": "Красная черешня",
+  "Red apple": "Красное яблоко",
+  Blueberries: "Синие ягоды",
+  "Yellow lemon": "Жёлтый лимон",
+  "Blue fish": "Синяя рыба",
+  "Yellow sun": "Жёлтое солнце",
+  "Red rose": "Красная роза",
+  "Red strawberry": "Красная клубника",
+  "Blue butterfly": "Синяя бабочка",
+  "Yellow chick": "Жёлтый цыплёнок",
+  "Yellow banana": "Жёлтый банан",
+  "Red cherries": "Красная черешня",
 };
 
 const instructions: Record<string, string> = {
@@ -133,13 +157,20 @@ function localize(text: string) {
 }
 
 function translateWord(source: VocabWord): VocabWord[] {
-  if (!Object.hasOwn(russianWords, source.id)) return [];
-  const [en, phoneticUz, exampleEn] = russianWords[source.id];
-  return [{
-    ...source, en, phoneticUz, exampleEn,
-    uz: gloss(source.id, source.uz),
-    audioEnUrl: null, sentenceAudioEnUrl: null,
-  }];
+  const translation = Object.hasOwn(russianWords, source.id) ? russianWords[source.id] : undefined;
+  if (!translation) return [];
+  const [en, phoneticUz, exampleEn] = translation;
+  return [
+    {
+      ...source,
+      en,
+      phoneticUz,
+      exampleEn,
+      uz: gloss(source.id, source.uz),
+      audioEnUrl: null,
+      sentenceAudioEnUrl: null,
+    },
+  ];
 }
 
 function gloss(id: string, original: string) {
@@ -153,11 +184,11 @@ function gloss(id: string, original: string) {
 // The shared wire format names the target-language fields en/wordEn/etc.
 export function russianBank(bank: CurriculumBank): CurriculumBank {
   const vocabulary = bank.vocabulary.flatMap(translateWord);
-  const words = new Map(vocabulary.map(w => [w.id, w]));
-  const byEnglish = new Map(bank.vocabulary.map(w => [w.en, words.get(w.id)]));
+  const words = new Map(vocabulary.map((w) => [w.id, w]));
+  const byEnglish = new Map(bank.vocabulary.map((w) => [w.en, words.get(w.id)]));
 
   function translateOptions(options: ChoiceOption[]) {
-    return options.flatMap(option => {
+    return options.flatMap((option) => {
       const target = byEnglish.get(option.speakText);
       const speakText = target?.en ?? own(orchard, option.speakText);
       return speakText ? [{ ...option, label: target?.uz ?? option.label, speakText }] : [];
@@ -170,8 +201,17 @@ export function russianBank(bank: CurriculumBank): CurriculumBank {
     const promptUz = localize(item.promptUz);
     switch (item.type) {
       case "learn_card":
-        return [{ ...item, promptUz, wordEn: word.en, wordUz: word.uz, phoneticUz: word.phoneticUz,
-          exampleEn: word.exampleEn, exampleUz: word.exampleUz }];
+        return [
+          {
+            ...item,
+            promptUz,
+            wordEn: word.en,
+            wordUz: word.uz,
+            phoneticUz: word.phoneticUz,
+            exampleEn: word.exampleEn,
+            exampleUz: word.exampleUz,
+          },
+        ];
       case "picture_pick": {
         const options = translateOptions(item.options);
         if (options.length !== item.options.length) return [];
@@ -189,7 +229,7 @@ export function russianBank(bank: CurriculumBank): CurriculumBank {
       }
       case "match_pair":
       case "memory_match": {
-        const pairs = item.pairs.flatMap(pair => {
+        const pairs = item.pairs.flatMap((pair) => {
           const target = byEnglish.get(pair.en);
           return target ? [{ ...pair, en: target.en, uz: target.uz }] : [];
         });
@@ -197,25 +237,35 @@ export function russianBank(bank: CurriculumBank): CurriculumBank {
       }
       case "word_build": {
         const targetWord = word.en.toUpperCase();
-        return [{ ...item, promptUz, hintUz: word.uz, targetWord, letters: deterministicScramble([...targetWord], item.id) }];
+        return [
+          { ...item, promptUz, hintUz: word.uz, targetWord, letters: deterministicScramble([...targetWord], item.id) },
+        ];
       }
       case "sentence_build": {
         const tokens = tokenizeSentence(word.exampleEn);
-        return [{ ...item, promptUz, hintUz: word.exampleUz, targetSentence: tokens.join(" "), words: deterministicScramble(tokens, item.id) }];
+        return [
+          {
+            ...item,
+            promptUz,
+            hintUz: word.exampleUz,
+            targetSentence: tokens.join(" "),
+            words: deterministicScramble(tokens, item.id),
+          },
+        ];
       }
     }
   }
 
   // Publish only translated content, including when D1 contains additional English lessons.
-  const topics = bank.topics.flatMap(topic => {
+  const topics = bank.topics.flatMap((topic) => {
     const titleEn = own(titles, topic.id.replace(/^topic-/, ""));
     if (!titleEn) return [];
-    const lessons = topic.lessons.flatMap(lesson => {
+    const lessons = topic.lessons.flatMap((lesson) => {
       const items = lesson.items.flatMap(translateItem);
       return items.length && items.length === lesson.items.length ? [{ ...lesson, items }] : [];
     });
     return lessons.length ? [{ ...topic, titleEn, descriptionUz: localize(topic.descriptionUz), lessons }] : [];
   });
-  const available = new Set(topics.map(topic => topic.id));
-  return { topics, vocabulary: vocabulary.filter(word => available.has(word.topicId)) };
+  const available = new Set(topics.map((topic) => topic.id));
+  return { topics, vocabulary: vocabulary.filter((word) => available.has(word.topicId)) };
 }

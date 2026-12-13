@@ -5,15 +5,7 @@ import "./vocab.css";
 import { indexWords, searchWords } from "./search";
 import { type EchoControl, LocalEcho } from "./LocalEcho";
 import { WordVisual } from "../../components/WordVisual";
-import {
-  IconCards,
-  IconCheck,
-  IconStar,
-  IconMic,
-  IconPause,
-  IconPlay,
-  IconSpeaker,
-} from "../../icons";
+import { IconCards, IconCheck, IconStar, IconMic, IconPause, IconPlay, IconSpeaker } from "../../icons";
 import {
   isSpeechRecognitionSupported,
   listenForEnglishWord,
@@ -44,7 +36,9 @@ export function VocabView({
   vocab,
   muted,
   onStartTraining,
-  onRecordSpeechResult, speechAllowed, onLocalOnly,
+  onRecordSpeechResult,
+  speechAllowed,
+  onLocalOnly,
 }: Props) {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
@@ -71,10 +65,7 @@ export function VocabView({
   const checkSpeech = !!speechAllowed && speechSupported && !localOnly;
 
   const index = useMemo(() => indexWords(vocab), [vocab]);
-  const byTopic =
-    vocabTopicId === "all"
-      ? vocab
-      : vocab.filter((w) => w.topicId === vocabTopicId);
+  const byTopic = vocabTopicId === "all" ? vocab : vocab.filter((w) => w.topicId === vocabTopicId);
 
   const matching = index.filter(({ word }) => {
     if (vocabTopicId !== "all" && word.topicId !== vocabTopicId) return false;
@@ -88,7 +79,7 @@ export function VocabView({
   const pages = Math.ceil(filtered.length / PAGE_SIZE);
   const currentPage = Math.max(0, Math.min(page, pages - 1));
   const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
-  const spotlight = visible.find(w => w.id === activeWordId) ?? visible[0] ?? null;
+  const spotlight = visible.find((w) => w.id === activeWordId) ?? visible[0] ?? null;
 
   function changePage(next: number) {
     resetPractice();
@@ -218,9 +209,11 @@ export function VocabView({
         if (code !== "no-speech") setSpeechUnavailable(true);
         setSpeechMsg({
           ok: false,
-          text: t(code === "no-speech"
-            ? "Ovozingni eshitmadim. Yana aytib koʻr."
-            : "Talaffuzni tekshira olmadim. Soʻzni tinglab takrorla."),
+          text: t(
+            code === "no-speech"
+              ? "Ovozingni eshitmadim. Yana aytib koʻr."
+              : "Talaffuzni tekshira olmadim. Soʻzni tinglab takrorla.",
+          ),
         });
       },
       onEnd: () => {
@@ -239,7 +232,7 @@ export function VocabView({
     };
   }
 
-  const learnedCount = byTopic.filter(w => w.learned).length;
+  const learnedCount = byTopic.filter((w) => w.learned).length;
   const reviewCount = byTopic.filter((w) => w.needsReview).length;
 
   return (
@@ -261,14 +254,19 @@ export function VocabView({
             onClick={togglePlaylist}
           >
             {autoPlaying ? <IconPause size={18} /> : <IconPlay size={18} />}
-            <span>{autoPlaying
-              ? t(`Toʻxta ${visible.indexOf(spotlight) + 1}/${visible.length}`)
-              : t(visible.length ? `${visible.length} ta soʻzni eshit` : "Tinglash")}</span>
+            <span>
+              {autoPlaying
+                ? t(`Toʻxta ${spotlight ? visible.indexOf(spotlight) : -1 + 1}/${visible.length}`)
+                : t(visible.length ? `${visible.length} ta soʻzni eshit` : "Tinglash")}
+            </span>
           </button>
           <button
             type="button"
             className="btn btn-blue"
-            onClick={() => { resetPractice(); onStartTraining(vocabTopicId); }}
+            onClick={() => {
+              resetPractice();
+              onStartTraining(vocabTopicId);
+            }}
           >
             <IconCards size={18} />
             <span>{t("Kartochkalar")}</span>
@@ -294,7 +292,9 @@ export function VocabView({
             >
               <option value="all">{t("Barcha mavzular")}</option>
               {topics.map((topic) => (
-                <option key={topic.id} value={topic.id}>{t(topic.titleUz)}</option>
+                <option key={topic.id} value={topic.id}>
+                  {t(topic.titleUz)}
+                </option>
               ))}
             </select>
           </div>
@@ -313,20 +313,32 @@ export function VocabView({
               setVocabFilter(event.target.value as VocabFilter);
             }}
           >
-            <option value="all">{t("Hammasi")} ({byTopic.length})</option>
-            <option value="learned">{t("Oʻrganganlarim")} ({learnedCount})</option>
-            <option value="new">{t("Yangi")} ({byTopic.length - learnedCount})</option>
+            <option value="all">
+              {t("Hammasi")} ({byTopic.length})
+            </option>
+            <option value="learned">
+              {t("Oʻrganganlarim")} ({learnedCount})
+            </option>
+            <option value="new">
+              {t("Yangi")} ({byTopic.length - learnedCount})
+            </option>
             {(reviewCount > 0 || vocabFilter === "review") && (
-              <option value="review">{t("Takrorlash")} ({reviewCount})</option>
+              <option value="review">
+                {t("Takrorlash")} ({reviewCount})
+              </option>
             )}
           </select>
         </div>
 
         <div className="topic-filter vocab-search">
           <label htmlFor="vocab-search">{t("Soʻz qidirish")}</label>
-          <input id="vocab-search" className="input" type="search"
-            placeholder={t("Soʻz, tarjima yoki talaffuzni qidir")} value={search}
-            onChange={event => {
+          <input
+            id="vocab-search"
+            className="input"
+            type="search"
+            placeholder={t("Soʻz, tarjima yoki talaffuzni qidir")}
+            value={search}
+            onChange={(event) => {
               resetPractice();
               setSearch(event.target.value);
               setPage(0);
@@ -339,12 +351,18 @@ export function VocabView({
       {filtered.length === 0 && (
         <div className="row">
           <p role="status">{t("Soʻz topilmadi. Yozuvni yoki mavzuni tekshir.")}</p>
-          <button type="button" className="btn" onClick={() => {
-            setSearch("");
-            setVocabFilter("all");
-            setVocabTopicId("all");
-            changePage(0);
-          }}>{t("Hammasi")}</button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setSearch("");
+              setVocabFilter("all");
+              setVocabTopicId("all");
+              changePage(0);
+            }}
+          >
+            {t("Hammasi")}
+          </button>
         </div>
       )}
 
@@ -355,7 +373,7 @@ export function VocabView({
             ref={details}
             tabIndex={-1}
             aria-labelledby="vocab-current"
-            onKeyDown={event => {
+            onKeyDown={(event) => {
               if (event.key === "Escape") returnToWords();
             }}
           >
@@ -364,7 +382,9 @@ export function VocabView({
                 <WordVisual visual={spotlight.visual} imageUrl={spotlight.imageUrl} />
               </span>
               <div>
-                <h2 id="vocab-current" lang={course}>{spotlight.en}</h2>
+                <h2 id="vocab-current" lang={course}>
+                  {spotlight.en}
+                </h2>
                 <p>{t(spotlight.uz)}</p>
                 {spotlight.phoneticUz && <span>[{t(spotlight.phoneticUz)}]</span>}
               </div>
@@ -404,21 +424,17 @@ export function VocabView({
                   <span>{t(listening ? "Toʻxtatish" : "Aytib koʻr")}</span>
                 </button>
               ) : (
-                <LocalEcho
-                  key={spotlight.id}
-                  ref={echo}
-                  muted={muted}
-                  t={t}
-                  onStart={() => resetPractice(true)}
-                />
+                <LocalEcho key={spotlight.id} ref={echo} muted={muted} t={t} onStart={() => resetPractice(true)} />
               )}
             </div>
             {checkSpeech && (
               <div className="vocab-voice">
                 <span id="vocab-mic-notice">
-                  {t(checkSpeech
-                    ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
-                    : "Ovozing faqat shu qurilmada qoladi.")}
+                  {t(
+                    checkSpeech
+                      ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
+                      : "Ovozing faqat shu qurilmada qoladi.",
+                  )}
                 </span>
                 <button
                   type="button"
@@ -435,8 +451,11 @@ export function VocabView({
             )}
             {(muted || audioFailed) && (
               <p ref={notice} className="vocab-notice" role="status">
-                {t(muted ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
-                  : "Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.")}
+                {t(
+                  muted
+                    ? "Ovoz oʻchiq. Tinglash uchun yuqoridagi ovoz tugmasini bos."
+                    : "Ovoz chiqmadi. Rasm va yozuvga qarab takrorla.",
+                )}
               </p>
             )}
             {speechMsg && (
@@ -447,11 +466,7 @@ export function VocabView({
               >
                 <span>{speechMsg.text}</span>
                 {!speechMsg.ok && !muted && (
-                  <button
-                    type="button"
-                    className="btn btn-surface"
-                    onClick={() => play(spotlight, false, true)}
-                  >
+                  <button type="button" className="btn btn-surface" onClick={() => play(spotlight, false, true)}>
                     <IconSpeaker size={16} />
                     <span>{t("Tinglab qaytar")}</span>
                   </button>
@@ -500,8 +515,15 @@ export function VocabView({
               <button className="btn" type="button" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>
                 {t("Oldingi")}
               </button>
-              <span aria-live="polite">{currentPage + 1} / {pages}</span>
-              <button className="btn" type="button" disabled={currentPage + 1 === pages} onClick={() => changePage(currentPage + 1)}>
+              <span aria-live="polite">
+                {currentPage + 1} / {pages}
+              </span>
+              <button
+                className="btn"
+                type="button"
+                disabled={currentPage + 1 === pages}
+                onClick={() => changePage(currentPage + 1)}
+              >
                 {t("Keyingi")}
               </button>
             </nav>

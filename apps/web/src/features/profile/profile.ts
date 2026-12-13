@@ -1,4 +1,4 @@
-import { ageBandToProfileAge, parseAgeBand } from "../../../../api/src/learning/policy";
+import { ageBandToProfileAge, parseAgeBand } from "@tilchi-kids/domain";
 
 export const heroes = { owl: "Boyqush", fox: "Tulki", rabbit: "Quyon", bear: "Ayiq" };
 export const themes = { garden: "Bogʻ", ocean: "Okean", berry: "Mevalar" };
@@ -16,34 +16,94 @@ export type Learner = {
 };
 
 export const defaultLearner: Learner = {
-  nickname: "", age: "", interest: "", hobby: "", hero: "owl", theme: "garden",
+  nickname: "",
+  age: "",
+  interest: "",
+  hobby: "",
+  hero: "owl",
+  theme: "garden",
 };
 
 export const interests = [
-  { id: "animals", title: "Hayvonlar", label: "Hayvonlar", phrase: "hayvonlarga", topic: "topic-animals", related: "topic-nature" },
-  { id: "transport", title: "Transport", label: "Transport", phrase: "transportga", topic: "topic-transport", related: "topic-city" },
-  { id: "sea", title: "Dengiz jonivorlari", label: "Dengiz", phrase: "dengizga", topic: "topic-sea", related: "topic-weather" },
-  { id: "nature", title: "Tabiat", label: "Tabiat", phrase: "tabiatga", topic: "topic-nature", related: "topic-seasons" },
+  {
+    id: "animals",
+    title: "Hayvonlar",
+    label: "Hayvonlar",
+    phrase: "hayvonlarga",
+    topic: "topic-animals",
+    related: "topic-nature",
+  },
+  {
+    id: "transport",
+    title: "Transport",
+    label: "Transport",
+    phrase: "transportga",
+    topic: "topic-transport",
+    related: "topic-city",
+  },
+  {
+    id: "sea",
+    title: "Dengiz jonivorlari",
+    label: "Dengiz",
+    phrase: "dengizga",
+    topic: "topic-sea",
+    related: "topic-weather",
+  },
+  {
+    id: "nature",
+    title: "Tabiat",
+    label: "Tabiat",
+    phrase: "tabiatga",
+    topic: "topic-nature",
+    related: "topic-seasons",
+  },
 ];
 
 export const hobbies = [
-  { id: "art", title: "Ranglar", label: "Rasm chizish", phrase: "Rasm chizishni", topic: "topic-colors", related: "topic-shapes" },
-  { id: "sports", title: "Sport", label: "Futbol", phrase: "Futbol oʻynashni", topic: "topic-sports", related: "topic-actions" },
-  { id: "cooking", title: "Oshxona", label: "Ovqat pishirish", phrase: "Ovqat pishirishni", topic: "topic-kitchen", related: "topic-food" },
-  { id: "building", title: "Shakllar va oʻlchamlar", label: "Kubik terish", phrase: "Kubiklardan uy qurishni", topic: "topic-shapes", related: "topic-toys" },
+  {
+    id: "art",
+    title: "Ranglar",
+    label: "Rasm chizish",
+    phrase: "Rasm chizishni",
+    topic: "topic-colors",
+    related: "topic-shapes",
+  },
+  {
+    id: "sports",
+    title: "Sport",
+    label: "Futbol",
+    phrase: "Futbol oʻynashni",
+    topic: "topic-sports",
+    related: "topic-actions",
+  },
+  {
+    id: "cooking",
+    title: "Oshxona",
+    label: "Ovqat pishirish",
+    phrase: "Ovqat pishirishni",
+    topic: "topic-kitchen",
+    related: "topic-food",
+  },
+  {
+    id: "building",
+    title: "Shakllar va oʻlchamlar",
+    label: "Kubik terish",
+    phrase: "Kubiklardan uy qurishni",
+    topic: "topic-shapes",
+    related: "topic-toys",
+  },
 ];
 
 function choices(value: Learner) {
   return {
-    interest: interests.find(item => item.id === value.interest),
-    hobby: hobbies.find(item => item.id === value.hobby),
+    interest: interests.find((item) => item.id === value.interest),
+    hobby: hobbies.find((item) => item.id === value.hobby),
   };
 }
 
 export function introTopicIds(value: Learner): string[] {
   const { interest, hobby } = choices(value);
-  return [interest?.topic, hobby?.topic, interest?.related, hobby?.related]
-    .filter((id): id is string => !!id);
+  return [interest?.topic, hobby?.topic, interest?.related, hobby?.related].filter((id): id is string => !!id);
 }
 
 export function firstTopic(value: Learner): string | undefined {
@@ -53,10 +113,9 @@ export function firstTopic(value: Learner): string | undefined {
 
 export function biography(value: Learner): string {
   const { interest, hobby } = choices(value);
-  return [
-    interest && `Men ${interest.phrase} qiziqaman.`,
-    hobby && `${hobby.phrase} yaxshi koʻraman.`,
-  ].filter(Boolean).join(" ");
+  return [interest && `Men ${interest.phrase} qiziqaman.`, hobby && `${hobby.phrase} yaxshi koʻraman.`]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export const nicknameLimit = 14;
@@ -76,12 +135,18 @@ function parseLearner(input: unknown): Learner | undefined {
   if (!input || typeof input !== "object") return;
   const { nickname, age, interest, hobby, hero, theme } = input as Partial<Learner>;
   const canonicalAge = canonicalProfileAge(age);
-  if (typeof nickname !== "string" || !validNickname(nickname) ||
-      canonicalAge === undefined ||
-      interest !== "" && (!interest || !interests.some(item => item.id === interest)) ||
-      hobby !== "" && (!hobby || !hobbies.some(item => item.id === hobby)) ||
-      typeof hero !== "string" || !Object.hasOwn(heroes, hero) ||
-      typeof theme !== "string" || !Object.hasOwn(themes, theme)) return;
+  if (
+    typeof nickname !== "string" ||
+    !validNickname(nickname) ||
+    canonicalAge === undefined ||
+    (interest !== "" && (!interest || !interests.some((item) => item.id === interest))) ||
+    (hobby !== "" && (!hobby || !hobbies.some((item) => item.id === hobby))) ||
+    typeof hero !== "string" ||
+    !Object.hasOwn(heroes, hero) ||
+    typeof theme !== "string" ||
+    !Object.hasOwn(themes, theme)
+  )
+    return;
   return { nickname, age: canonicalAge, interest, hobby, hero, theme };
 }
 
@@ -102,12 +167,16 @@ export function saveLearner(id: string, value: Learner): void {
   if (!id || !learner) return;
   try {
     localStorage.setItem(storageKey(id), JSON.stringify(learner));
-  } catch { /* The in-memory profile still works without storage. */ }
+  } catch {
+    /* The in-memory profile still works without storage. */
+  }
 }
 
 export function forgetLearner(id: string): void {
   if (!id) return;
   try {
     localStorage.removeItem(storageKey(id));
-  } catch { /* Storage may be disabled. */ }
+  } catch {
+    /* Storage may be disabled. */
+  }
 }

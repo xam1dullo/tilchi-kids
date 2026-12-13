@@ -1,15 +1,16 @@
-import {
-  CURRICULUM,
-  VOCABULARY,
-  type CurriculumBank,
-  type GameItem,
-  type Lesson,
-} from "./data/curriculum";
+import { CURRICULUM, VOCABULARY, type CurriculumBank, type GameItem, type Lesson } from "@tilchi-kids/domain";
 import { buildBossLesson, tokenizeSentence } from "./db/curriculum-repo";
 import type { TrainingReceipt } from "./db/srs-repo";
 import type { Plan } from "./db/schema";
-import type { AgeBand, ProgressionStage } from "./learning/policy";
-import { SNAPSHOT_SCHEMA_VERSION, normalizeSnapshot } from "./learning/snapshot";
+import type { AgeBand, ProgressionStage } from "@tilchi-kids/domain";
+import {
+  SNAPSHOT_SCHEMA_VERSION,
+  adaptLessonForPolicy,
+  computeNextStage,
+  getLearningPolicy,
+  normalizeSnapshot,
+  progressionStatsFromDays,
+} from "@tilchi-kids/domain";
 
 export const FREE_DAILY_LIMIT = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -91,6 +92,7 @@ type CompletedAttemptCache = {
   stars?: RoundScore["stars"];
   dropsEarned?: number;
   streakRecovered?: boolean;
+  progressionStage?: ProgressionStage;
   remainingFreeLessons: number | null;
   card?: { id: string; isNew: boolean };
 };
@@ -120,16 +122,25 @@ function recentDays(profile: ParentProfile, nowMs: number) {
   const today = tashkentDayKey(nowMs);
   return profile.weeklyDays
     .filter(({ day }) => day >= oldest && day <= today)
-    .map(row => ({ ...row, wordIds: [...row.wordIds] }));
+    .map((row) => ({ ...row, wordIds: [...row.wordIds] }));
 }
 
 function recordPracticeDay(profile: ParentProfile, nowMs: number, summary: PracticeSummary, wordIds: Set<string>) {
   const day = tashkentDayKey(nowMs);
   const rows = recentDays(profile, nowMs) ?? [];
   const current = rows.at(-1);
-  const row = current?.day === day ? current : {
-    day, lessons: 0, independent: 0, assisted: 0, missed: 0, recalled: 0, wordIds: [],
-  };
+  const row =
+    current?.day === day
+      ? current
+      : {
+          day,
+          lessons: 0,
+          independent: 0,
+          assisted: 0,
+          missed: 0,
+          recalled: 0,
+          wordIds: [],
+        };
   row.lessons++;
   row.independent += summary.independent;
   row.assisted += summary.assisted;
@@ -187,10 +198,7 @@ export class KidsStore {
   private observedWords = new Map<string, Set<string>>();
   private learning = new Map<string, { ageBand?: AgeBand; progressionStage?: ProgressionStage }>();
 
-  constructor(
-    snapshot?: ProgressSnapshot,
-    bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY },
-  ) {
+  constructor(snapshot?: ProgressSnapshot, bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY }) {
     this.bank = bank;
     if (!snapshot) return;
     const normalized = normalizeSnapshot(snapshot) as ProgressSnapshot;
@@ -205,9 +213,9 @@ export class KidsStore {
     this.profiles.set(profile.id, profile);
     if (snapshot.trainingReceipts) this.trainingReceipts.set(profile.id, snapshot.trainingReceipts);
     this.completedAttempts = new Map(snapshot.completed);
-    this.practiceAttempts = new Map(snapshot.active.map(([key, attempt]) => [
-      key, { expiresAt: attempt.expiresAt, items: new Map(attempt.items) },
-    ]));
+    this.practiceAttempts = new Map(
+      snapshot.active.map(([key, attempt]) => [key, { expiresAt: attempt.expiresAt, items: new Map(attempt.items) }]),
+    );
     this.legacyTopics.set(profile.id, new Set(snapshot.legacyTopics));
     this.observedWords.set(profile.id, new Set(snapshot.observedWords));
   }
@@ -270,16 +278,12 @@ export class KidsStore {
   getPath(parentId: string, nowMs: number = Date.now()) {
     const profile = this.getOrCreate(parentId);
     const snap = this.dailySnapshot(profile, nowMs);
-    const remainingFreeLessons =
-      profile.plan === "premium"
-        ? null
-        : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
+    const remainingFreeLessons = profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
 
     const latestStreakDay = profile.lastLessonDay;
-    const streakCanRecover = latestStreakDay === tashkentDayKey(nowMs - 2 * DAY_MS)
-      && this.canRecoverStreak(profile, nowMs);
-    const streakActive = latestStreakDay === snap.today
-      || latestStreakDay === tashkentDayKey(nowMs - DAY_MS);
+    const streakCanRecover =
+      latestStreakDay === tashkentDayKey(nowMs - 2 * DAY_MS) && this.canRecoverStreak(profile, nowMs);
+    const streakActive = latestStreakDay === snap.today || latestStreakDay === tashkentDayKey(nowMs - DAY_MS);
     const quests = [
       {
         id: "q-lessons",
@@ -318,9 +322,7 @@ export class KidsStore {
       {
         id: "ach-colors",
         titleUz: "Ranglar ustasi",
-        unlocked:
-          profile.completedLessonIds.includes("colors-1") &&
-          profile.completedLessonIds.includes("colors-2"),
+        unlocked: profile.completedLessonIds.includes("colors-1") && profile.completedLessonIds.includes("colors-2"),
       },
       {
         id: "ach-explorer",
@@ -414,12 +416,21 @@ export class KidsStore {
     return null;
   }
 
-  getPublicLesson(lessonId: string): PublicLesson | null {
+  getLearningPolicy(parentId: string, ageBandOverride?: AgeBand) {
+    const learning = this.learning.get(parentId);
+    return getLearningPolicy(ageBandOverride ?? learning?.ageBand, learning?.progressionStage);
+  }
+
+  getPublicLesson(lessonId: string, parentId?: string, ageBandOverride?: AgeBand): PublicLesson | null {
     const lesson = this.findLesson(lessonId);
     if (!lesson) return null;
+    const adapted =
+      parentId !== undefined || ageBandOverride !== undefined
+        ? adaptLessonForPolicy(lesson, this.getLearningPolicy(parentId ?? "", ageBandOverride))
+        : lesson;
     return {
-      ...lesson,
-      items: lesson.items.map(sanitizeItem),
+      ...adapted,
+      items: adapted.items.map(sanitizeItem),
     };
   }
 
@@ -440,8 +451,7 @@ export class KidsStore {
     bypassFreeLimit = false,
   ) {
     const lesson = this.findLesson(lessonId);
-    if (!lesson)
-      return { ok: false as const, error: "lesson_not_found" as const };
+    if (!lesson) return { ok: false as const, error: "lesson_not_found" as const };
     if (!bypassFreeLimit && !this.canStartLesson(parentId, lessonId, nowMs)) {
       return { ok: false as const, error: "free_limit_reached" as const };
     }
@@ -458,9 +468,10 @@ export class KidsStore {
 
     if (item.type === "picture_pick" || item.type === "listen_pick") {
       correct = answer === item.correctOptionId;
-      const options = item.type === "listen_pick" && (phase === "review" || phase === "review_helped")
-        ? item.review?.options ?? item.options
-        : item.options;
+      const options =
+        item.type === "listen_pick" && (phase === "review" || phase === "review_helped")
+          ? (item.review?.options ?? item.options)
+          : item.options;
       const opt = options.find((o) => o.id === item.correctOptionId);
       correctAnswer = opt ? opt.label : item.correctOptionId;
       correctOptionId = item.correctOptionId;
@@ -514,9 +525,7 @@ export class KidsStore {
     } else if (correct) {
       profile.dailyCorrect = snap.dailyCorrect + 1;
       profile.lastCorrectDay = snap.today;
-      profile.mistakeWordIds = profile.mistakeWordIds.filter(
-        (id) => id !== item.wordId,
-      );
+      profile.mistakeWordIds = profile.mistakeWordIds.filter((id) => id !== item.wordId);
     } else if (!profile.mistakeWordIds.includes(item.wordId)) {
       profile.mistakeWordIds.push(item.wordId);
     }
@@ -528,23 +537,22 @@ export class KidsStore {
       correctOptionId,
       firstStatus,
       roundDrops,
-      feedbackUz: correct
-        ? "Barakalla! Toʻgʻri javob."
-        : `Toʻgʻri javob: ${correctAnswer}`,
+      feedbackUz: correct ? "Barakalla! Toʻgʻri javob." : `Toʻgʻri javob: ${correctAnswer}`,
     };
   }
 
   private canRecoverStreak(profile: ParentProfile, nowMs: number) {
-    return profile.streakDays >= 2 && (!profile.lastStreakRecoveryDay
-      || profile.lastStreakRecoveryDay <= tashkentDayKey(nowMs - 7 * DAY_MS));
+    return (
+      profile.streakDays >= 2 &&
+      (!profile.lastStreakRecoveryDay || profile.lastStreakRecoveryDay <= tashkentDayKey(nowMs - 7 * DAY_MS))
+    );
   }
 
   private advanceStreak(profile: ParentProfile, today: string, nowMs: number) {
     const lastDay = profile.lastLessonDay;
     if (lastDay === today) return false;
     const continued = lastDay === tashkentDayKey(nowMs - DAY_MS);
-    const recovered = lastDay === tashkentDayKey(nowMs - 2 * DAY_MS)
-      && this.canRecoverStreak(profile, nowMs);
+    const recovered = lastDay === tashkentDayKey(nowMs - 2 * DAY_MS) && this.canRecoverStreak(profile, nowMs);
     const best = profile.bestStreakDays ?? profile.streakDays;
     profile.streakDays = continued || recovered ? profile.streakDays + 1 : 1;
     profile.bestStreakDays = Math.max(best, profile.streakDays);
@@ -610,9 +618,7 @@ export class KidsStore {
     if (!alreadyCompleted) profile.completedLessonIds.push(lessonId);
 
     const remainingFreeLessons =
-      profile.plan === "premium"
-        ? null
-        : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
+      profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
 
     if (evidence) {
       const summary: PracticeSummary = {
@@ -637,7 +643,7 @@ export class KidsStore {
         if (item.type === "match_pair" || item.type === "memory_match") {
           // Pair IDs in older lessons are local to the exercise.
           for (const pair of item.pairs) {
-            const word = this.bank.vocabulary.find(w => w.topicId === lesson.topicId && w.en === pair.en);
+            const word = this.bank.vocabulary.find((w) => w.topicId === lesson.topicId && w.en === pair.en);
             if (word) attemptedWords.add(word.id);
           }
           continue;
@@ -650,10 +656,14 @@ export class KidsStore {
       summary.reviewWordIds = [...reviewWords];
       profile.lastPractice = summary;
       recordPracticeDay(profile, nowMs, summary, attemptedWords);
-      profile.mistakeWordIds = [...new Set([
-        ...profile.mistakeWordIds.filter((id) => !independentWords.has(id)),
-        ...reviewWords,
-      ])];
+      const currentLearning = this.learning.get(parentId);
+      const nextStage = computeNextStage(
+        progressionStatsFromDays(currentLearning?.progressionStage ?? 1, profile.weeklyDays),
+      );
+      this.learning.set(parentId, { ...currentLearning, progressionStage: nextStage });
+      profile.mistakeWordIds = [
+        ...new Set([...profile.mistakeWordIds.filter((id) => !independentWords.has(id)), ...reviewWords]),
+      ];
       profile.dailyCorrect = snap.dailyCorrect + safeCorrect;
       profile.lastCorrectDay = snap.today;
       this.observedWords.set(parentId, words);
@@ -663,7 +673,7 @@ export class KidsStore {
       this.legacyTopics.set(parentId, topics);
     }
 
-    const album = profile.albumIds ??= [];
+    const album = (profile.albumIds ??= []);
     const practiced = this.bank.vocabulary.filter((entry) => lesson.items.some((item) => item.wordId === entry.id));
     const cardWord = practiced.find((entry) => !album.includes(entry.id)) ?? practiced[0];
     const card = cardWord ? { id: cardWord.id, isNew: !album.includes(cardWord.id) } : undefined;
@@ -673,7 +683,7 @@ export class KidsStore {
     const stars = accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1;
     let dropsEarned = 0;
     if (evidence) {
-      const scores = profile.roundScores ??= {};
+      const scores = (profile.roundScores ??= {});
       const previous = scores[lessonId];
       dropsEarned = Math.max(0, safeCorrect - (previous?.drops ?? 0));
       scores[lessonId] = {
@@ -681,12 +691,14 @@ export class KidsStore {
         drops: Math.max(safeCorrect, previous?.drops ?? 0),
       };
     }
+    const progressionStage = this.learning.get(parentId)?.progressionStage;
     const outcome: CompletedAttemptCache = {
       xpEarned,
       accuracy,
       stars,
       dropsEarned,
       streakRecovered,
+      ...(progressionStage ? { progressionStage } : {}),
       card,
       remainingFreeLessons,
     };
@@ -706,14 +718,14 @@ export class KidsStore {
   recordMemoryRound(parentId: string, topicId: string, pairs: number) {
     const profile = this.getOrCreate(parentId);
     const previous = profile.bestMemoryPairs ?? {};
-    const best = Object.hasOwn(previous, topicId) ? previous[topicId] : 0;
+    const best = (Object.hasOwn(previous, topicId) ? previous[topicId] : 0) ?? 0;
     if (pairs <= best) return { best };
     profile.bestMemoryPairs = { ...previous, [topicId]: pairs };
     return { best: pairs };
   }
 
   trainingReceipt(parentId: string, submissionId: string) {
-    return this.trainingReceipts.get(parentId)?.find(r => r.submissionId === submissionId);
+    return this.trainingReceipts.get(parentId)?.find((r) => r.submissionId === submissionId);
   }
 
   rememberTraining(parentId: string, receipt: TrainingReceipt) {
@@ -744,14 +756,14 @@ export class KidsStore {
     return { xpEarned, profile: cloneProfile(profile, nowMs) };
   }
 
-  updateSettings(
-    parentId: string,
-    input: { childName?: string; dailyGoalMin?: number },
-  ): ParentProfile {
+  updateSettings(parentId: string, input: { childName?: string; dailyGoalMin?: number; ageBand?: AgeBand }): ParentProfile {
     const profile = this.getOrCreate(parentId);
     if (input.childName) profile.childName = input.childName.trim();
     if (input.dailyGoalMin) profile.dailyGoalMin = input.dailyGoalMin;
+    if (input.ageBand) {
+      const current = this.learning.get(parentId);
+      this.learning.set(parentId, { ...current, ageBand: input.ageBand });
+    }
     return cloneProfile(profile);
   }
 }
-

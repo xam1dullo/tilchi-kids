@@ -37,7 +37,8 @@ const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async (value: string) =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
 
-const cookie = (c: AuthContext, name: string) => c.env.ENVIRONMENT === "development" ? `kids_${name}` : `__Host-kids_${name}`;
+const cookie = (c: AuthContext, name: string) =>
+  c.env.ENVIRONMENT === "development" ? `kids_${name}` : `__Host-kids_${name}`;
 const options = (c: AuthContext) => ({
   httpOnly: true,
   secure: c.env.ENVIRONMENT !== "development",
@@ -55,18 +56,21 @@ async function session(c: AuthContext, kind: SessionKind): Promise<Actor | null>
         SELECT 1 FROM kids_google_identities AS identity
         WHERE identity.owner_id = kids_sessions.owner_id
       ))
-  `).bind(b64(await digest(token)), kind, Date.now()).first<Actor>();
+  `)
+    .bind(b64(await digest(token)), kind, Date.now())
+    .first<Actor>();
 }
 
 export async function getActor(c: AuthContext): Promise<Actor | null> {
-  return await session(c, "parent") ?? await session(c, "guest");
+  return (await session(c, "parent")) ?? (await session(c, "guest"));
 }
 
 async function issueSession(c: AuthContext, ownerId: string, kind: SessionKind) {
   const token = random();
   const lifetime = sessionLifetime[kind];
   await c.env.DB.prepare("INSERT INTO kids_sessions (token_hash, owner_id, kind, expires_at) VALUES (?, ?, ?, ?)")
-    .bind(b64(await digest(token)), ownerId, kind, Date.now() + lifetime * 1000).run();
+    .bind(b64(await digest(token)), ownerId, kind, Date.now() + lifetime * 1000)
+    .run();
   setCookie(c, cookie(c, kind), token, { ...options(c), maxAge: lifetime });
 }
 
@@ -84,12 +88,15 @@ function oauthConfig(env: Bindings) {
 export function clientKey(ip: string): string {
   if (!ip.includes(":")) return ip;
   const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return mapped[1];
+  if (mapped?.[1]) return mapped[1];
   const [head, tail] = ip.toLowerCase().split("::");
   const left = head ? head.split(":") : [];
   const right = tail === undefined ? [] : tail ? tail.split(":") : [];
   const full = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
-  return full.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":");
+  return full
+    .slice(0, 4)
+    .map((part) => part.replace(/^0+(?=.)/, ""))
+    .join(":");
 }
 
 export async function ensureSession(c: AuthContext) {
@@ -126,7 +133,8 @@ export async function signOut(c: AuthContext) {
   const token = getCookie(c, name);
   if (token && /^[\w-]{43}$/.test(token)) {
     await c.env.DB.prepare("DELETE FROM kids_sessions WHERE token_hash = ? AND kind = 'parent'")
-      .bind(b64(await digest(token))).run();
+      .bind(b64(await digest(token)))
+      .run();
   }
   deleteCookie(c, name, options(c));
   return c.json({ ok: true });
@@ -141,12 +149,20 @@ export async function startGoogle(c: AuthContext) {
   const nonce = random();
   const guest = await session(c, "guest");
   setCookie(c, cookie(c, "oauth"), [state, verifier, nonce, guest?.owner_id ?? ""].join("."), {
-    ...options(c), maxAge: 600,
+    ...options(c),
+    maxAge: 600,
   });
   const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   target.search = new URLSearchParams({
-    client_id: config.id, redirect_uri: config.callback, response_type: "code", scope: "openid",
-    code_challenge: b64(await digest(verifier)), code_challenge_method: "S256", state, nonce, prompt: "select_account",
+    client_id: config.id,
+    redirect_uri: config.callback,
+    response_type: "code",
+    scope: "openid",
+    code_challenge: b64(await digest(verifier)),
+    code_challenge_method: "S256",
+    state,
+    nonce,
+    prompt: "select_account",
   }).toString();
   return c.redirect(target.href);
 }
@@ -164,15 +180,22 @@ const tokenClaims = z.object({
 async function verifyGoogleToken(token: string, clientId: string, nonce: string) {
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("invalid token");
-  const [head, body, signature] = parts;
+  const [head = "", body = "", signature = ""] = parts;
   const header = tokenHeader.parse(JSON.parse(Buffer.from(head, "base64url").toString("utf8")));
   const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("verification unavailable");
-  const { keys } = await response.json() as { keys: (JsonWebKey & { kid: string })[] };
+  const { keys } = (await response.json()) as { keys: (JsonWebKey & { kid: string })[] };
   const jwk = keys.find((key) => key.kid === header.kid && key.kty === "RSA");
   if (!jwk) throw new Error("invalid key");
-  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Uint8Array.from(Buffer.from(signature, "base64url")), new TextEncoder().encode(`${head}.${body}`));
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, [
+    "verify",
+  ]);
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    Uint8Array.from(Buffer.from(signature, "base64url")),
+    new TextEncoder().encode(`${head}.${body}`),
+  );
   if (!valid) throw new Error("invalid signature");
   const claims = tokenClaims.parse(JSON.parse(Buffer.from(body, "base64url").toString("utf8")));
   const now = Date.now() / 1000;
@@ -200,8 +223,12 @@ export async function finishGoogle(c: AuthContext) {
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       body: new URLSearchParams({
-        code, client_id: config.id, client_secret: config.secret,
-        redirect_uri: config.callback, grant_type: "authorization_code", code_verifier: verifier,
+        code,
+        client_id: config.id,
+        client_secret: config.secret,
+        redirect_uri: config.callback,
+        grant_type: "authorization_code",
+        code_verifier: verifier,
       }),
       signal: AbortSignal.timeout(8000),
     });
@@ -215,15 +242,22 @@ export async function finishGoogle(c: AuthContext) {
   const guest = await session(c, "guest");
   const ownerId = guest && guest.owner_id === guestId ? guest.owner_id : crypto.randomUUID();
   const db = c.env.DB;
-  const ownerFor = () => db.prepare("SELECT owner_id FROM kids_google_identities WHERE subject = ?")
-    .bind(subject).first<{ owner_id: string }>();
-  await db.prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
-    .bind(subject, ownerId).run();
+  const ownerFor = () =>
+    db
+      .prepare("SELECT owner_id FROM kids_google_identities WHERE subject = ?")
+      .bind(subject)
+      .first<{ owner_id: string }>();
+  await db
+    .prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
+    .bind(subject, ownerId)
+    .run();
   let identity = await ownerFor();
   if (!identity) {
     // Another login claimed this guest profile first.
-    await db.prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
-      .bind(subject, crypto.randomUUID()).run();
+    await db
+      .prepare("INSERT OR IGNORE INTO kids_google_identities (subject, owner_id) VALUES (?, ?)")
+      .bind(subject, crypto.randomUUID())
+      .run();
     identity = await ownerFor();
   }
   if (!identity) return failure();

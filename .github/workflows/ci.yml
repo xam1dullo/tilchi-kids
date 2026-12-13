@@ -2,15 +2,23 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore: ["**/*.md"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # Deploys are handled by Cloudflare Workers Builds on main; CI only verifies.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -21,65 +29,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm lint
+      - run: pnpm lint:anti-slop
+      - run: pnpm knip
       - run: pnpm typecheck
+      - run: pnpm test
+      - name: Apply D1 migrations locally
+        run: pnpm db:migrate:local
+      - name: Smoke test API in local workerd
+        run: pnpm smoke:api
       - run: pnpm build
-      - name: Bundle API without deploying
-        run: pnpm --dir apps/api exec wrangler deploy --dry-run --env="" --outdir dist
-      - name: Save web and API bundles
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tilchi-kids-build
-          if-no-files-found: error
-          path: |
-            apps/web/dist/
-            apps/api/dist/index.js
-
-  ui-lint:
-    runs-on: ubuntu-latest
-    concurrency:
-      group: ui-lint-${{ github.ref }}
-      cancel-in-progress: true
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @tilchi-kids/web exec playwright install --with-deps chromium
-      - name: lint:ui (local stack)
-        run: pnpm --filter @tilchi-kids/web lint:ui
-      - name: Build brief
-        if: always()
-        working-directory: apps/web
-        env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node e2e/brief.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: ui-lint-report
-          path: apps/web/ui-lint-report/
-          if-no-files-found: warn
-      - name: Post sticky brief
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        working-directory: apps/web
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- ui-lint-brief -->"))) | .id' | head -n1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@ui-lint-report/brief.md > /dev/null
-          elif ! head -n1 ui-lint-report/brief.md | grep -q '^✅'; then
-            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@ui-lint-report/brief.md > /dev/null
-          fi

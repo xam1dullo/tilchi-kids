@@ -3,14 +3,15 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { createSelectSchema } from "drizzle-orm/zod";
-import { CURRICULUM, VOCABULARY } from "../data/curriculum";
-import { normalizeSnapshot } from "../learning/snapshot";
+import { CURRICULUM, VOCABULARY } from "@tilchi-kids/domain";
+import { normalizeSnapshot } from "@tilchi-kids/domain";
 import { KidsStore } from "../store";
 import { createDrizzle, relations } from "./curriculum-repo";
 import {
   ProgressConflict,
   decodeSnapshot,
-  asDrizzle, readProgress,
+  asDrizzle,
+  readProgress,
   writeProgress,
   type KidsDatabase,
 } from "./progress";
@@ -29,40 +30,54 @@ type ColumnInfo = {
 };
 
 function describeDatabase(sqlite: DatabaseSync) {
-  const tables = (sqlite
+  const tables = sqlite
     .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-    .all() as { name: string; sql: string }[]);
-  return Object.fromEntries(tables.map(({ name, sql }) => {
-    const columns = (sqlite.prepare(`PRAGMA table_info(${name})`).all() as ColumnInfo[])
-      .map((c) => [c.name, c.type.toLowerCase(), c.notnull, c.dflt_value, c.pk]);
-    const foreignKeys = (sqlite.prepare(`PRAGMA foreign_key_list(${name})`).all() as Record<string, unknown>[])
-      .map((fk) => [fk.from, fk.table, fk.to, fk.on_delete].join("->"))
-      .sort();
-    const indexes = (sqlite.prepare(`PRAGMA index_list(${name})`).all() as { name: string; unique: number; origin: string }[])
-      .map((idx) => {
-        const cols = (sqlite.prepare(`PRAGMA index_xinfo(${idx.name})`).all() as { name: string | null; desc: number; key: number }[])
-          .filter((c) => c.key === 1)
-          .map((c) => `${c.name}${c.desc ? " DESC" : ""}`);
-        const explicit = idx.origin === "c" ? idx.name : `(${idx.origin})`;
-        return `${explicit}:${idx.unique ? "unique" : ""}:${cols.join(",")}`;
-      })
-      .sort();
-    // CHECK expressions, ignoring the optional CONSTRAINT "name" prefix.
-    const checks = [...sql.matchAll(/CHECK\s*(\((?:[^()]|\([^()]*\))*\))/gi)]
-      .map((m) => m[1].replace(/["`]/g, "").replace(/\s+/g, " ").toLowerCase())
-      .sort();
-    return [name, { columns, foreignKeys, indexes, checks }];
-  }));
+    .all() as { name: string; sql: string }[];
+  return Object.fromEntries(
+    tables.map(({ name, sql }) => {
+      const columns = (sqlite.prepare(`PRAGMA table_info(${name})`).all() as ColumnInfo[]).map((c) => [
+        c.name,
+        c.type.toLowerCase(),
+        c.notnull,
+        c.dflt_value,
+        c.pk,
+      ]);
+      const foreignKeys = (sqlite.prepare(`PRAGMA foreign_key_list(${name})`).all() as Record<string, unknown>[])
+        .map((fk) => [fk.from, fk.table, fk.to, fk.on_delete].join("->"))
+        .sort();
+      const indexes = (
+        sqlite.prepare(`PRAGMA index_list(${name})`).all() as { name: string; unique: number; origin: string }[]
+      )
+        .map((idx) => {
+          const cols = (
+            sqlite.prepare(`PRAGMA index_xinfo(${idx.name})`).all() as {
+              name: string | null;
+              desc: number;
+              key: number;
+            }[]
+          )
+            .filter((c) => c.key === 1)
+            .map((c) => `${c.name}${c.desc ? " DESC" : ""}`);
+          const explicit = idx.origin === "c" ? idx.name : `(${idx.origin})`;
+          return `${explicit}:${idx.unique ? "unique" : ""}:${cols.join(",")}`;
+        })
+        .sort();
+      // CHECK expressions, ignoring the optional CONSTRAINT "name" prefix.
+      const checks = [...sql.matchAll(/CHECK\s*(\((?:[^()]|\([^()]*\))*\))/gi)]
+        .map((m) => (m[1] ?? "").replace(/["`]/g, "").replace(/\s+/g, " ").toLowerCase())
+        .sort();
+      return [name, { columns, foreignKeys, indexes, checks }];
+    }),
+  );
 }
 
 describe("schema parity with migrations/0001..0003.sql", () => {
   it("declares the same tables, columns, defaults, keys, foreign keys, indexes and checks", async () => {
     // drizzle-kit export renders the TypeScript schema as CREATE statements.
-    const rendered = execFileSync(
-      "pnpm",
-      ["exec", "drizzle-kit", "export", "--config", "drizzle.config.ts"],
-      { cwd: new URL("../../", import.meta.url), encoding: "utf8" },
-    );
+    const rendered = execFileSync("pnpm", ["exec", "drizzle-kit", "export", "--config", "drizzle.config.ts"], {
+      cwd: new URL("../../", import.meta.url),
+      encoding: "utf8",
+    });
     const statements = rendered.split("--> statement-breakpoint");
     const fromSchema = new DatabaseSync(":memory:");
     for (const statement of statements) fromSchema.exec(statement);
@@ -74,9 +89,11 @@ describe("schema parity with migrations/0001..0003.sql", () => {
   });
 
   it("keeps the exact index names from the SQL migrations", () => {
-    const names = (migratedSqlite()
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name")
-      .all() as { name: string }[]).map((r) => r.name);
+    const names = (
+      migratedSqlite()
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name")
+        .all() as { name: string }[]
+    ).map((r) => r.name);
     expect(names).toEqual([
       "child_word_mastery_due_idx",
       "curriculum_lesson_items_lesson_idx",
@@ -94,18 +111,24 @@ describe("schema parity with migrations/0001..0003.sql", () => {
       schema.curriculumWords,
       schema.kidsSessions,
       schema.lessonCompletions,
-    ].flatMap((table) => getTableConfig(table).indexes.map((i) => i.config.name)).sort();
+    ]
+      .flatMap((table) => getTableConfig(table).indexes.map((i) => i.config.name))
+      .sort();
     expect(declaredIndexes).toEqual(names);
   });
 });
 
 describe("RQB v2 relations", () => {
   const rel = (table: string, name: string) =>
-    (relations as unknown as Record<string, { relations: Record<string, { relationType: string; optional?: boolean }> }>)[table]
-      .relations[name];
+    (
+      relations as unknown as Record<
+        string,
+        { relations: Record<string, { relationType: string; optional?: boolean }> }
+      >
+    )[table]?.relations[name];
 
   it("marks only FK-backed NOT NULL one-relations as required", () => {
-    for (const [table, name] of [
+    for (const [table = "", name = ""] of [
       ["lessonCompletions", "parent"],
       ["wordMistakes", "parent"],
       ["curriculumWords", "topic"],
@@ -120,19 +143,39 @@ describe("RQB v2 relations", () => {
   it("loads related rows through db.query on D1", async () => {
     const db = createDrizzle(createTestD1());
     const topic = bank.topics[0];
+    if (!topic) throw new Error("expected a seed topic");
     const now = Date.now();
     await db.insert(schema.curriculumTopics).values({
-      id: topic.id, orderIndex: 1, titleUz: "t", titleEn: "t", descriptionUz: "d", artUrl: "a",
-      createdAt: now, updatedAt: now,
+      id: topic.id,
+      orderIndex: 1,
+      titleUz: "t",
+      titleEn: "t",
+      descriptionUz: "d",
+      artUrl: "a",
+      createdAt: now,
+      updatedAt: now,
     });
     const lesson = topic.lessons[0];
+    const payload = lesson?.items[0];
+    if (!lesson || !payload) throw new Error("expected a seed lesson item");
     await db.insert(schema.curriculumLessons).values({
-      id: lesson.id, topicId: topic.id, orderIndex: 1, titleUz: "l", gameType: lesson.gameType,
-      createdAt: now, updatedAt: now,
+      id: lesson.id,
+      topicId: topic.id,
+      orderIndex: 1,
+      titleUz: "l",
+      gameType: lesson.gameType,
+      createdAt: now,
+      updatedAt: now,
     });
     await db.insert(schema.curriculumLessonItems).values({
-      id: "item-orphan", lessonId: lesson.id, wordId: "missing-word", orderIndex: 1,
-      type: lesson.gameType, payloadJson: lesson.items[0], createdAt: now, updatedAt: now,
+      id: "item-orphan",
+      lessonId: lesson.id,
+      wordId: "missing-word",
+      orderIndex: 1,
+      type: lesson.gameType,
+      payloadJson: payload,
+      createdAt: now,
+      updatedAt: now,
     });
 
     const loaded = await db.query.curriculumLessonItems.findFirst({
@@ -162,18 +205,29 @@ describe("drizzle-orm/zod snapshot validation", () => {
   });
 
   it("keeps normalizeSnapshot() behavior, including legacy rows and age bands", () => {
-    for (const input of [legacy, null, [], "text", { ...legacy, ageBand: "6\u20137", progressionStage: 2, futureFlag: true },
-      { ...legacy, ageBand: "baby", progressionStage: 9 }]) {
+    for (const input of [
+      legacy,
+      null,
+      [],
+      "text",
+      { ...legacy, ageBand: "6\u20137", progressionStage: 2, futureFlag: true },
+      { ...legacy, ageBand: "baby", progressionStage: 9 },
+    ]) {
       expect(decodeSnapshot(JSON.stringify(input))).toEqual(normalizeSnapshot(input));
     }
-    expect(decodeSnapshot(JSON.stringify({ ...legacy, ageBand: "6\u20137", progressionStage: 2 })))
-      .toMatchObject({ schemaVersion: 1, ageBand: "6-7", progressionStage: 2, profile: legacy.profile });
+    expect(decodeSnapshot(JSON.stringify({ ...legacy, ageBand: "6\u20137", progressionStage: 2 }))).toMatchObject({
+      schemaVersion: 1,
+      ageBand: "6-7",
+      progressionStage: 2,
+      profile: legacy.profile,
+    });
     expect(() => decodeSnapshot("{not json")).toThrow();
   });
 
   it("reads stored snapshots through Drizzle and normalizes them", async () => {
     const d1 = createTestD1();
-    d1.sqlite.prepare("INSERT INTO kids_progress(owner_id, revision, snapshot) VALUES (?, ?, ?)")
+    d1.sqlite
+      .prepare("INSERT INTO kids_progress(owner_id, revision, snapshot) VALUES (?, ?, ?)")
       .run("owner", 4, JSON.stringify({ ...legacy, ageBand: "8-9", progressionStage: 3 }));
     const { row, store } = await readProgress(d1, "owner", bank);
     expect(row).toEqual({ revision: 4, snapshot: expect.any(String) });
@@ -183,7 +237,8 @@ describe("drizzle-orm/zod snapshot validation", () => {
 
   it("rejects a stored row whose revision is not an integer", async () => {
     const d1 = createTestD1();
-    d1.sqlite.prepare("INSERT INTO kids_progress(owner_id, revision, snapshot) VALUES (?, ?, ?)")
+    d1.sqlite
+      .prepare("INSERT INTO kids_progress(owner_id, revision, snapshot) VALUES (?, ?, ?)")
       .run("owner", 1.5, "{}");
     await expect(readProgress(d1, "owner", bank)).rejects.toThrow();
   });
@@ -191,13 +246,19 @@ describe("drizzle-orm/zod snapshot validation", () => {
 
 describe("optimistic revision lock", () => {
   const revisionOf = (d1: ReturnType<typeof createTestD1>, owner: string) =>
-    (d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get(owner) as { revision: number }).revision;
+    (d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get(owner) as { revision: number })
+      .revision;
 
   it("inserts the first snapshot and bumps revision on each change", async () => {
     const d1 = createTestD1();
     await writeProgress(d1, "owner", (store) => store.snapshot("owner"), bank);
     expect(revisionOf(d1, "owner")).toBe(0);
-    await writeProgress(d1, "owner", (store) => store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]), bank);
+    await writeProgress(
+      d1,
+      "owner",
+      (store) => store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]),
+      bank,
+    );
     expect(revisionOf(d1, "owner")).toBe(1);
     // No-op writes do not bump the revision.
     await writeProgress(d1, "owner", () => null, bank);
@@ -215,10 +276,15 @@ describe("optimistic revision lock", () => {
       }
     };
     let calls = 0;
-    await writeProgress(d1, "owner", (store) => {
-      calls++;
-      return store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]);
-    }, bank);
+    await writeProgress(
+      d1,
+      "owner",
+      (store) => {
+        calls++;
+        return store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]);
+      },
+      bank,
+    );
     expect(raced).toBe(true);
     expect(calls).toBe(2);
     expect(revisionOf(d1, "owner")).toBe(2);
@@ -232,9 +298,14 @@ describe("optimistic revision lock", () => {
         d1.sqlite.prepare("UPDATE kids_progress SET revision = revision + 1 WHERE owner_id = ?").run("owner");
       }
     };
-    await expect(writeProgress(d1, "owner", (store) =>
-      store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]), bank))
-      .rejects.toBeInstanceOf(ProgressConflict);
+    await expect(
+      writeProgress(
+        d1,
+        "owner",
+        (store) => store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]),
+        bank,
+      ),
+    ).rejects.toBeInstanceOf(ProgressConflict);
   });
 
   it("does not overwrite a snapshot inserted concurrently by another request", async () => {
@@ -244,15 +315,22 @@ describe("optimistic revision lock", () => {
       if (!raced && /^insert into "kids_progress"/i.test(sql)) {
         raced = true;
         const other = new KidsStore(undefined, bank).snapshot("owner");
-        d1.sqlite.prepare("INSERT INTO kids_progress(owner_id, snapshot) VALUES (?, ?)")
+        d1.sqlite
+          .prepare("INSERT INTO kids_progress(owner_id, snapshot) VALUES (?, ?)")
           .run("owner", JSON.stringify({ ...other, legacyTopics: ["topic-colors"] }));
       }
     };
-    await writeProgress(d1, "owner", (store) =>
-      store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]), bank);
+    await writeProgress(
+      d1,
+      "owner",
+      (store) => store.recordTrainingReviews("owner", [{ wordId: "w-red", rating: "easy" }]),
+      bank,
+    );
     expect(raced).toBe(true);
-    const saved = JSON.parse((d1.sqlite.prepare("SELECT snapshot FROM kids_progress WHERE owner_id = ?")
-      .get("owner") as { snapshot: string }).snapshot);
+    const saved = JSON.parse(
+      (d1.sqlite.prepare("SELECT snapshot FROM kids_progress WHERE owner_id = ?").get("owner") as { snapshot: string })
+        .snapshot,
+    );
     expect(saved.legacyTopics).toEqual(["topic-colors"]);
     expect(revisionOf(d1, "owner")).toBe(1);
   });
@@ -260,29 +338,44 @@ describe("optimistic revision lock", () => {
 
 describe("SRS reviews via db.batch()", () => {
   const mastery = (d1: ReturnType<typeof createTestD1>) =>
-    d1.sqlite.prepare("SELECT word_id, level, review_count, lapses, correct_count FROM child_word_mastery ORDER BY word_id").all();
+    d1.sqlite
+      .prepare("SELECT word_id, level, review_count, lapses, correct_count FROM child_word_mastery ORDER BY word_id")
+      .all();
 
   it("writes mastery rows and the progress snapshot in one D1 batch", async () => {
     const d1 = createTestD1();
-    const result = await recordReviews(d1, "owner", bank, [
-      { wordId: "w-red", rating: "easy" },
-      { wordId: "w-blue", rating: "again" },
-    ], "sub-1", 1_000);
+    const result = await recordReviews(
+      d1,
+      "owner",
+      bank,
+      [
+        { wordId: "w-red", rating: "easy" },
+        { wordId: "w-blue", rating: "again" },
+      ],
+      "sub-1",
+      1_000,
+    );
     expect(result).toMatchObject({ ok: true });
     expect(d1.batchCalls).toBe(1);
     expect(mastery(d1)).toEqual([
       { word_id: "w-blue", level: "learning", review_count: 1, lapses: 1, correct_count: 0 },
       { word_id: "w-red", level: "learning", review_count: 1, lapses: 0, correct_count: 0 },
     ]);
-    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner"))
-      .toEqual({ revision: 0 });
+    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner")).toEqual({
+      revision: 0,
+    });
 
     await recordReviews(d1, "owner", bank, [{ wordId: "w-red", rating: "easy" }], "sub-2", 2_000);
-    expect(mastery(d1)).toContainEqual(
-      { word_id: "w-red", level: "learning", review_count: 2, lapses: 0, correct_count: 0 },
-    );
-    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner"))
-      .toEqual({ revision: 1 });
+    expect(mastery(d1)).toContainEqual({
+      word_id: "w-red",
+      level: "learning",
+      review_count: 2,
+      lapses: 0,
+      correct_count: 0,
+    });
+    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner")).toEqual({
+      revision: 1,
+    });
   });
 
   it("skips the mastery upsert when the progress revision changed first", async () => {
@@ -300,9 +393,10 @@ describe("SRS reviews via db.batch()", () => {
     expect(raced).toBe(true);
     expect(result).toMatchObject({ ok: true });
     // First batch saw the stale revision: mastery untouched by it; the retry applied once.
-    expect(mastery(d1)).toEqual([{ ...before[0] as object, review_count: 2, lapses: 1, level: "learning" }]);
-    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner"))
-      .toEqual({ revision: 2 });
+    expect(mastery(d1)).toEqual([{ ...(before[0] as object), review_count: 2, lapses: 1, level: "learning" }]);
+    expect(d1.sqlite.prepare("SELECT revision FROM kids_progress WHERE owner_id = ?").get("owner")).toEqual({
+      revision: 2,
+    });
   });
 
   it("rolls back mastery rows when the batch fails", async () => {

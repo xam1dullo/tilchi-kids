@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CURRICULUM, VOCABULARY, type ChoiceOption } from "./curriculum";
+import { CURRICULUM, VOCABULARY, type ChoiceOption } from "@tilchi-kids/domain";
 import { KidsStore } from "../store";
 
 const WEB_PUBLIC_DIR = resolve(import.meta.dirname, "../../../web/public");
@@ -9,7 +9,10 @@ const STRAY_APOSTROPHE = /['‘’`]/;
 
 function assertValidOptions(options: ChoiceOption[], correctOptionId: string, ctx: string) {
   expect(options.length, `${ctx}: must have >= 3 options`).toBeGreaterThanOrEqual(3);
-  expect(options.some((o) => o.id === correctOptionId), `${ctx}: correctOptionId "${correctOptionId}" missing`).toBe(true);
+  expect(
+    options.some((o) => o.id === correctOptionId),
+    `${ctx}: correctOptionId "${correctOptionId}" missing`,
+  ).toBe(true);
 
   const ids = new Set<string>();
   const labels = new Set<string>();
@@ -26,7 +29,9 @@ function assertValidOptions(options: ChoiceOption[], correctOptionId: string, ct
     expect(ids.has(opt.id), `${ctx}: duplicate option id "${opt.id}"`).toBe(false);
     expect(labels.has(opt.label.toLowerCase()), `${ctx}: duplicate option label "${opt.label}"`).toBe(false);
     expect(visuals.has(opt.visual), `${ctx}: duplicate option visual "${opt.visual}"`).toBe(false);
-    expect(speaks.has(opt.speakText.toLowerCase()), `${ctx}: duplicate option speakText "${opt.speakText}"`).toBe(false);
+    expect(speaks.has(opt.speakText.toLowerCase()), `${ctx}: duplicate option speakText "${opt.speakText}"`).toBe(
+      false,
+    );
 
     ids.add(opt.id);
     labels.add(opt.label.toLowerCase());
@@ -65,7 +70,10 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
       vocabEnSeen.add(lowerEn);
 
       expect(STRAY_APOSTROPHE.test(word.uz), `Stray apostrophe in uz: ${word.id} -> ${word.uz}`).toBe(false);
-      expect(STRAY_APOSTROPHE.test(word.exampleUz), `Stray apostrophe in exampleUz: ${word.id} -> ${word.exampleUz}`).toBe(false);
+      expect(
+        STRAY_APOSTROPHE.test(word.exampleUz),
+        `Stray apostrophe in exampleUz: ${word.id} -> ${word.exampleUz}`,
+      ).toBe(false);
     }
 
     CURRICULUM.forEach((topic, tIdx) => {
@@ -74,7 +82,9 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
       expect(topic.order).toBe(tIdx + 1);
       expect(topic.lessons).toHaveLength(3);
       expect(STRAY_APOSTROPHE.test(topic.titleUz), `Stray apostrophe in topic.titleUz: ${topic.id}`).toBe(false);
-      expect(STRAY_APOSTROPHE.test(topic.descriptionUz), `Stray apostrophe in topic.descriptionUz: ${topic.id}`).toBe(false);
+      expect(STRAY_APOSTROPHE.test(topic.descriptionUz), `Stray apostrophe in topic.descriptionUz: ${topic.id}`).toBe(
+        false,
+      );
 
       const artPath = resolve(WEB_PUBLIC_DIR, topic.artUrl.replace(/^\//, ""));
       expect(existsSync(artPath), `Missing topic art asset: ${topic.artUrl} (${topic.id})`).toBe(true);
@@ -116,7 +126,10 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
       }
     }
     const missing = VOCABULARY.filter((w) => !assessedWordIds.has(w.id)).map((w) => w.id);
-    expect(missing, `Vocabulary words never assessed in picture_pick/listen_pick/word_build: ${missing.join(", ")}`).toEqual([]);
+    expect(
+      missing,
+      `Vocabulary words never assessed in picture_pick/listen_pick/word_build: ${missing.join(", ")}`,
+    ).toEqual([]);
   });
 
   it("validates answer keys, review transfer items, scrambled word_build letters, match_pair uniqueness, and learn_card alignment", () => {
@@ -153,8 +166,14 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
               const hint = item.hintUz.toLowerCase();
               const hintWords = hint.split(/[^\p{L}]+/u).filter(Boolean);
               for (const opt of [...item.options, ...(item.review?.options ?? [])]) {
-                expect(hint.includes(opt.label.toLowerCase()), `${ctx}: hintUz "${item.hintUz}" contains option label "${opt.label}"`).toBe(false);
-                for (const part of opt.label.toLowerCase().split(/[\s/]+/).filter((p) => p.length >= 3)) {
+                expect(
+                  hint.includes(opt.label.toLowerCase()),
+                  `${ctx}: hintUz "${item.hintUz}" contains option label "${opt.label}"`,
+                ).toBe(false);
+                for (const part of opt.label
+                  .toLowerCase()
+                  .split(/[\s/]+/)
+                  .filter((p) => p.length >= 3)) {
                   const leak = hintWords.find((w) => w.startsWith(part));
                   expect(leak, `${ctx}: hintUz word "${leak}" starts with option label part "${part}"`).toBeUndefined();
                 }
@@ -177,9 +196,15 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
             }
           } else if (item.type === "sentence_build") {
             expect(STRAY_APOSTROPHE.test(item.hintUz), `${ctx}: stray apostrophe in hintUz`).toBe(false);
-            const norm = (tokens: string[]) => tokens.map((t) => t.toLowerCase()).sort().join(" ");
+            const norm = (tokens: string[]) =>
+              tokens
+                .map((t) => t.toLowerCase())
+                .sort()
+                .join(" ");
             expect(norm(item.words), `${ctx}: words multiset mismatch`).toBe(norm(item.targetSentence.split(" ")));
-            expect(item.words.join(" ").toLowerCase(), `${ctx}: words should be scrambled`).not.toBe(item.targetSentence.toLowerCase());
+            expect(item.words.join(" ").toLowerCase(), `${ctx}: words should be scrambled`).not.toBe(
+              item.targetSentence.toLowerCase(),
+            );
           } else if (item.type === "match_pair" || item.type === "memory_match") {
             expect(item.pairs.length, `${ctx}: match_pair should have 3-4 pairs`).toBeGreaterThanOrEqual(3);
             expect(item.pairs.length, `${ctx}: match_pair should have 3-4 pairs`).toBeLessThanOrEqual(4);
@@ -227,7 +252,15 @@ describe("Curriculum bank integrity (deterministic audit)", () => {
                   : item.type === "learn_card"
                     ? "learned"
                     : "completed";
-          const res = store.checkItem("integrity-parent", lesson.id, item.id, canonicalAnswer, Date.now(), `att-${lesson.id}`, "first");
+          const res = store.checkItem(
+            "integrity-parent",
+            lesson.id,
+            item.id,
+            canonicalAnswer,
+            Date.now(),
+            `att-${lesson.id}`,
+            "first",
+          );
           expect(res.ok, `${lesson.id}/${item.id}: checkItem failed`).toBe(true);
           if (res.ok) {
             expect(res.correct, `${lesson.id}/${item.id}: canonical answer rejected`).toBe(true);

@@ -1,7 +1,8 @@
 import { type CSSProperties, useRef } from "react";
 import type { Checkpoint } from "../../checkpoint";
 import { pendingRound } from "./nextVisit";
-import { returnWords } from "./returnWords";
+import type { LearningPolicy } from "@tilchi-kids/domain";
+import { wakeUpPlan } from "./returnWords";
 import { marketWords } from "../lesson/games/MarketGame";
 import type { PathResponse, VocabEntry } from "../../api";
 import { course } from "../../course";
@@ -22,6 +23,8 @@ type Props = {
   restartLessonId?: string;
   checkpoint?: Checkpoint;
   recalledToday?: boolean;
+  policy?: LearningPolicy;
+  dueWordIds?: readonly string[];
   onSelectTopic: (topicId: string) => void;
   onStartMiniGame: (mode: "memory" | "say" | "market" | "recall", topicId: string, words: VocabEntry[]) => void;
   onStartLesson: (lessonId: string) => void;
@@ -46,7 +49,7 @@ function WhaleCover() {
 }
 
 export function LearnPathView({
-  t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday,
+  t, data, busy, vocab, selectedTopicId, checkpoint, recalledToday, policy, dueWordIds,
   resumeLessonId = checkpoint?.lessonId, restartLessonId, onSelectTopic, onStartMiniGame,
   onStartLesson, onStartBoss, onStartTraining,
 }: Props) {
@@ -66,7 +69,8 @@ export function LearnPathView({
   const scores = profile.roundScores ?? {};
   const { drops, stage } = gardenState(profile, null);
   const words = vocab.filter((word) => word.topicId === topic.id);
-  const recall = recalledToday ? [] : returnWords(profile, vocab, Date.now());
+  const wakeUp = recalledToday ? undefined : wakeUpPlan(profile, vocab, Date.now(), policy, dueWordIds);
+  const recall = wakeUp?.words ?? [];
   const fruits = marketWords(vocab);
   const isOrchard = topic.id === "topic-colors";
   const limited = data.remainingFreeLessons === 0;
@@ -140,8 +144,8 @@ export function LearnPathView({
       {recall.length > 0 && (
         <section className="world-return">
           <div>
-            <h2>{t("Ikki soʻzni eslab koʻr")}</h2>
-            <p>{t("Avvalgi darslaringdan ikkita soʻzni tingla va rasmini top.")}</p>
+            <h2>{t(wakeUp?.reason === "srs_due" ? "Soʻzlarni uygʻotamiz" : "Ikki soʻzni eslab koʻr")}</h2>
+            <p>{t(wakeUp?.reason === "srs_due" ? "Takrorlash vaqti kelgan ikkita soʻzni tingla va rasmini top." : "Avvalgi darslaringdan ikkita soʻzni tingla va rasmini top.")}</p>
           </div>
           <button className="btn" type="button" disabled={busy}
             onClick={() => onStartMiniGame("recall", topic.id, recall)}>

@@ -18,16 +18,7 @@ type Props = {
   onExit: () => void;
 };
 
-export function TrainingDeck({
-  t,
-  cards,
-  muted,
-  busy,
-  errorMsg,
-  onToggleMute,
-  onFinish,
-  onExit,
-}: Props) {
+export function TrainingDeck({ t, cards, muted, busy, errorMsg, onToggleMute, onFinish, onExit }: Props) {
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [reviews, setReviews] = useState<Array<{ wordId: string; rating: ReviewRating }>>([]);
@@ -38,6 +29,7 @@ export function TrainingDeck({
   const current = cards[index];
 
   function play(slow = false, sentence = false) {
+    if (!current) return;
     const { word } = current;
     setAudioFailed(false);
     speakEnglish(
@@ -66,12 +58,7 @@ export function TrainingDeck({
     return (
       <main className="lesson-stage training-deck">
         <header className="lesson-header">
-          <button
-            type="button"
-            aria-label={t("Chiqish")}
-            className="btn btn-surface icon-btn"
-            onClick={onExit}
-          >
+          <button type="button" aria-label={t("Chiqish")} className="btn btn-surface icon-btn" onClick={onExit}>
             <IconClose />
           </button>
           <strong>{t("Kartochkalar")}</strong>
@@ -99,9 +86,18 @@ export function TrainingDeck({
           <h1>{t("Takrorlash yakunlandi!")}</h1>
           {errorMsg && <p role="alert">{t(errorMsg)}</p>}
           <dl className="practice-results">
-            <div><dt>{t("Oson")}</dt><dd>{easyCount}</dd></div>
-            <div><dt>{t("Qiyin")}</dt><dd>{hardCount}</dd></div>
-            <div><dt>{t("Yana")}</dt><dd>{againCount}</dd></div>
+            <div>
+              <dt>{t("Oson")}</dt>
+              <dd>{easyCount}</dd>
+            </div>
+            <div>
+              <dt>{t("Qiyin")}</dt>
+              <dd>{hardCount}</dd>
+            </div>
+            <div>
+              <dt>{t("Yana")}</dt>
+              <dd>{againCount}</dd>
+            </div>
           </dl>
           {againCount > 0 && (
             <p>
@@ -115,12 +111,7 @@ export function TrainingDeck({
               </strong>
             </p>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            className="btn btn-green btn-full"
-            onClick={() => onFinish(reviews)}
-          >
+          <button type="button" disabled={busy} className="btn btn-green btn-full" onClick={() => onFinish(reviews)}>
             {t(busy ? "Saqlanmoqda..." : "Natijani saqlash")} <IconNext />
           </button>
         </section>
@@ -140,6 +131,8 @@ export function TrainingDeck({
       setIndex((i) => i + 1);
     }
   }
+
+  if (!current) return null;
 
   const pct = Math.round((index / cards.length) * 100);
   const levelLabel =
@@ -167,7 +160,9 @@ export function TrainingDeck({
         </button>
         <strong>
           {t("Kartochkalar")}
-          <span className="num stat-key">{index + 1}/{cards.length}</span>
+          <span className="num stat-key">
+            {index + 1}/{cards.length}
+          </span>
         </strong>
         <button
           type="button"
@@ -196,19 +191,11 @@ export function TrainingDeck({
         </div>
 
         <div className="speaker-row">
-          <button
-            type="button"
-            className="btn btn-blue"
-            onClick={() => play()}
-          >
+          <button type="button" className="btn btn-blue" onClick={() => play()}>
             <IconSpeaker />
             <span>{t("Soʻzni eshitish")}</span>
           </button>
-          <button
-            type="button"
-            className="btn btn-surface"
-            onClick={() => play(true)}
-          >
+          <button type="button" className="btn btn-surface" onClick={() => play(true)}>
             {t("Sekin")}
           </button>
         </div>
@@ -222,11 +209,7 @@ export function TrainingDeck({
             </div>
             <strong lang={course}>{current.word.exampleEn}</strong>
             <p>{t(current.word.exampleUz)}</p>
-            <button
-              type="button"
-              className="btn btn-surface"
-              onClick={() => play(true, true)}
-            >
+            <button type="button" className="btn btn-surface" onClick={() => play(true, true)}>
               <IconSpeaker />
               <span>{t("Gapni eshitish")}</span>
             </button>
@@ -234,11 +217,7 @@ export function TrainingDeck({
         ) : (
           <>
             <p>{t("Bu soʻz oʻzbekchada nima?")}</p>
-            <button
-              type="button"
-              className="btn btn-green btn-full"
-              onClick={() => setRevealed(true)}
-            >
+            <button type="button" className="btn btn-green btn-full" onClick={() => setRevealed(true)}>
               <IconCards /> {t("Tarjimasini koʻrish")}
             </button>
           </>
@@ -248,26 +227,15 @@ export function TrainingDeck({
       {revealed && (
         <div ref={ratings} className="flashcard-actions" role="group" aria-label={t("Esda qolish darajasi")}>
           <strong>{t("Eslay oldingmi?")}</strong>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => handleRate("again")}
-          >
+          <button type="button" className="btn" onClick={() => handleRate("again")}>
             {t("Yana")}
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => handleRate("hard")}
-          >
+          <button type="button" className="btn" onClick={() => handleRate("hard")}>
             {t("Qiyin")}
           </button>
-          <button
-            type="button"
-            className="btn btn-green"
-            onClick={() => handleRate("easy")}
-          >
-            {t("Oson")}<IconCheck size={20} />
+          <button type="button" className="btn btn-green" onClick={() => handleRate("easy")}>
+            {t("Oson")}
+            <IconCheck size={20} />
           </button>
         </div>
       )}

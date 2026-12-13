@@ -15,11 +15,19 @@ export function deterministicScramble(items: string[], seed: string): string[] {
   for (let i = copy.length - 1; i > 0; i--) {
     hash = (hash * 1664525 + 1013904223) >>> 0;
     const j = hash % (i + 1);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+    swap(copy, i, j);
   }
   if (copy.join(" ") === items.join(" ")) {
-    const different = copy.findIndex(value => value !== copy[0]);
-    if (different > 0) [copy[0], copy[different]] = [copy[different], copy[0]];
+    const different = copy.findIndex((value) => value !== copy[0]);
+    if (different > 0) swap(copy, 0, different);
   }
   return copy;
+}
+
+function swap(values: string[], a: number, b: number) {
+  const left = values[a];
+  const right = values[b];
+  if (left === undefined || right === undefined) return;
+  values[a] = right;
+  values[b] = left;
 }

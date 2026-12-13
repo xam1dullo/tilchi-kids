@@ -1,4 +1,4 @@
-import { getLearningPolicy, normalizeAgeBand, normalizeStage, type ProgressionStage } from "../../../../api/src/learning/policy";
+import { getLearningPolicy, normalizeAgeBand, normalizeStage, type ProgressionStage } from "@tilchi-kids/domain";
 import type { PathTopic } from "../../api";
 import { introTopicIds, type Learner } from "./profile";
 
@@ -7,8 +7,8 @@ import { introTopicIds, type Learner } from "./profile";
 export function journeyTopics(topics: PathTopic[], learner?: Learner) {
   if (!learner) return topics;
   const priority = new Set(introTopicIds(learner));
-  const first = [...priority].flatMap(id => topics.filter(topic => topic.id === id));
-  return [...first, ...topics.filter(topic => !priority.has(topic.id))];
+  const first = [...priority].flatMap((id) => topics.filter((topic) => topic.id === id));
+  return [...first, ...topics.filter((topic) => !priority.has(topic.id))];
 }
 
 export function practiceSize(learner?: Learner, stage: ProgressionStage | number = 1) {

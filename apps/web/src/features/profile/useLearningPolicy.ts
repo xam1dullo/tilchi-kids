@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { parseAgeBand, type AgeBand } from "../../../../api/src/learning";
+import { parseAgeBand, type AgeBand } from "@tilchi-kids/domain";
 import type { Learner } from "./profile";
 import {
   alignLearning,
@@ -58,18 +58,24 @@ export function useLearningPolicy({ ownerId, learner, snapshot, practiceDays, on
     onLearnerRef.current(rememberLearnerAge(ownerId, learnerRef.current, device.ageBand));
   }, [ownerId, device.ageBand, learner?.age]);
 
-  const setAgeBand = useCallback((band: AgeBand) => {
-    const next = { ageBand: band, progressionStage: device.progressionStage };
-    writeDeviceLearning(next);
-    setDevice(next);
-    if (ownerId) onLearnerRef.current(rememberLearnerAge(ownerId, learnerRef.current, band));
-  }, [ownerId, device.progressionStage]);
+  const setAgeBand = useCallback(
+    (band: AgeBand) => {
+      const next = { ageBand: band, progressionStage: device.progressionStage };
+      writeDeviceLearning(next);
+      setDevice(next);
+      if (ownerId) onLearnerRef.current(rememberLearnerAge(ownerId, learnerRef.current, band));
+    },
+    [ownerId, device.progressionStage],
+  );
 
-  const rememberAge = useCallback((band: AgeBand) => {
-    const next = { ageBand: band, progressionStage: device.progressionStage };
-    writeDeviceLearning(next);
-    setDevice(next);
-  }, [device.progressionStage]);
+  const rememberAge = useCallback(
+    (band: AgeBand) => {
+      const next = { ageBand: band, progressionStage: device.progressionStage };
+      writeDeviceLearning(next);
+      setDevice(next);
+    },
+    [device.progressionStage],
+  );
 
   return { ...aligned, setAgeBand, rememberAge };
 }
