@@ -138,3 +138,10 @@ it("renders real learning evidence with topic mastery and next step inside paren
   expect(html).toContain("1/1 dars");
   expect(html).toContain("Keyingi 1 ta qadam");
 });
+
+it("shows 1-click lesson CTA inside LearningEvidence for next_lesson and paused checkpoint", () => {
+  const nextHtml = render(guest);
+  expect(nextHtml).toContain("Darsga oʻtish");
+  const resumeHtml = render(guest, pause);
+  expect(resumeHtml).toContain("Darsni davom ettirish");
+});
