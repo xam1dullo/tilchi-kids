@@ -45,7 +45,7 @@ type Mode = "onboard" | "shell" | "lesson" | "training" | "recall" | "market" | 
 export function App({ welcome }: { welcome: boolean }) {
   const WELCOME_KEY = course === "ru" ? "tilchi_kids_welcome_ru" : "tilchi_kids_age_group";
   const [loginResult] = useState(() => window.location.hash);
-  const returnedToParent = loginResult === "#parent" || loginResult === "#parent-login-error";
+  const returnedToParent = loginResult === "#profile" || loginResult === "#parent" || loginResult === "#parent-login-error";
   const [tab, setTab] = useState<Tab>(() =>
     returnedToParent ? "parent" : loginResult === "#quests" ? "quests" : loginResult === "#vocab" ? "vocab" : "learn",
   );
@@ -607,6 +607,8 @@ export function App({ welcome }: { welcome: boolean }) {
         {mode === "shell" && tab === "parent" && data && (
           <ParentView
             locale={locale}
+            learner={learner}
+            onOpenCustomize={() => setSetup(true)}
             ageBand={learning.ageBand}
             onAgeBand={(band) => {
               learning.setAgeBand(band);

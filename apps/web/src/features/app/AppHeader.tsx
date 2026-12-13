@@ -75,7 +75,7 @@ export function AppHeader({
           onClick={onOpenParentTab}
         >
           <IconFamily />
-          <span>{t("Ota-ona")}</span>
+          <span>{t("Profil")}</span>
         </button>
       </nav>
       <select

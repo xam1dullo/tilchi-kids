@@ -76,3 +76,18 @@ it("shows the 1-minute home practice card with learned count and weak words", ()
   expect(html).toContain("red");
   expect(html).toContain("qizil");
 });
+
+it("renders the Duolingo 3D Profile hero, 2x2 stats grid, and achievement badges", () => {
+  const html = render({
+    ...guest,
+    profile: { ...guest.profile, childName: "Ali", xp: 120, streakDays: 3, completedLessonIds: ["colors-1"] },
+  });
+  expect(html).toContain("Ali");
+  expect(html).toContain("Seriya");
+  expect(html).toContain("Oʻrganilgan soʻzlar");
+  expect(html).toContain("Tugatilgan darslar");
+  expect(html).toContain("Yutuq nishonlari");
+  expect(html).toContain("Birinchi qadam");
+  expect(html).toContain("3 kunlik seriya");
+  expect(html).toContain("Bilimdon");
+});
