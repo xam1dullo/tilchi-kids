@@ -474,24 +474,33 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   width: 100%;
+  font-size: var(--t-sm);
   font-weight: 700;
+  color: var(--ink);
 }
 
 .language-settings .language-picker label {
   margin: 0;
   font-size: var(--t-sm);
+  font-weight: 700;
   color: var(--ink);
 }
 
-.language-settings .lang-select {
+.family-view .language-settings .lang-select {
   width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  border: 2px solid var(--card-border);
+  box-shadow: 0 3px 0 var(--card-lip);
 }
 
 @media (prefers-color-scheme: dark) {
-  .profile-customize-btn {
-    background: color-mix(in srgb, var(--brand) 22%, var(--surface));
+  .family-view .btn.btn-surface.profile-customize-btn {
+    background: color-mix(in srgb, var(--brand) 26%, var(--surface));
     color: var(--ink);
-    border-color: color-mix(in srgb, var(--brand) 62%, var(--surface-lip));
-    box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 52%, var(--surface-lip));
+    border: 2px solid color-mix(in srgb, var(--brand) 68%, var(--surface-lip));
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 56%, var(--surface-lip));
   }
 }
