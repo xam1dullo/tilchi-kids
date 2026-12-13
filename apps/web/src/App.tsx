@@ -359,8 +359,7 @@ export function App({ welcome }: { welcome: boolean }) {
           setErrorMsg(null);
           stopSpeech();
           if (ready) session.startLesson(ready.id);
-          else if (learner || resume) beginJourney(learner);
-          else setSetup(true);
+          else beginJourney(learner);
         }}
         onOpenLibrary={() => openTab("learn", true)}
         onOpenParent={() => openTab("parent")}

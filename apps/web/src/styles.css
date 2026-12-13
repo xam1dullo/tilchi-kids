@@ -1208,7 +1208,9 @@ button {
 }
 
 .game-header .course-select {
-  background: var(--surface);
+  width: fit-content;
+  justify-self: start;
+  background: var(--white);
 }
 
 /* Moderator notebook hover keeps readable text on the brand fill. */
