@@ -335,3 +335,40 @@ describe("chest sounds", () => {
     expect(() => playChest(false)()).not.toThrow();
   });
 });
+
+describe("voice selection", () => {
+  it("picks the highest-quality matching voice for the active course locale", async () => {
+    const { pickSpeechVoice } = await import("./sound");
+    const voices = [
+      { name: "Default RU", lang: "ru-RU", localService: true, default: true },
+      { name: "Generic EN", lang: "en-GB", localService: false, default: false },
+      { name: "Samantha", lang: "en-US", localService: true, default: false },
+      { name: "Milena", lang: "ru-RU", localService: true, default: false },
+    ] as unknown as SpeechSynthesisVoice[];
+    expect(pickSpeechVoice("en-US", voices)?.name).toBe("Samantha");
+    expect(pickSpeechVoice("ru-RU", voices)?.name).toBe("Milena");
+    expect(pickSpeechVoice("uz-UZ", voices)).toBeNull();
+  });
+
+  it("resumes a paused speechSynthesis engine before speaking", async () => {
+    const speak = vi.fn();
+    const resume = vi.fn();
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+    vi.stubGlobal("window", {
+      location: { search: "" },
+      speechSynthesis: { paused: true, resume, speak, cancel: vi.fn(), getVoices: () => [] },
+    });
+    const { speakEnglish } = await import("./sound");
+    speakEnglish("Apple");
+    expect(resume).toHaveBeenCalledOnce();
+    expect(speak).toHaveBeenCalledOnce();
+  });
+});
