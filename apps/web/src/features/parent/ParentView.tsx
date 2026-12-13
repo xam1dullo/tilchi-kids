@@ -12,7 +12,7 @@ import { course, courseName, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
-import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock, IconFlame, IconStar, IconCrown, IconCheck } from "../../icons";
+import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock, IconFlame, IconStar, IconCrown, IconPath, IconCards } from "../../icons";
 import { Hero } from "../profile/Hero";
 import { readCompletedStoryIds } from "../stories/stories";
 import type { Learner } from "../profile/profile";
@@ -74,6 +74,14 @@ export function ParentView({
   onDeleteData,
 }: Props) {
   const { profile } = data;
+  const [parentOpen, setParentOpen] = useState(
+    Boolean(loginResult === "#parent-login-error" || parentNotice),
+  );
+  useEffect(() => {
+    if (loginResult === "#parent-login-error" || parentNotice) {
+      setParentOpen(true);
+    }
+  }, [loginResult, parentNotice]);
   const pausedTopic =
     checkpoint &&
     data.topics.find(
@@ -100,12 +108,12 @@ export function ParentView({
   const completedStories =
     typeof window === "undefined" ? 0 : readCompletedStoryIds(`tilchi_kids_stories_v1:${profile.id}`).length;
   const badges = [
-    { id: "first-step", title: "Birinchi qadam", goal: "1 dars", unlocked: lessons >= 1 },
-    { id: "streak-3", title: "3 kunlik seriya", goal: "3 kun", unlocked: profile.streakDays >= 3 },
-    { id: "words-10", title: "10 soʻz ustasi", goal: "10 soʻz", unlocked: learnedWords.length >= 10 },
-    { id: "storyteller", title: "Hikoyachi", goal: "1 hikoya", unlocked: completedStories >= 1 },
-    { id: "xp-100", title: "Bilimdon", goal: "100 XP", unlocked: profile.xp >= 100 },
-    { id: "gold-rank", title: "Oltin daraja", goal: "6 dars", unlocked: lessons >= 6 },
+    { id: "first-step", title: "Birinchi qadam", goal: "1 dars", unlocked: lessons >= 1, icon: <IconPath size={22} /> },
+    { id: "streak-3", title: "3 kunlik seriya", goal: "3 kun", unlocked: profile.streakDays >= 3, icon: <IconFlame size={22} /> },
+    { id: "words-10", title: "10 soʻz ustasi", goal: "10 soʻz", unlocked: learnedWords.length >= 10, icon: <IconBook size={22} /> },
+    { id: "storyteller", title: "Hikoyachi", goal: "1 hikoya", unlocked: completedStories >= 1, icon: <IconCards size={22} /> },
+    { id: "xp-100", title: "Bilimdon", goal: "100 XP", unlocked: profile.xp >= 100, icon: <IconStar filled size={22} /> },
+    { id: "gold-rank", title: "Oltin daraja", goal: "6 dars", unlocked: lessons >= 6, icon: <IconCrown size={22} /> },
   ];
   const unlockedBadges = badges.filter((badge) => badge.unlocked).length;
   useEffect(() => () => stopSpeech(), []);
@@ -132,13 +140,9 @@ export function ParentView({
                 {t(rank)}
               </span>
             </div>
-            <div className="profile-hero-chips">
-              <span className="profile-chip">{t(`${ageBand} yosh`)}</span>
-              <span className="profile-chip">{t(language)}</span>
-              <span className="profile-chip">
-                {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
-              </span>
-            </div>
+            <p className="profile-hero-sub">
+              {t(language)} · {t(`${ageBand} yosh`)}
+            </p>
           </div>
         </div>
         {onOpenCustomize && (
@@ -188,9 +192,9 @@ export function ParentView({
         </div>
         <ul className="profile-badges-grid">
           {badges.map((badge) => (
-            <li key={badge.id} className="profile-badge-coin" data-unlocked={badge.unlocked}>
+            <li key={badge.id} className="profile-badge-coin" data-badge={badge.id} data-unlocked={badge.unlocked}>
               <span className="profile-badge-emblem" aria-hidden="true">
-                {badge.unlocked ? <IconCheck size={20} /> : <IconStar filled={false} size={20} />}
+                {badge.icon}
               </span>
               <strong>{t(badge.title)}</strong>
               <span>{t(badge.goal)}</span>
@@ -199,6 +203,20 @@ export function ParentView({
         </ul>
       </section>
 
+      <details
+        className="parent-zone"
+        open={parentOpen}
+        onToggle={(event) => setParentOpen(event.currentTarget.open)}
+      >
+        <summary className="parent-zone-summary">
+          <span className="parent-zone-title-group">
+            <span>{t("Ota-ona va sozlamalar")}</span>
+            <span className="parent-zone-hint">
+              {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+            </span>
+          </span>
+        </summary>
+        <div className="parent-zone-body">
       <section className="family-block family-paper language-settings" aria-labelledby="language-settings-title">
         <h2 id="language-settings-title">{t("Tillar")}</h2>
         <LanguagePicker locale={locale} t={t} />
@@ -529,6 +547,8 @@ export function ParentView({
           </section>
         </div>
       </div>
+        </div>
+      </details>
       {pendingCourse && (
         <ConfirmDialog
           message={t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?")}

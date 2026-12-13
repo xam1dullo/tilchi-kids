@@ -323,11 +323,6 @@
   font-size: var(--t-lg);
 }
 
-.profile-hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 
 .profile-chip {
   display: inline-flex;
@@ -445,12 +440,13 @@
 .profile-badge-emblem {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: var(--white);
   color: var(--ink);
   border: 2px solid var(--surface-lip);
+  box-shadow: 0 3px 0 var(--surface-lip), inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 
 .profile-badge-coin[data-unlocked="true"] .profile-badge-emblem {
@@ -474,24 +470,155 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   width: 100%;
+  font-size: var(--t-sm);
   font-weight: 700;
+  color: var(--ink);
 }
 
 .language-settings .language-picker label {
   margin: 0;
   font-size: var(--t-sm);
+  font-weight: 700;
   color: var(--ink);
 }
 
-.language-settings .lang-select {
+.family-view .language-settings .lang-select {
   width: 100%;
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 700;
 }
 
 @media (prefers-color-scheme: dark) {
-  .profile-customize-btn {
-    background: color-mix(in srgb, var(--brand) 22%, var(--surface));
+  .family-view .btn.btn-surface.profile-customize-btn {
+    background: color-mix(in srgb, var(--brand) 26%, var(--surface));
     color: var(--ink);
-    border-color: color-mix(in srgb, var(--brand) 62%, var(--surface-lip));
-    box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 52%, var(--surface-lip));
+    border: 2px solid color-mix(in srgb, var(--brand) 68%, var(--surface-lip));
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 56%, var(--surface-lip));
   }
+
+  .family-view .btn.btn-surface.profile-customize-btn:active:not(:disabled) {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--brand) 56%, var(--surface-lip));
+  }
+}
+
+.profile-hero-sub {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: color-mix(in srgb, var(--ink) 74%, var(--white));
+}
+
+
+.profile-badge-coin[data-unlocked="false"] .profile-badge-emblem {
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
+  border-color: var(--surface-lip);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="first-step"] .profile-badge-emblem {
+  background: #2f9e44;
+  color: #fff;
+  border-color: #1f7a32;
+  box-shadow: 0 4px 0 #1f7a32, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="streak-3"] .profile-badge-emblem {
+  background: #d9480f;
+  color: #fff;
+  border-color: #a63205;
+  box-shadow: 0 4px 0 #a63205, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="words-10"] .profile-badge-emblem {
+  background: #1c7ed6;
+  color: #fff;
+  border-color: #145ea3;
+  box-shadow: 0 4px 0 #145ea3, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="storyteller"] .profile-badge-emblem {
+  background: #ae3ec9;
+  color: #fff;
+  border-color: #822599;
+  box-shadow: 0 4px 0 #822599, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="xp-100"] .profile-badge-emblem {
+  background: #f59f00;
+  color: #1c2430;
+  border-color: #b87400;
+  box-shadow: 0 4px 0 #b87400, inset 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+.profile-badge-coin[data-unlocked="true"][data-badge="gold-rank"] .profile-badge-emblem {
+  background: #fab005;
+  color: #1c2430;
+  border-color: #b87400;
+  box-shadow: 0 4px 0 #b87400, inset 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+.parent-zone {
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  border: 2px solid var(--surface-lip);
+  padding: 12px 16px;
+}
+
+.parent-zone-summary::-webkit-details-marker {
+  display: none;
+}
+
+.parent-zone-summary::after {
+  content: "+";
+  font-size: var(--t-lg);
+  line-height: 1;
+  color: color-mix(in srgb, var(--ink) 70%, var(--white));
+}
+
+.parent-zone[open] .parent-zone-summary::after {
+  content: "−";
+}
+
+.parent-zone-summary {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: var(--t-md);
+  font-weight: 700;
+  color: var(--ink);
+  list-style: none;
+  border-radius: 10px;
+}
+
+.parent-zone-summary:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+
+.parent-zone-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.parent-zone-hint {
+  font-size: var(--t-sm);
+  font-weight: 400;
+  color: color-mix(in srgb, var(--ink) 70%, var(--white));
+}
+
+.parent-zone-body {
+  display: grid;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.family-view .parent-zone .family-block {
+  box-shadow: none;
+  border: 1px solid var(--surface-lip);
+  background: color-mix(in srgb, var(--surface) 45%, var(--white));
 }

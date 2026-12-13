@@ -90,4 +90,24 @@ it("renders the Duolingo 3D Profile hero, 2x2 stats grid, and achievement badges
   expect(html).toContain("Birinchi qadam");
   expect(html).toContain("3 kunlik seriya");
   expect(html).toContain("Bilimdon");
+  expect(html).toContain("Ota-ona va sozlamalar");
+  expect(html).toContain('data-badge="storyteller"');
+});
+
+it("keeps parent-zone collapsed by default and opens on notice or login error", () => {
+  const closedHtml = render(guest);
+  expect(closedHtml).toContain('<details class="parent-zone">');
+
+  const openHtml = renderToStaticMarkup(
+    <ParentView
+      locale="uz-lat"
+      data={guest}
+      t={(s) => s}
+      vocab={[]}
+      loginResult="" childInput="" goalInput={15} parentNotice="Saqlandi" copiedReport={false} busy={false}
+      onOpenMap={() => {}} onChangeChildInput={() => {}} onChangeGoalInput={() => {}} onSaveSettings={() => {}}
+      onLogout={() => {}} onDeleteData={() => {}} onSetCopiedReport={() => {}} onSetParentNotice={() => {}}
+    />,
+  );
+  expect(openHtml).toContain('<details class="parent-zone" open="">');
 });
