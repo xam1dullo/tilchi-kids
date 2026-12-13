@@ -11,7 +11,7 @@ import {
   type VocabEntry,
 } from "../../api";
 import { readCheckpoint, saveCheckpoint } from "../../checkpoint";
-import { playTone, speakEnglish, stopSpeech } from "../../sound";
+import { playComboTone, playTone, speakEnglish, stopSpeech } from "../../sound";
 import {
   extractSubmittedAnswer,
   resolveCheckPhase,
@@ -182,13 +182,14 @@ export function useLessonSession({
         setReviewQueue((prev) => (prev.some((entry) => entry.id === item.id) ? prev : [...prev, item]));
       }
       if (res.correct) {
-        setCombo((count) => (independentlyCorrect ? count + 1 : 0));
+        const nextCombo = independentlyCorrect ? combo + 1 : 0;
+        setCombo(nextCombo);
         if (independentlyCorrect) setRoundDrops((count) => res.roundDrops ?? count + 1);
         setNeedsRetry(false);
         setOpenedCheckpoints((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
         setModelAnswer(null);
         setHintText(null);
-        playTone("ok", muted);
+        playComboTone(nextCombo, muted);
         setCheckResult({
           correct: true,
           feedbackUz: independentlyCorrect
@@ -543,7 +544,13 @@ export function useLessonSession({
     checkCurrentAnswer,
     addLetter: (idx: number) => setBuiltLetters((prev) => [...prev, idx]),
     removeLetterAt: (pos: number) => setBuiltLetters((prev) => prev.filter((_, i) => i !== pos)),
-    addSentenceWord: (idx: number) => setSentenceIndices((prev) => [...prev, idx]),
+    addSentenceWord: (idx: number) => {
+      if (currentItem?.type === "sentence_build" && !muted) {
+        const word = currentItem.words[idx];
+        if (word) speakEnglish(word, false, undefined, findVocabAudioUrl(vocab, word));
+      }
+      setSentenceIndices((prev) => [...prev, idx]);
+    },
     removeSentenceWordAt: (pos: number) => setSentenceIndices((prev) => prev.filter((_, i) => i !== pos)),
     clearSentenceWords: () => setSentenceIndices([]),
     handlePairPick,

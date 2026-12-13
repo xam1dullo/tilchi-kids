@@ -207,4 +207,58 @@ describe("lesson assistance", () => {
     expect(output).toContain("choice-tile choice-retry");
     expect(output).not.toContain("choice-tile-selected choice-retry");
   });
+
+  it("renders Duolingo sticky feedback banner and combo pill when hudMode is full", () => {
+    const output = renderToStaticMarkup(
+      <LessonRoom
+        t={t}
+        lesson={{ id: "test", topicId: "colors", titleUz: "Ranglar", gameType: item.type, items: [item] }}
+        vocab={[]}
+        hudMode="full"
+        optionalTimerEnabled={false}
+        currentItem={item}
+        step={0}
+        totalSteps={1}
+        inReview={true}
+        roundDrops={3}
+        combo={3}
+        openedCheckpoints={[]}
+        muted={false}
+        busy={false}
+        checking={false}
+        needsRetry={false}
+        errorMsg={null}
+        audioFallback={null}
+        hintText={null}
+        modelAnswer={null}
+        checkResult={{ correct: true, feedbackUz: "Topding! Bir tomchi!" }}
+        selectedChoice="red"
+        builtLetters={[]}
+        sentenceIndices={[]}
+        selectedEn={null}
+        matchedIds={[]}
+        questionRef={{ current: null }}
+        onExit={noop}
+        onToggleMute={noop}
+        onPlayPrompt={noop}
+        onSelectChoice={noop}
+        onAddLetter={noop}
+        onRemoveLetterAt={noop}
+        onAddSentenceWord={noop}
+        onRemoveSentenceWordAt={noop}
+        onClearSentenceWords={noop}
+        onPairPick={noop}
+        onMemorySolved={noop}
+        onHint={noop}
+        onDontKnow={noop}
+        onCheck={noop}
+        onNext={noop}
+      />,
+    );
+    expect(output).toContain('data-state="correct"');
+    expect(output).toContain("arena-combo");
+    expect(output).toContain("arena-review-pill");
+    expect(output).toContain("Xatolarni tuzatamiz");
+    expect(output).toContain("arena-hero-celebrate");
+  });
 });

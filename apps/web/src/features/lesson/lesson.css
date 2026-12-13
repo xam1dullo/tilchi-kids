@@ -721,3 +721,64 @@ html[data-age="6-7"] .study-sheet .choice-tile,
 html[data-age="6-7"] .study-sheet .btn {
   font-size: var(--t-md);
 }
+
+/* Duolingo-style sticky feedback banner, combo badge & mascot micro-interactions */
+.arena-combo,
+.arena-review-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.arena-combo {
+  background: color-mix(in srgb, var(--accent) 26%, var(--white));
+  color: var(--ink);
+}
+
+.arena-review-pill {
+  background: color-mix(in srgb, var(--brand) 14%, var(--white));
+  color: var(--brand);
+}
+
+.study-sheet .study-footer[data-state="correct"],
+.study-sheet .study-footer[data-state="wrong"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border-radius: var(--radius-card);
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.study-sheet .study-footer[data-state="correct"] {
+  background: color-mix(in srgb, var(--ok) 14%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.study-sheet .study-footer[data-state="wrong"] {
+  background: color-mix(in srgb, var(--accent) 18%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.arena-hero-celebrate {
+  display: inline-flex;
+  transform: translateY(-2px);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arena-hero-encourage {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-sheet .study-footer[data-state="correct"],
+  .study-sheet .study-footer[data-state="wrong"],
+  .arena-hero-celebrate {
+    transition: none;
+    transform: none;
+  }
+}
