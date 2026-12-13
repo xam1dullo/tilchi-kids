@@ -1,0 +1,187 @@
+/* Duolingo-inspired Tactile 3D UI System
+ * Uses solid box-shadow lips (zero blur) derived from active theme tokens
+ * so light, dark, garden, ocean, and berry themes stay crisp and pressable.
+ */
+
+:root {
+  --brand-lip: color-mix(in srgb, var(--brand) 68%, #000);
+  --accent-lip: color-mix(in srgb, var(--accent) 68%, #000);
+  --card-lip: color-mix(in srgb, var(--surface-lip) 82%, var(--ink));
+  --card-border: color-mix(in srgb, var(--ink) 14%, transparent);
+  --shine-top: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-lip: color-mix(in srgb, var(--brand) 58%, #000);
+    --accent-lip: color-mix(in srgb, var(--accent) 58%, #000);
+    --card-lip: color-mix(in srgb, var(--surface-lip) 70%, #000);
+    --card-border: color-mix(in srgb, var(--ink) 18%, transparent);
+    --shine-top: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* 1. 3D Tactile Buttons & Primary CTAs */
+.btn {
+  border: 2px solid var(--card-border);
+  box-shadow: 0 4px 0 var(--card-lip), var(--shine-top);
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn.btn-green,
+.tilchi-world .world-hero .world-start {
+  border: 2px solid transparent;
+  box-shadow: 0 4px 0 var(--brand-lip), var(--shine-top);
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn.btn-blue {
+  border: 2px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 42%, var(--surface-lip)), var(--shine-top);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--card-lip);
+}
+
+.btn.btn-green:active:not(:disabled),
+.tilchi-world .world-hero .world-start:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--brand-lip);
+}
+
+.btn.btn-blue:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--brand) 42%, var(--surface-lip));
+}
+
+.btn:disabled {
+  box-shadow: 0 2px 0 var(--card-lip);
+  transform: none;
+}
+
+/* 2. 3D Answer, Word, Memory, Vocab & Story Tiles */
+.choice-tile,
+.letter-tile,
+.word-chip,
+.memory-card,
+.vocab-tile,
+.story-card,
+.story-bubble {
+  border: 2px solid var(--card-border);
+  box-shadow: 0 4px 0 var(--card-lip), var(--shine-top);
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease;
+}
+
+.choice-tile:active:not(:disabled),
+.letter-tile:active:not(:disabled),
+.word-chip:active:not(:disabled),
+.memory-card:active:not(:disabled),
+.vocab-tile:active:not(:disabled),
+.story-card:active:not(:disabled),
+.story-bubble:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--card-lip);
+}
+
+.choice-tile-selected,
+.choice-won,
+.story-card[data-done="true"] {
+  border-color: var(--brand);
+  box-shadow: 0 4px 0 var(--brand-lip), var(--shine-top);
+}
+
+/* 3. 3D Round Path Nodes (LearnPathView) */
+.station-marker {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--card-border);
+  box-shadow: 0 6px 0 var(--card-lip), inset 0 2px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.world-route [data-complete="true"] .station-marker {
+  border-color: transparent;
+  box-shadow: 0 6px 0 var(--brand-lip), inset 0 2px 0 rgba(255, 255, 255, 0.32);
+}
+
+.world-route [aria-current="step"] .station-marker {
+  border-color: transparent;
+  box-shadow: 0 6px 0 var(--accent-lip), inset 0 2px 0 rgba(255, 255, 255, 0.36);
+}
+
+.world-route button:active:not(:disabled) .station-marker {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--brand-lip);
+}
+
+/* 4. 3D Cards & Streak Coins */
+.card,
+.garden-streak,
+.garden-stories,
+.garden-section,
+.garden-recall,
+.world-return,
+.world-route,
+.world-games,
+.quest-chest {
+  border: 2px solid var(--card-border);
+  box-shadow: 0 4px 0 var(--card-lip);
+}
+
+.streak-day[data-state="done"] .streak-dot {
+  box-shadow: 0 3px 0 var(--accent-lip), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.streak-day[data-state="today"] .streak-dot {
+  box-shadow: 0 3px 0 var(--brand-lip);
+}
+
+/* 5. Glossy 3D Progress Bars */
+.track .fill,
+.step-track [data-done="true"] {
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.32);
+}
+
+/* 6. Tactile Pop for Mascots & Fruit Art */
+.fruit-art,
+.streak-head svg,
+.story-card svg,
+.story-turn > svg,
+.arena-feedback svg {
+  filter: drop-shadow(0 3px 0 rgba(18, 44, 88, 0.16));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .tilchi-world .world-hero .world-start,
+  .choice-tile,
+  .letter-tile,
+  .word-chip,
+  .memory-card,
+  .vocab-tile,
+  .story-card,
+  .story-bubble,
+  .station-marker {
+    transition: none;
+  }
+
+  .btn:active:not(:disabled),
+  .tilchi-world .world-hero .world-start:active:not(:disabled),
+  .choice-tile:active:not(:disabled),
+  .letter-tile:active:not(:disabled),
+  .word-chip:active:not(:disabled),
+  .memory-card:active:not(:disabled),
+  .vocab-tile:active:not(:disabled),
+  .story-card:active:not(:disabled),
+  .story-bubble:active:not(:disabled),
+  .world-route button:active:not(:disabled) .station-marker {
+    transform: none;
+  }
+}
