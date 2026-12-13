@@ -218,7 +218,7 @@ export function TrainingDeck({
           <div className="training-answer" aria-live="polite">
             <div className="training-meaning">
               <h2>{t(current.word.uz)}</h2>
-              {current.word.phoneticUz && <small>[{t(current.word.phoneticUz)}]</small>}
+              {current.word.phoneticUz && <span>[{t(current.word.phoneticUz)}]</span>}
             </div>
             <strong lang={course}>{current.word.exampleEn}</strong>
             <p>{t(current.word.exampleUz)}</p>

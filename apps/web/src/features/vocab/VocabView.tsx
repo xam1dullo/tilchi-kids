@@ -247,10 +247,10 @@ export function VocabView({
       <div className="row-between">
         <div className="vocab-heading">
           <h1>{t("Mening lugʻatim")}</h1>
-          <small className="num">
+          <span className="num">
             <IconStar filled={learnedCount > 0} size={18} />
             {t("Oʻrganganlarim")} {learnedCount}/{byTopic.length}
-          </small>
+          </span>
         </div>
         <div className="row vocab-actions">
           <button
@@ -366,7 +366,7 @@ export function VocabView({
               <div>
                 <h2 id="vocab-current" lang={course}>{spotlight.en}</h2>
                 <p>{t(spotlight.uz)}</p>
-                {spotlight.phoneticUz && <small>[{t(spotlight.phoneticUz)}]</small>}
+                {spotlight.phoneticUz && <span>[{t(spotlight.phoneticUz)}]</span>}
               </div>
               <button
                 type="button"
@@ -415,11 +415,11 @@ export function VocabView({
             </div>
             {checkSpeech && (
               <div className="vocab-voice">
-                <small id="vocab-mic-notice">
+                <span id="vocab-mic-notice">
                   {t(checkSpeech
                     ? "Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin."
                     : "Ovozing faqat shu qurilmada qoladi.")}
-                </small>
+                </span>
                 <button
                   type="button"
                   className="btn"
@@ -490,7 +490,7 @@ export function VocabView({
                     {w.learned && <IconCheck size={18} />}
                   </span>
                   <span className="vocab-uz">{t(w.uz)}</span>
-                  {w.phoneticUz && <small className="vocab-uz">[{t(w.phoneticUz)}]</small>}
+                  {w.phoneticUz && <span className="vocab-uz">[{t(w.phoneticUz)}]</span>}
                 </button>
               );
             })}
@@ -500,7 +500,7 @@ export function VocabView({
               <button className="btn" type="button" disabled={!currentPage} onClick={() => changePage(currentPage - 1)}>
                 {t("Oldingi")}
               </button>
-              <small aria-live="polite">{currentPage + 1} / {pages}</small>
+              <span aria-live="polite">{currentPage + 1} / {pages}</span>
               <button className="btn" type="button" disabled={currentPage + 1 === pages} onClick={() => changePage(currentPage + 1)}>
                 {t("Keyingi")}
               </button>

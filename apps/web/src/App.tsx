@@ -5,11 +5,10 @@ import { forgetLearning } from "./features/profile/learningSync";
 import { useLearningPolicy } from "./features/profile/useLearningPolicy";
 import { journeyTopics, dayKey } from "./features/profile/journey";
 import { parseAgeBand } from "../../api/src/learning/policy";
-import { uiLocaleForScript } from "./i18n";
 import { MarketGame } from "./features/lesson/games/MarketGame";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "./components/IconButton";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   kidsApi,
   requestId,
@@ -48,13 +47,12 @@ import {
   IconSpeaker,
   IconSpeakerOff,
 } from "./icons";
-import { toUzScript, type UzScript } from "./script";
+import { ConfirmDialog } from "./features/parent/ConfirmDialog";
+import { currentLocale, subscribeLocale, translate } from "./i18n";
 import { playTone, speakEnglish, stopSpeech } from "./sound";
 
 type Tab = "learn" | "quests" | "vocab" | "parent";
 type Mode = "onboard" | "shell" | "lesson" | "training" | "recall" | "market" | "memory" | "say" | "done" | "paywall";
-
-const SCRIPT_KEY = "tilchi_kids_script";
 
 export function App({ welcome }: { welcome: boolean }) {
   const WELCOME_KEY = course === "ru" ? "tilchi_kids_welcome_ru" : "tilchi_kids_age_group";
@@ -74,15 +72,9 @@ export function App({ welcome }: { welcome: boolean }) {
       return "shell";
     }
   });
-  const [uzScript, setUzScript] = useState<UzScript>(() => {
-    try {
-      return window.localStorage.getItem(SCRIPT_KEY) === "cyr" ? "cyr" : "lat";
-    } catch {
-      return "lat";
-    }
-  });
-  const t = useCallback((text: string) => toUzScript(text, uzScript), [uzScript]);
-  const locale = uiLocaleForScript(uzScript);
+  const locale = useSyncExternalStore(subscribeLocale, currentLocale);
+  const [pendingCourse, setPendingCourse] = useState<{ course: "en" | "ru"; section: string }>();
+  const t = useCallback((text: string) => translate(text, locale), [locale]);
 
   const [mapRequested, setMapRequested] = useState(false);
   const [selectedMapTopic, setSelectedMapTopic] = useState<string>();
@@ -230,8 +222,8 @@ export function App({ welcome }: { welcome: boolean }) {
   }, [mode, progressKey, lesson, attemptId, step, combo, roundDrops, reviewQueue, inReview, openedCheckpoints, checkResult, restoredHelp, hintText, modelAnswer, needsRetry, pairMistake]);
 
   useEffect(() => {
-    document.documentElement.lang = uzScript === "cyr" ? "uz-Cyrl" : "uz-Latn";
-  }, [uzScript]);
+    document.documentElement.lang = locale === "uz-cyr" ? "uz-Cyrl" : locale === "uz-lat" ? "uz-Latn" : locale;
+  }, [locale]);
 
   const freeLimit = data?.freeDailyLimit ?? 3;
   const dueCount = trainingDueQuery.data?.dueCount ?? 0;
@@ -505,14 +497,6 @@ export function App({ welcome }: { welcome: boolean }) {
     return activeItem;
   }, [activeItem, inReview]);
 
-  function switchScript(next: UzScript) {
-    setUzScript(next);
-    try {
-      window.localStorage.setItem(SCRIPT_KEY, next);
-    } catch {
-      // Ignore storage errors
-    }
-  }
 
   function playPrompt(text: string, slow = false) {
     if (muted) return;
@@ -781,27 +765,6 @@ export function App({ welcome }: { welcome: boolean }) {
     window.scrollTo(0, 0);
   }
 
-  const scriptPicker = (
-    <div className="script-switch" role="group" aria-label={t("Yozuv turi")}>
-      <button
-        type="button"
-        className="script-btn"
-        aria-pressed={uzScript === "lat"}
-        onClick={() => switchScript("lat")}
-      >
-        Lot
-      </button>
-      <button
-        type="button"
-        className="script-btn"
-        aria-pressed={uzScript === "cyr"}
-        onClick={() => switchScript("cyr")}
-      >
-        Кир
-      </button>
-    </div>
-  );
-
   function beginJourney(value?: Learner) {
     const topics = journeyTopics(pathQuery.data?.topics ?? [], value);
     const pending = resumeStation(topics, progressKey ? readCheckpoint(progressKey) : undefined);
@@ -811,7 +774,7 @@ export function App({ welcome }: { welcome: boolean }) {
 
   if (setup) {
     return <main className="setup-page">
-      <LearnerSetup initial={learner} locale={locale} t={t} onPreview={setPreview}
+      <LearnerSetup initial={learner} t={t} onPreview={setPreview}
         onSkip={() => {
           setPreview(undefined);
           setSetup(false);
@@ -843,7 +806,6 @@ export function App({ welcome }: { welcome: boolean }) {
         locale={locale}
         ageBand={learning.ageBand}
         onAgeBand={learning.setAgeBand}
-        scriptPicker={scriptPicker}
         busy={busy}
         waiting={pathQuery.isFetching}
         errorMsg={pathQuery.isError ? "Darsni yuklab boʻlmadi. Qayta urinib koʻr." : errorMsg}
@@ -1065,12 +1027,14 @@ export function App({ welcome }: { welcome: boolean }) {
         <select className="course-select" value={course} aria-label={t("Oʻrganiladigan til")}
           disabled={busy} onChange={e => {
             if (tab === "parent" && data?.signedIn && profile &&
-              (childInput !== profile.childName || goalInput !== profile.dailyGoalMin) &&
-              !window.confirm(t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?"))) return;
+              (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)) {
+              setPendingCourse({ course: e.target.value === "ru" ? "ru" : "en", section: tab });
+              return;
+            }
             switchCourse(e.target.value === "ru" ? "ru" : "en", tab);
           }}>
-          <option value="en">{t(courseName.en)}</option>
-          <option value="ru">{t(courseName.ru)}</option>
+          <option value="en">{t("Ingliz kursi")}</option>
+          <option value="ru">{t("Rus kursi")}</option>
         </select>
         <div className="header-actions">
           <IconButton
@@ -1080,7 +1044,6 @@ export function App({ welcome }: { welcome: boolean }) {
           >
             {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
           </IconButton>
-          {scriptPicker}
         </div>
       </header>
 
@@ -1136,7 +1099,7 @@ export function App({ welcome }: { welcome: boolean }) {
             <Hero id={learner?.hero ?? "owl"} size={52} />
             <span>
               <strong>{learner?.nickname || t("Mening olamim")}</strong>
-              <small>{t((learner && biography(learner)) || "Qahramon, rang va qiziqishlarni tanla")}</small>
+              {(!learner || biography(learner)) && <span>{t(learner ? biography(learner) : "Qahramon, rang va qiziqishlarni tanla")}</span>}
             </span>
             <IconNext />
           </button>
@@ -1218,6 +1181,19 @@ export function App({ welcome }: { welcome: boolean }) {
         )}
       </main>
 
+      {pendingCourse && (
+        <ConfirmDialog
+          message={t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?")}
+          confirmLabel={t("Almashtirish")}
+          cancelLabel={t("Bekor qilish")}
+          onCancel={() => setPendingCourse(undefined)}
+          onConfirm={() => {
+            const next = pendingCourse;
+            setPendingCourse(undefined);
+            switchCourse(next.course, next.section);
+          }}
+        />
+      )}
     </div>
   );
 }

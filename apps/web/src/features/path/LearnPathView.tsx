@@ -134,7 +134,7 @@ export function LearnPathView({
           >
             {practice ? <IconCards /> : <IconPlay />} {t(action)}
           </button>
-          <small>{t(topic.titleUz)} · {t(`${position}-bekat`)} · {t(note)}</small>
+          <span>{t(topic.titleUz)} · {t(`${position}-bekat`)} · {t(note)}</span>
         </div>
       </section>
       {recall.length > 0 && (
@@ -184,13 +184,13 @@ export function LearnPathView({
                 {locked ? (
                   <div className="world-stop-label">
                     {label}
-                    {here && <small>{t("Ertaga")}</small>}
+                    {here && <span>{t("Ertaga")}</span>}
                   </div>
                 ) : (
                   <button type="button" className={here ? "world-stop-label" : undefined}
                     disabled={busy} onClick={() => play(lesson.id)}>
                     {label}
-                    {here && <small>{t("Shu yerdasan")}</small>}
+                    {here && <span>{t("Shu yerdasan")}</span>}
                   </button>
                 )}
               </li>
@@ -257,7 +257,7 @@ export function LearnPathView({
                     <span>{locked ? <IconLock size={18} /> : complete ? <IconCheck size={18} /> : <IconQuest size={18} />}</span>
                   </span>
                   <strong>{index + 1}. {t(world.titleUz)}</strong>
-                  <small>{locked ? t("Yopiq") : complete ? t("Tugadi") : t(`${done}/${world.lessons.length} dars`)}</small>
+                  <span>{locked ? t("Yopiq") : complete ? t("Tugadi") : t(`${done}/${world.lessons.length} dars`)}</span>
                 </button>
               </li>
             );

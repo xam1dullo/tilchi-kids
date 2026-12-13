@@ -73,9 +73,7 @@
   font: inherit;
   font-weight: 700;
   padding: 12px 4px;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
-.course-options > button:hover { box-shadow: 0 4px 0 var(--brand) }
 .course-options [aria-pressed=true] { color: var(--brand-ink); background: var(--brand) }
 .course-options > button svg { position: absolute; bottom: 8px; right: 8px; width: 14px }
 .course-options > button span { display: block; font-size: var(--t-sm); font-weight: 400 }
@@ -84,12 +82,10 @@
 .flight-cover .cover-play {
   width: 100%;
   min-height: 64px;
-  background: var(--accent);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 #de8e18;
+  background: var(--brand);
+  color: var(--brand-ink);
   font-size: var(--t-lg);
 }
-.flight-cover .cover-play:active { box-shadow: 0 2px 0 #de8e18 }
 .intro-tour { margin: 14px auto 0 }
 .intro-tour svg { transform: rotate(90deg) }
 .intro-stops, #questions { background: var(--surface) }
@@ -133,15 +129,15 @@
 }
 .intro-sample div { margin-bottom: 16px }
 .intro-sample div span { flex: 1; height: 16px; background: var(--brand-ink); border-radius: 4px }
-.intro-sample div span:last-child { background: var(--accent) }
+.intro-sample div span:last-child { background: var(--surface-lip) }
 .intro-sample p { justify-content: space-between; margin-bottom: 8px }
-.intro-sample small { display: block; margin-top: 24px }
+.intro-sample > span { display: block; margin-top: 24px }
 #questions .intro-row { align-items: start }
 #questions summary { cursor: pointer; font-weight: 700; padding-block: 12px }
 #questions details + details { margin-top: 8px }
 #questions p { padding-bottom: 12px }
 .intro-footer { padding-block: 32px max(32px, env(safe-area-inset-bottom)) }
-.intro-start { background: var(--accent); color: var(--action-ink) }
+.intro-start { background: var(--brand); color: var(--brand-ink) }
 .intro-start svg { transform: rotate(-90deg) }
 
 @media (max-width: 1160px) {
@@ -158,8 +154,8 @@
   .cover-tools, .intro-footer { padding-block: max(8px, env(safe-area-inset-top)) 8px; gap: 8px }
   .cover-tools .wordmark, .intro-footer .wordmark { font-size: var(--t-md); gap: 4px }
   .flight-cover .wordmark img { width: 30px; height: 30px }
-  .cover-tools .script-btn { min-width: 44px; padding: 0 6px; min-height: 44px }
-  .cover-link { font-size: var(--t-sm); padding: 0 8px; min-height: 44px }
+  .cover-tools .script-btn { min-width: 48px; padding: 0 6px; min-height: 48px }
+  .cover-link { font-size: var(--t-sm); padding: 0 8px; min-height: 48px }
   .cover-about, .intro-route > span:nth-child(3) { display: none }
   .intro-route { padding-block: 16px }
   .intro-route h2, .intro-route > span { font-size: var(--t-sm); gap: 4px }

@@ -73,7 +73,7 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
         <button type="button" className="btn btn-green btn-full first-word-start" onClick={onStart} disabled={disabled}>
           <IconPlay />{t(returnAction ?? "Darsga oʻtish")}
         </button>
-        {errorMsg && <small role="alert">{t(errorMsg)}</small>}
+        {errorMsg && <span role="alert">{t(errorMsg)}</span>}
         <button type="button" className="btn first-word-next" onClick={advance} disabled={disabled}>
           {t("Yana oʻynash")}
         </button>
@@ -96,7 +96,7 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
         <IconSpeaker size={30} />
         <span lang={course}>{target[course]}</span>
       </button>
-      {silent && <small aria-live="polite">{t("Ovoz chiqmadi. Soʻzni oʻqib koʻr.")}</small>}
+      {silent && <span aria-live="polite">{t("Ovoz chiqmadi. Soʻzni oʻqib koʻr.")}</span>}
       <div className="first-word-fruit">
         {fruits.map(({ id, uz }) => (
           <button key={id} type="button" data-fruit={id} aria-pressed={choice === id}

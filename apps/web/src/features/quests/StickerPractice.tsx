@@ -44,7 +44,7 @@ export function StickerPractice({ t, word, vocab, muted, onClose }: Props) {
       {muted ? <strong lang={course}>{word.en}</strong> : <button type="button" className="btn" onClick={() => listen(false)}>
         <IconSpeaker /><span lang={course}>{word.en}</span>
       </button>}
-      {silent && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+      {silent && <span role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</span>}
       {!solved && (
         <div className="row">
           {options.map(option => (

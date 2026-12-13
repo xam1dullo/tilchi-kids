@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { AgeBand } from "../../../../api/src/learning/policy";
-import type { UiLocale } from "../../i18n";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { LanguagePicker } from "../profile/LanguagePicker";
 import { AgeBandSelector } from "../profile/AgeBandSelector";
+import type { UiLocale } from "../../i18n";
 import type { Checkpoint } from "../../checkpoint";
 import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
 import { ShareCourse } from "./ShareCourse";
-import { course, courseName } from "../../course";
+import { course, courseName, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
@@ -15,10 +17,10 @@ import { speakEnglish, stopSpeech } from "../../sound";
 type Props = {
   speechAllowed?: boolean;
   onChangeSpeech?: (allowed: boolean) => void;
-  locale?: UiLocale;
+  t: (text: string) => string;
+  locale: UiLocale;
   ageBand?: AgeBand;
   onAgeBand?: (band: AgeBand) => void;
-  t: (text: string) => string;
   data: PathResponse;
   vocab: VocabEntry[];
   loginResult: string;
@@ -40,7 +42,7 @@ type Props = {
 
 export function ParentView({
   t,
-  locale = "uz-Latn",
+  locale,
   ageBand = "8-9",
   onAgeBand,
   data,
@@ -75,6 +77,8 @@ export function ParentView({
   const reportText = practice ? practiceReport(practice, reviewLines, language, t) : "";
   const [copyFailed, setCopyFailed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingCourse, setPendingCourse] = useState<"en" | "ru">();
   const lessons = profile.completedLessonIds.length;
   const rank = lessons >= 6 ? "Oltin daraja" : lessons >= 2 ? "Kumush daraja" : "Bronza daraja";
   useEffect(() => () => stopSpeech(), []);
@@ -110,10 +114,29 @@ export function ParentView({
               <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
               <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
             </dl>
-            {vocab.length > 0 && <small>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</small>}
+            {vocab.length > 0 && <span>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</span>}
           </section>
         )}
       </header>
+
+      <section className="family-block language-settings" aria-labelledby="language-settings-title">
+        <h2 id="language-settings-title">{t("Tillar")}</h2>
+        <LanguagePicker locale={locale} t={t} />
+        <label className="parent-field">
+          {t("Oʻrganiladigan til")}
+          <select className="lang-select" value={course} disabled={busy}
+            onChange={e => {
+              const next = e.target.value === "ru" ? "ru" : "en";
+              if (data.signedIn && profile && (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)) {
+                setPendingCourse(next);
+                return;
+              }
+              switchCourse(next, "parent");
+            }}>
+            {(["en", "ru"] as const).map(id => <option key={id} value={id}>{t(courseName[id])}</option>)}
+          </select>
+        </label>
+      </section>
 
       <div className="family-columns">
         <div className="family-stack">
@@ -200,7 +223,7 @@ export function ParentView({
                   >
                     {t("Telegram uchun nusxalash")}
                   </button>
-                  <small role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</small>
+                  <span role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</span>
                   {copyFailed && (
                     <label className="parent-field">
                       {t("Hisobotni quyidan nusxalang.")}
@@ -230,7 +253,7 @@ export function ParentView({
 
         <div className="family-stack family-settings">
           <section className="family-block">
-            <AgeBandSelector locale={locale} value={ageBand} onChange={onAgeBand ?? (() => {})} hint />
+            <AgeBandSelector t={t} value={ageBand} onChange={onAgeBand ?? (() => {})} hint />
           </section>
           <section className="family-block">
             {!data.signedIn ? (
@@ -251,7 +274,7 @@ export function ParentView({
                 <h2>{t("Mashq sozlamalari")}</h2>
                 <form onSubmit={onSaveSettings} className="parent-form">
                   <label className="parent-field">
-                    {t("Bolaning ismi")}
+                    {t("Bolaning ismi yoki taxallusi")}
                     <input
                       className="input"
                       value={childInput}
@@ -259,7 +282,6 @@ export function ParentView({
                       required
                       onChange={(e) => onChangeChildInput(e.target.value)}
                     />
-                    <small>{t("Taxallus ham ishlatishingiz mumkin.")}</small>
                   </label>
                   <label className="parent-field">
                     {t("Kunlik mashq maqsadi")}
@@ -328,7 +350,7 @@ export function ParentView({
                 disabled={busy}
                 className="btn"
                 onClick={() => {
-                  if (window.confirm(t("Har ikki kursdagi barcha natijalar butunlay oʻchiriladi. Davom etasizmi?"))) onDeleteData();
+                  setConfirmDelete(true);
                 }}
               >
                 {t("Maʼlumotlarni oʻchirish")}
@@ -337,6 +359,28 @@ export function ParentView({
           </section>
         </div>
       </div>
+      {pendingCourse && (
+        <ConfirmDialog
+          message={t("Oʻzgarishlar saqlanmagan. Saqlamasdan tilni almashtirasizmi?")}
+          confirmLabel={t("Almashtirish")}
+          cancelLabel={t("Bekor qilish")}
+          onCancel={() => setPendingCourse(undefined)}
+          onConfirm={() => {
+            const next = pendingCourse;
+            setPendingCourse(undefined);
+            switchCourse(next, "parent");
+          }}
+        />
+      )}
+      {confirmDelete && (
+        <ConfirmDialog
+          message={t("Har ikki kursdagi barcha natijalar butunlay oʻchiriladi. Davom etasizmi?")}
+          confirmLabel={t("Oʻchirish")}
+          cancelLabel={t("Bekor qilish")}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => { setConfirmDelete(false); onDeleteData(); }}
+        />
+      )}
     </section>
   );
 }

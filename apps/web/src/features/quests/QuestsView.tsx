@@ -228,7 +228,7 @@ export function QuestsView({
             >
               <span>{a.unlocked ? <IconCrown size={24} /> : <IconLock size={24} />}</span>
               <strong>{t(a.titleUz)}</strong>
-              <small>{t(a.unlocked ? "Ochildi" : "Yopiq")}</small>
+              <span>{t(a.unlocked ? "Ochildi" : "Yopiq")}</span>
             </div>
           ))}
         </div>

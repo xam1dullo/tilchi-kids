@@ -8,7 +8,6 @@
   padding: 0 var(--inset) var(--inset);
   background: var(--white);
   border-radius: var(--radius-cover);
-  box-shadow: 0 6px 0 var(--surface-lip);
   overflow-wrap: anywhere;
 }
 
@@ -98,7 +97,7 @@
   min-width: 0;
   background: var(--surface);
 }
-.learner-name input[aria-invalid=true] + small { font-weight: 700 }
+.learner-name input[aria-invalid=true] + #learner-hint { font-weight: 700 }
 .learner-name label, .learner-setup legend { font-weight: 700 }
 .learner-setup fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
 .learner-setup legend { padding: 0; margin-bottom: 10px }
@@ -136,8 +135,9 @@
   height: 24px;
   border-radius: 6px;
   background: var(--brand);
-  box-shadow: inset -11px 0 var(--accent), 0 0 0 2px var(--white);
 }
+.learner-swatch[data-theme="ocean"] { background: var(--ink) }
+.learner-swatch[data-theme="berry"] { background: var(--surface-lip) }
 .learner-swatch[data-theme=garden] { --brand: var(--garden-brand) }
 .learner-actions .btn { flex: 1; padding-inline: 8px }
 .learner-summary p { max-width: 32ch }

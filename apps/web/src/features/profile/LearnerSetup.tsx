@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ageBandToProfileAge, normalizeAgeBand } from "../../../../api/src/learning/policy";
-import type { UiLocale } from "../../i18n";
 import { IconCheck, IconNext } from "../../icons";
 import { AgeBandSelector } from "./AgeBandSelector";
 import { Hero } from "./Hero";
@@ -12,7 +11,6 @@ import "./learner.css";
 
 type Props = {
   initial?: Learner;
-  locale: UiLocale;
   t: (s: string) => string;
   onSave: (value: Learner) => void;
   onSkip: () => void;
@@ -43,7 +41,7 @@ function Choice({ selected, onChoose, children }: {
   );
 }
 
-export function LearnerSetup({ initial, locale, t, onSave, onSkip, onPreview }: Props) {
+export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
   const [draft, setDraft] = useState(initial ?? defaultLearner);
   const [step, setStep] = useState(0);
   const top = useRef<HTMLDivElement>(null);
@@ -101,11 +99,11 @@ export function LearnerSetup({ initial, locale, t, onSave, onSkip, onPreview }: 
             autoComplete="off" spellCheck={false} maxLength={nicknameLimit}
             placeholder={t("Masalan, Quyosh")} aria-invalid={invalid}
             aria-describedby="learner-hint" onChange={event => setDraft({ ...draft, nickname: event.target.value })} />
-          <small id="learner-hint" aria-live="polite">{t(invalid
+          <span id="learner-hint" aria-live="polite">{t(invalid
             ? "Bitta soʻz yoz. Raqam va boʻsh joy ishlatma."
-            : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</small>
+            : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</span>
         </div>
-        <AgeBandSelector locale={locale} value={normalizeAgeBand(draft.age)}
+        <AgeBandSelector t={t} value={normalizeAgeBand(draft.age)}
           onChange={(band) => setDraft({ ...draft, age: ageBandToProfileAge(band) })} />
       </>}
 

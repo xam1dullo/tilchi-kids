@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { currentCourse, subscribeCourse } from "./course";
+import { applyLocale } from "./i18n";
 import { StrictMode, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
@@ -26,6 +27,8 @@ function CourseRoot() {
   const [initial] = useState(currentCourse);
   return <CourseSession key={selected} welcome={initial !== selected && !window.location.hash} />;
 }
+
+applyLocale();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

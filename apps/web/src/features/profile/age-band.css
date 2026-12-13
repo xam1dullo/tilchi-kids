@@ -23,7 +23,7 @@ fieldset.age-band button[type="button"] {
   min-height: var(--age-control-min, 56px);
   padding: 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 4px 0 var(--surface-lip);
@@ -52,11 +52,4 @@ fieldset.age-band button:focus-visible {
 
 @media (max-width: 320px) {
   .age-band-row { gap: 8px }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  fieldset.age-band button[type="button"] {
-    transition: none;
-    animation: none;
-  }
 }
