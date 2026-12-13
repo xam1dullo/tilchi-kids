@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  alignLearning,
-  forgetLearning,
-  readDeviceLearning,
-  syncSnapshot,
-  writeDeviceLearning,
-} from "./learningSync";
+import { alignLearning, forgetLearning, readDeviceLearning, syncSnapshot, writeDeviceLearning } from "./learningSync";
 
 const data = new Map<string, string>();
 beforeEach(() => {
@@ -30,19 +24,25 @@ it("keeps a chosen age across en dashes, snapshots, and a missing device", () =>
   expect(alignLearning({}).ageBand).toBe("8-9");
   expect(alignLearning({}).ageWasChosen).toBe(false);
   expect(alignLearning({ learnerAge: "6\u20137" })).toMatchObject({ ageBand: "6-7", ageWasChosen: true });
-  expect(alignLearning({
-    device: { ageBand: "10+" },
-    learnerAge: "6\u20137",
-    snapshot: { ageBand: "8\u20139" },
-  }).ageBand).toBe("10+");
-  expect(alignLearning({
-    learnerAge: "8\u20139",
-    snapshot: { ...legacy, ageBand: "6-7" },
-  }).ageBand).toBe("8-9");
-  expect(alignLearning({
-    device: { ageBand: "nope" },
-    snapshot: { ageBand: "6\u20137", progressionStage: 2 },
-  })).toMatchObject({ ageBand: "6-7", progressionStage: 2, ageWasChosen: true });
+  expect(
+    alignLearning({
+      device: { ageBand: "10+" },
+      learnerAge: "6\u20137",
+      snapshot: { ageBand: "8\u20139" },
+    }).ageBand,
+  ).toBe("10+");
+  expect(
+    alignLearning({
+      learnerAge: "8\u20139",
+      snapshot: { ...legacy, ageBand: "6-7" },
+    }).ageBand,
+  ).toBe("8-9");
+  expect(
+    alignLearning({
+      device: { ageBand: "nope" },
+      snapshot: { ageBand: "6\u20137", progressionStage: 2 },
+    }),
+  ).toMatchObject({ ageBand: "6-7", progressionStage: 2, ageWasChosen: true });
 });
 
 it("ramps the stage from play days and copies the result onto a legacy snapshot", () => {
@@ -88,7 +88,7 @@ it("stores only canonical fields and ignores damaged local records", () => {
   writeDeviceLearning({ ageBand: "6\u20137" as "6-7", progressionStage: 2 });
   expect(readDeviceLearning()).toEqual({ ageBand: "6-7", progressionStage: 2 });
   expect([...data.values()][0]).not.toContain("6\u2013");
-  data.set([...data.keys()][0], "{");
+  data.set([...data.keys()][0] ?? "", "{");
   expect(readDeviceLearning()).toEqual({});
   writeDeviceLearning({});
   expect(data.size).toBe(0);

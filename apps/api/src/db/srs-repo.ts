@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { CurriculumBank, VocabWord } from "../data/curriculum-types";
+import type { CurriculumBank, VocabWord } from "@tilchi-kids/domain";
 import { ProgressConflict, asDrizzle, readProgress, type KidsDatabase } from "./progress";
 import { createDrizzle, type KidsDrizzleDb } from "./curriculum-repo";
 import { childWordMastery, kidsProgress, type MasteryLevel } from "./schema";
@@ -18,17 +18,13 @@ const LEVELS: MasteryLevel[] = ["new", "learning", "familiar", "mastered"];
 export function getNextMastery(current: MasteryLevel, rating: ReviewRating): MasteryLevel {
   const idx = LEVELS.indexOf(current);
   if (rating === "again") {
-    return LEVELS[Math.max(1, idx - 1)];
+    return LEVELS[Math.max(1, idx - 1)] ?? "learning";
   }
   // A confidence rating alone cannot demonstrate mastery.
   return current === "new" ? "learning" : current;
 }
 
-export function getNextReviewAt(
-  mastery: MasteryLevel,
-  rating: ReviewRating,
-  nowMs: number = Date.now(),
-): number {
+export function getNextReviewAt(mastery: MasteryLevel, rating: ReviewRating, nowMs: number = Date.now()): number {
   let hours = REVIEW_INTERVAL_HOURS[mastery];
   if (rating === "easy") hours *= 1.5;
   if (rating === "again") hours = 0.5;
@@ -53,14 +49,9 @@ export async function getTrainingCards(
 ): Promise<{ cards: TrainingCard[]; dueCount: number }> {
   const nowMs = options.nowMs ?? Date.now();
   const limit = Math.max(1, Math.min(24, options.limit ?? 12));
-  const pool = options.topicId
-    ? bank.vocabulary.filter((w) => w.topicId === options.topicId)
-    : bank.vocabulary;
+  const pool = options.topicId ? bank.vocabulary.filter((w) => w.topicId === options.topicId) : bank.vocabulary;
 
-  const rows = await db
-    .select()
-    .from(childWordMastery)
-    .where(eq(childWordMastery.ownerId, ownerId));
+  const rows = await db.select().from(childWordMastery).where(eq(childWordMastery.ownerId, ownerId));
 
   const masteryByWord = new Map(rows.map((r) => [r.wordId, r]));
   const mistakeSet = new Set(mistakeWordIds);
@@ -109,18 +100,18 @@ export async function getTrainingCards(
   }
 
   // Do not let a short deck show the same first five flagged words forever.
-  buckets.mistakes.sort((a, b) => a.reviewCount - b.reviewCount ||
-    (masteryByWord.get(a.word.id)?.nextReviewAt ?? 0) - (masteryByWord.get(b.word.id)?.nextReviewAt ?? 0));
+  buckets.mistakes.sort(
+    (a, b) =>
+      a.reviewCount - b.reviewCount ||
+      (masteryByWord.get(a.word.id)?.nextReviewAt ?? 0) - (masteryByWord.get(b.word.id)?.nextReviewAt ?? 0),
+  );
   buckets.dueLearning.sort((a, b) => {
     const ra = masteryByWord.get(a.word.id)?.nextReviewAt ?? 0;
     const rb = masteryByWord.get(b.word.id)?.nextReviewAt ?? 0;
     return ra - rb;
   });
 
-  const dueCount =
-    buckets.mistakes.length +
-    buckets.dueLearning.length +
-    buckets.dueMastered.length;
+  const dueCount = buckets.mistakes.length + buckets.dueLearning.length + buckets.dueMastered.length;
 
   const ordered = [
     ...buckets.mistakes,
@@ -128,8 +119,13 @@ export async function getTrainingCards(
     ...buckets.dueMastered,
     ...learned,
     ...(options.reviewOnly ? [] : buckets.fresh),
-    ...buckets.upcoming.filter(card => !options.reviewOnly || options.learned?.has(card.word.id)
-      || card.level === "familiar" || card.level === "mastered"),
+    ...buckets.upcoming.filter(
+      (card) =>
+        !options.reviewOnly ||
+        options.learned?.has(card.word.id) ||
+        card.level === "familiar" ||
+        card.level === "mastered",
+    ),
   ];
 
   return { cards: ordered.slice(0, limit), dueCount };
@@ -165,20 +161,33 @@ export async function recordReviews(
       if (JSON.stringify(cached.reviews) !== JSON.stringify(reviews)) {
         return { ok: false as const, error: "submission_conflict" };
       }
-      return { ok: true as const, xpEarned: cached.xpEarned, results: cached.results,
-        profile: store.getPath(ownerId, nowMs).profile };
+      return {
+        ok: true as const,
+        xpEarned: cached.xpEarned,
+        results: cached.results,
+        profile: store.getPath(ownerId, nowMs).profile,
+      };
     }
 
-    const rows = await asDrizzle(db).select().from(childWordMastery).where(and(
-      eq(childWordMastery.ownerId, ownerId),
-      inArray(childWordMastery.wordId, reviews.map(r => r.wordId)),
-    ));
-    const byWord = new Map<string, ReviewResult>(rows.map(r => [r.wordId, r]));
+    const rows = await asDrizzle(db)
+      .select()
+      .from(childWordMastery)
+      .where(
+        and(
+          eq(childWordMastery.ownerId, ownerId),
+          inArray(
+            childWordMastery.wordId,
+            reviews.map((r) => r.wordId),
+          ),
+        ),
+      );
+    const byWord = new Map<string, ReviewResult>(rows.map((r) => [r.wordId, r]));
     const results = reviews.map(({ wordId, rating }) => {
       const previous = byWord.get(wordId);
       const level = getNextMastery(previous?.level ?? "new", rating);
       const result = {
-        wordId, level,
+        wordId,
+        level,
         nextReviewAt: getNextReviewAt(level, rating, nowMs),
         reviewCount: (previous?.reviewCount ?? 0) + 1,
         lapses: (previous?.lapses ?? 0) + Number(rating === "again"),

@@ -1,9 +1,18 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
-import { courseProgressId, deleteAccount, ensureSession, finishGoogle, getActor, signOut, startGoogle, type KidsEnv } from "./auth";
+import {
+  courseProgressId,
+  deleteAccount,
+  ensureSession,
+  finishGoogle,
+  getActor,
+  signOut,
+  startGoogle,
+  type KidsEnv,
+} from "./auth";
 import { russianBank } from "./data/russian";
-import type { GameItem, GameType } from "./data/curriculum-types";
+import type { GameItem, GameType } from "@tilchi-kids/domain";
 import {
   createDrizzle,
   loadCurriculumBank,
@@ -100,28 +109,45 @@ async function courseBank(c: Context<KidsEnv>, db = createDrizzle(c.env.DB)) {
 export function createKidsApp() {
   const app = new Hono<KidsEnv>();
   const allowedOrigin = (origin: string, configured?: string) =>
-    Boolean(origin && configured?.split(",").map((value) => value.trim()).includes(origin));
+    Boolean(
+      origin &&
+        configured
+          ?.split(",")
+          .map((value) => value.trim())
+          .includes(origin),
+    );
 
   app.use("/v1/*", async (c, next) => {
     c.header("Cache-Control", "no-store");
     c.header("Referrer-Policy", "no-referrer");
     await next();
   });
-  app.use("/v1/*", cors({
-    origin: (origin, c) => allowedOrigin(origin, c.env.ALLOWED_ORIGINS) ? origin : "",
-    credentials: true,
-    allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
-    allowHeaders: ["Content-Type", "X-Admin-Key"],
-  }));
+  app.use(
+    "/v1/*",
+    cors({
+      origin: (origin, c) => (allowedOrigin(origin, c.env.ALLOWED_ORIGINS) ? origin : ""),
+      credentials: true,
+      allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
+      allowHeaders: ["Content-Type", "X-Admin-Key"],
+    }),
+  );
   app.use("/v1/*", async (c, next) => {
-    if (["POST", "PATCH"].includes(c.req.method) && !allowedOrigin(c.req.header("Origin") ?? "", c.env.ALLOWED_ORIGINS)) {
+    if (
+      ["POST", "PATCH"].includes(c.req.method) &&
+      !allowedOrigin(c.req.header("Origin") ?? "", c.env.ALLOWED_ORIGINS)
+    ) {
       return c.json({ error: "origin_not_allowed" }, 403);
     }
     await next();
   });
   app.onError((error, c) => {
     if (error instanceof ProgressConflict) return c.json({ error: "progress_busy" }, 409);
-    console.error("Tilchi Kids API request failed", { name: error.name, message: error.message, method: c.req.method, path: c.req.path });
+    console.error("Tilchi Kids API request failed", {
+      name: error.name,
+      message: error.message,
+      method: c.req.method,
+      path: c.req.path,
+    });
     return c.json({ error: "service_unavailable" }, 503);
   });
 
@@ -259,7 +285,12 @@ export function createKidsApp() {
     const deck = await getTrainingCards(db, ownerId, bank, profile.mistakeWordIds, {
       topicId,
       reviewOnly: c.req.query("reviewOnly") === "true",
-      learned: new Set(store.getVocabulary(ownerId).words.filter(w => w.learned).map(w => w.id)),
+      learned: new Set(
+        store
+          .getVocabulary(ownerId)
+          .words.filter((w) => w.learned)
+          .map((w) => w.id),
+      ),
       limit,
     });
     return c.json(deck);
@@ -321,16 +352,7 @@ export function createKidsApp() {
       c.env.DB,
       pid,
       (store) =>
-        store.completeLesson(
-          pid,
-          c.req.param("id"),
-          0,
-          1,
-          parsed.data.attemptId,
-          undefined,
-          true,
-          bypassFreeLimit,
-        ),
+        store.completeLesson(pid, c.req.param("id"), 0, 1, parsed.data.attemptId, undefined, true, bypassFreeLimit),
       bank,
     );
     if (!res.ok) {

@@ -2,23 +2,12 @@ import { correctSeedCopy } from "../data/seed-copy";
 import { deterministicScramble, tokenizeSentence } from "../data/lesson-tools";
 import { asc, eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
-import { CURRICULUM, VOCABULARY } from "../data/curriculum";
-import type {
-  CurriculumBank,
-  GameItem,
-  Lesson,
-  Topic,
-  VocabWord,
-} from "../data/curriculum-types";
+import { CURRICULUM, VOCABULARY } from "@tilchi-kids/domain";
+import type { CurriculumBank, GameItem, Lesson, Topic, VocabWord } from "@tilchi-kids/domain";
 import type { KidsDatabase } from "./progress";
 import { relations } from "./relations";
 import * as schema from "./schema";
-import {
-  curriculumLessonItems,
-  curriculumLessons,
-  curriculumTopics,
-  curriculumWords,
-} from "./schema";
+import { curriculumLessonItems, curriculumLessons, curriculumTopics, curriculumWords } from "./schema";
 
 export { relations };
 
@@ -119,42 +108,33 @@ async function syncSeedTopic(db: KidsDrizzleDb, nowMs: number, seedTopic: Topic)
         .onConflictDoNothing(),
     ),
     ...chunk(
-      topics.flatMap((topic) => topic.lessons).flatMap((lesson) =>
-        lesson.items.map((item, idx) => ({
-          id: item.id,
-          lessonId: lesson.id,
-          wordId: item.wordId,
-          orderIndex: idx + 1,
-          type: item.type,
-          payloadJson: item,
-          createdAt: nowMs,
-          updatedAt: nowMs,
-        })),
-      ),
+      topics
+        .flatMap((topic) => topic.lessons)
+        .flatMap((lesson) =>
+          lesson.items.map((item, idx) => ({
+            id: item.id,
+            lessonId: lesson.id,
+            wordId: item.wordId,
+            orderIndex: idx + 1,
+            type: item.type,
+            payloadJson: item,
+            createdAt: nowMs,
+            updatedAt: nowMs,
+          })),
+        ),
       10,
-    ).map((batch) =>
-      db.insert(curriculumLessonItems).values(batch).onConflictDoNothing(),
-    ),
+    ).map((batch) => db.insert(curriculumLessonItems).values(batch).onConflictDoNothing()),
   ];
 
   const [first, ...rest] = statements;
-  await db.batch([first, ...rest]);
+  if (first) await db.batch([first, ...rest]);
 }
 
 function selectCurriculumRows(db: KidsDrizzleDb) {
   return Promise.all([
-    db
-      .select()
-      .from(curriculumTopics)
-      .orderBy(asc(curriculumTopics.orderIndex), asc(curriculumTopics.id)),
-    db
-      .select()
-      .from(curriculumWords)
-      .orderBy(asc(curriculumWords.orderIndex), asc(curriculumWords.id)),
-    db
-      .select()
-      .from(curriculumLessons)
-      .orderBy(asc(curriculumLessons.orderIndex), asc(curriculumLessons.id)),
+    db.select().from(curriculumTopics).orderBy(asc(curriculumTopics.orderIndex), asc(curriculumTopics.id)),
+    db.select().from(curriculumWords).orderBy(asc(curriculumWords.orderIndex), asc(curriculumWords.id)),
+    db.select().from(curriculumLessons).orderBy(asc(curriculumLessons.orderIndex), asc(curriculumLessons.id)),
     db
       .select()
       .from(curriculumLessonItems)
@@ -185,9 +165,11 @@ export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumB
   for (const row of itemRows) {
     const list = itemsByLesson.get(row.lessonId) ?? [];
     // The transfer set contains a rose, sun and fish, not fruit.
-    list.push(row.id === "c1-1" && row.payloadJson.promptUz === "Eshit va mevalardan top"
-      ? { ...row.payloadJson, promptUz: "Eshit va rangni top" }
-      : row.payloadJson);
+    list.push(
+      row.id === "c1-1" && row.payloadJson.promptUz === "Eshit va mevalardan top"
+        ? { ...row.payloadJson, promptUz: "Eshit va rangni top" }
+        : row.payloadJson,
+    );
     itemsByLesson.set(row.lessonId, list);
   }
 
@@ -224,7 +206,7 @@ export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumB
     exampleEn: row.exampleEn,
     exampleUz: row.exampleUz,
     visual: row.visual,
-    difficulty: (row.difficulty === 2 || row.difficulty === 3 ? row.difficulty : 1),
+    difficulty: row.difficulty === 2 || row.difficulty === 3 ? row.difficulty : 1,
     tags: Array.isArray(row.tagsJson) ? row.tagsJson : [],
     imageUrl: row.imageUrl ?? null,
     audioEnUrl: row.audioEnUrl ?? null,
@@ -266,11 +248,7 @@ export async function upsertTopic(
     });
 }
 
-export async function upsertWord(
-  db: KidsDrizzleDb,
-  word: VocabWord,
-  nowMs: number = Date.now(),
-) {
+export async function upsertWord(db: KidsDrizzleDb, word: VocabWord, nowMs: number = Date.now()) {
   await db
     .insert(curriculumWords)
     .values({
@@ -339,9 +317,7 @@ export async function upsertLessonWithItems(
       },
     });
 
-  await db
-    .delete(curriculumLessonItems)
-    .where(eq(curriculumLessonItems.lessonId, lesson.id));
+  await db.delete(curriculumLessonItems).where(eq(curriculumLessonItems.lessonId, lesson.id));
 
   const rows = lesson.items.map((item, idx) => ({
     id: item.id,
@@ -367,12 +343,11 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
   if (words.length < 4) return null;
 
   const items: GameItem[] = [];
-  const pickWord = words[0];
-  const listenWord = words[1];
-  const sentenceWord1 = words[2];
+  const [pickWord, listenWord, sentenceWord1, fourthWord] = words;
+  if (!pickWord || !listenWord || !sentenceWord1 || !fourthWord) return null;
   const memoryWords = words.slice(0, 4);
-  const buildWord = words.find((w) => /^\p{L}{3,7}$/u.test(w.en)) ?? words[3];
-  const sentenceWord2 = words[words.length - 1];
+  const buildWord = words.find((w) => /^\p{L}{3,7}$/u.test(w.en)) ?? fourthWord;
+  const sentenceWord2 = words.at(-1) ?? fourthWord;
 
   const makeOptions = (target: VocabWord) => {
     const distractors = words.filter((w) => w.id !== target.id).slice(0, 3);
@@ -420,7 +395,7 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
 
   items.push({
     id: `boss-${topicId}-4`,
-    wordId: memoryWords[0].id,
+    wordId: pickWord.id,
     type: "memory_match",
     promptUz: "Xotira oʻyini: juftlarni toping!",
     pairs: memoryWords.map((w) => ({
@@ -431,7 +406,10 @@ export function buildBossLesson(bank: CurriculumBank, topicId: string): Lesson |
     })),
   });
 
-  const cleanLetters = buildWord.en.replace(/[^\p{L}]/gu, "").toUpperCase().split("");
+  const cleanLetters = buildWord.en
+    .replace(/[^\p{L}]/gu, "")
+    .toUpperCase()
+    .split("");
   items.push({
     id: `boss-${topicId}-5`,
     wordId: buildWord.id,

@@ -1,4 +1,4 @@
-import { AGE_BANDS, type AgeBand } from "../../../../api/src/learning/policy";
+import { AGE_BANDS, type AgeBand } from "@tilchi-kids/domain";
 import "./age-band.css";
 
 const labels: Record<AgeBand, string> = { "6-7": "6\u20137", "8-9": "8\u20139", "10+": "10+" };

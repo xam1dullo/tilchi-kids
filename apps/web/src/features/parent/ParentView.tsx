@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { AgeBand } from "../../../../api/src/learning/policy";
+import type { AgeBand } from "@tilchi-kids/domain";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { LanguagePicker } from "../profile/LanguagePicker";
 import { AgeBandSelector } from "../profile/AgeBandSelector";
@@ -53,7 +53,8 @@ export function ParentView({
   parentNotice,
   copiedReport,
   busy,
-  speechAllowed = false, onChangeSpeech,
+  speechAllowed = false,
+  onChangeSpeech,
   onChangeChildInput,
   onChangeGoalInput,
   onSaveSettings,
@@ -65,11 +66,15 @@ export function ParentView({
   onDeleteData,
 }: Props) {
   const { profile } = data;
-  const pausedTopic = checkpoint && data.topics.find((topic) =>
-    topic.lessons.some((lesson) => lesson.id === checkpoint.lessonId) || `boss:${topic.id}` === checkpoint.lessonId,
-  );
-  const pausedLesson = pausedTopic?.lessons.find((lesson) => lesson.id === checkpoint?.lessonId)?.titleUz
-    ?? (pausedTopic ? `${pausedTopic.titleUz} · Yakuniy sinov` : "");
+  const pausedTopic =
+    checkpoint &&
+    data.topics.find(
+      (topic) =>
+        topic.lessons.some((lesson) => lesson.id === checkpoint.lessonId) || `boss:${topic.id}` === checkpoint.lessonId,
+    );
+  const pausedLesson =
+    pausedTopic?.lessons.find((lesson) => lesson.id === checkpoint?.lessonId)?.titleUz ??
+    (pausedTopic ? `${pausedTopic.titleUz} · Yakuniy sinov` : "");
   const learnedWords = vocab.filter((word) => word.learned);
   const practice = profile.lastPractice;
   const reviewLines = reviewWords(practice, vocab);
@@ -96,23 +101,37 @@ export function ParentView({
         <div className="family-heading">
           <div>
             <h1>{t("Ota-ona paneli")}</h1>
-            <p>{t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}</p>
+            <p>
+              {t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+            </p>
           </div>
           <svg className="family-flight" aria-hidden="true" viewBox="0 0 210 108">
             <circle cx="157" cy="42" r="36" fill="var(--accent)" />
-            <path fill="var(--white)" d="M1 92a15 15 0 0 1 16-15 24 24 0 0 1 46-3 18 18 0 0 1 22 18ZM128 72a14 14 0 0 1 17-14 21 21 0 0 1 40 0 15 15 0 0 1 20 14Z"/>
-            <path fill="var(--brand)" d="M40 38 160 9 111 91 88 62Z"/>
-            <path fill="var(--ink)" d="m78 57 82-48-64 63-19 10Z"/>
-            <path fill="var(--surface-lip)" d="m78 57 82-48-72 53-11 20Z"/>
+            <path
+              fill="var(--white)"
+              d="M1 92a15 15 0 0 1 16-15 24 24 0 0 1 46-3 18 18 0 0 1 22 18ZM128 72a14 14 0 0 1 17-14 21 21 0 0 1 40 0 15 15 0 0 1 20 14Z"
+            />
+            <path fill="var(--brand)" d="M40 38 160 9 111 91 88 62Z" />
+            <path fill="var(--ink)" d="m78 57 82-48-64 63-19 10Z" />
+            <path fill="var(--surface-lip)" d="m78 57 82-48-72 53-11 20Z" />
           </svg>
         </div>
         {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
           <section className="family-totals">
             <h2>{t("Umumiy natijalar")}</h2>
             <dl className="practice-results num">
-              <div><dt>{t("Darslar")}</dt><dd>{lessons}</dd></div>
-              <div><dt>{t("Jami")} XP</dt><dd>{profile.xp}</dd></div>
-              <div><dt>{t("Ketma-ket kunlar")}</dt><dd>{profile.streakDays}</dd></div>
+              <div>
+                <dt>{t("Darslar")}</dt>
+                <dd>{lessons}</dd>
+              </div>
+              <div>
+                <dt>{t("Jami")} XP</dt>
+                <dd>{profile.xp}</dd>
+              </div>
+              <div>
+                <dt>{t("Ketma-ket kunlar")}</dt>
+                <dd>{profile.streakDays}</dd>
+              </div>
             </dl>
             {vocab.length > 0 && <span>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</span>}
           </section>
@@ -124,16 +143,28 @@ export function ParentView({
         <LanguagePicker locale={locale} t={t} />
         <label className="parent-field">
           {t("Oʻrganiladigan til")}
-          <select className="lang-select" value={course} disabled={busy}
-            onChange={e => {
+          <select
+            className="lang-select"
+            value={course}
+            disabled={busy}
+            onChange={(e) => {
               const next = e.target.value === "ru" ? "ru" : "en";
-              if (data.signedIn && profile && (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)) {
+              if (
+                data.signedIn &&
+                profile &&
+                (childInput !== profile.childName || goalInput !== profile.dailyGoalMin)
+              ) {
                 setPendingCourse(next);
                 return;
               }
               switchCourse(next, "parent");
-            }}>
-            {(["en", "ru"] as const).map(id => <option key={id} value={id}>{t(courseName[id])}</option>)}
+            }}
+          >
+            {(["en", "ru"] as const).map((id) => (
+              <option key={id} value={id}>
+                {t(courseName[id])}
+              </option>
+            ))}
           </select>
         </label>
       </section>
@@ -145,9 +176,10 @@ export function ParentView({
               <h2>{t("Tugallanmagan dars")}</h2>
               {pausedLesson && <strong>{t(pausedLesson)}</strong>}
               <p className="num">
-                {t(checkpoint.inReview ? "Takrorlash" : "Dars qadami")}{" "}
-                {checkpoint.step + 1}/{checkpoint.inReview ? checkpoint.reviewIds.length : checkpoint.itemIds.length}
-                {" · "}{t(`${checkpoint.drops} tomchi`)}
+                {t(checkpoint.inReview ? "Takrorlash" : "Dars qadami")} {checkpoint.step + 1}/
+                {checkpoint.inReview ? checkpoint.reviewIds.length : checkpoint.itemIds.length}
+                {" · "}
+                {t(`${checkpoint.drops} tomchi`)}
               </p>
               <p>{t("Shu qurilmada xaritadan davom etish mumkin. Natija dars tugagach hisobotga qoʻshiladi.")}</p>
               {onOpenMap && (
@@ -168,11 +200,18 @@ export function ParentView({
               ) : (
                 <>
                   <h2>{t("Farzandingiz qanday oʻrganadi?")}</h2>
-                  <p>{t("Bola soʻzni tinglab, rasmni topadi. Darsdan soʻng mustaqil javoblar sonini shu yerda koʻrasiz.")}</p>
+                  <p>
+                    {t(
+                      "Bola soʻzni tinglab, rasmni topadi. Darsdan soʻng mustaqil javoblar sonini shu yerda koʻrasiz.",
+                    )}
+                  </p>
                 </>
               )}
 
-              <h3><IconBook />{t("Uyda birga mashq qiling")}</h3>
+              <h3>
+                <IconBook />
+                {t("Uyda birga mashq qiling")}
+              </h3>
               {reviewLines.length > 0 ? (
                 <>
                   <p>{t("Gapni birga ayting. Soʻng boladan shu soʻzga mos boshqa rasm topishini soʻrang.")}</p>
@@ -190,9 +229,17 @@ export function ParentView({
                   {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Gapni birga oʻqib koʻring.")}</p>}
                 </>
               ) : practice && practice.independent > 0 && !practice.assisted && !practice.missed ? (
-                <p>{t("Farzandingiz barcha javoblarni mustaqil topdi. Endi u sizga darsdagi bir soʻzni oʻrgatsin. Siz esa shu soʻzga mos rasmni toping.")}</p>
+                <p>
+                  {t(
+                    "Farzandingiz barcha javoblarni mustaqil topdi. Endi u sizga darsdagi bir soʻzni oʻrgatsin. Siz esa shu soʻzga mos rasmni toping.",
+                  )}
+                </p>
               ) : practice ? (
-                <p>{t("Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.")}</p>
+                <p>
+                  {t(
+                    "Lugʻatdan bitta tanish soʻzni tanlang. Avval rasmni koʻrsating, keyin soʻzni aytib berishini soʻrang.",
+                  )}
+                </p>
               ) : (
                 <p>
                   {t("Farzandingizga")} <strong lang={course}>{course === "ru" ? "«красный»" : "«red»"}</strong>{" "}
@@ -223,7 +270,9 @@ export function ParentView({
                   >
                     {t("Telegram uchun nusxalash")}
                   </button>
-                  <span role="status">{t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}</span>
+                  <span role="status">
+                    {t(copiedReport ? "Hisobot nusxalandi." : "Hisobotga bolaning ismi kiritilmaydi.")}
+                  </span>
                   {copyFailed && (
                     <label className="parent-field">
                       {t("Hisobotni quyidan nusxalang.")}
@@ -242,7 +291,9 @@ export function ParentView({
               <IconCertificate size={36} />
               <h2>{t("Tilchi Kids Sertifikati")}</h2>
               <p className="cert-name">{profile.childName}</p>
-              <p>{t(language)} · {t(rank)} · {profile.xp} XP</p>
+              <p>
+                {t(language)} · {t(rank)} · {profile.xp} XP
+              </p>
               {vocab.length > 0 && <p>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</p>}
               <button type="button" className="btn btn-green" onClick={() => window.print()}>
                 {t("Sertifikatni chop etish")}
@@ -264,7 +315,9 @@ export function ParentView({
                   <p role="alert">{t("Google orqali kirib boʻlmadi. Qayta urinib koʻring.")}</p>
                 )}
                 {data.googleEnabled ? (
-                  <a className="btn btn-blue" href={kidsApi.googleLogin}>{t("Google orqali kirish")}</a>
+                  <a className="btn btn-blue" href={kidsApi.googleLogin}>
+                    {t("Google orqali kirish")}
+                  </a>
                 ) : (
                   <p role="status">{t("Google orqali kirish hozircha sozlanmagan.")}</p>
                 )}
@@ -285,8 +338,16 @@ export function ParentView({
                   </label>
                   <label className="parent-field">
                     {t("Kunlik mashq maqsadi")}
-                    <select className="input" value={goalInput} onChange={(e) => onChangeGoalInput(Number(e.target.value))}>
-                      {[10, 15, 20].map((n) => <option key={n} value={n}>{t(`${n} daqiqa`)}</option>)}
+                    <select
+                      className="input"
+                      value={goalInput}
+                      onChange={(e) => onChangeGoalInput(Number(e.target.value))}
+                    >
+                      {[10, 15, 20].map((n) => (
+                        <option key={n} value={n}>
+                          {t(`${n} daqiqa`)}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <button type="submit" disabled={busy || !childInput.trim()} className="btn btn-blue">
@@ -302,41 +363,81 @@ export function ParentView({
           </section>
 
           <section className="family-block family-paper">
-            {onChangeSpeech && <>
-              <h2><IconMic />{t("Talaffuz va maxfiylik")}</h2>
-              <strong role="status">{t(speechAllowed ? "Tashqi nutq xizmati yoqilgan" : "Tashqi nutq xizmati oʻchiq")}</strong>
-              <p>{t("Talaffuzni tekshirish uchun brauzer ovozni tashqi xizmatga yuborishi mumkin. Bu sozlama shu brauzerda ikkala kursga amal qiladi.")}</p>
-              <button type="button" className="btn btn-surface" aria-pressed={speechAllowed}
-                onClick={() => onChangeSpeech(!speechAllowed)}>
-                {t(speechAllowed ? "Faqat qurilmada yozish" : "Talaffuzni tekshirishga ruxsat berish")}
-              </button>
-            </>}
-            <a className="family-policy" href="/privacy.html"><IconLock size={20} />{t("Maxfiylik siyosati")}</a>
+            {onChangeSpeech && (
+              <>
+                <h2>
+                  <IconMic />
+                  {t("Talaffuz va maxfiylik")}
+                </h2>
+                <strong role="status">
+                  {t(speechAllowed ? "Tashqi nutq xizmati yoqilgan" : "Tashqi nutq xizmati oʻchiq")}
+                </strong>
+                <p>
+                  {t(
+                    "Talaffuzni tekshirish uchun brauzer ovozni tashqi xizmatga yuborishi mumkin. Bu sozlama shu brauzerda ikkala kursga amal qiladi.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-surface"
+                  aria-pressed={speechAllowed}
+                  onClick={() => onChangeSpeech(!speechAllowed)}
+                >
+                  {t(speechAllowed ? "Faqat qurilmada yozish" : "Talaffuzni tekshirishga ruxsat berish")}
+                </button>
+              </>
+            )}
+            <a className="family-policy" href="/privacy.html">
+              <IconLock size={20} />
+              {t("Maxfiylik siyosati")}
+            </a>
           </section>
 
           <section className="family-block family-faq">
             <h2>{t("Ota-onalar savollari")}</h2>
             <details>
               <summary>{t("Oʻyin kimga mos?")}</summary>
-              <p>{t("Darslar 6 yoshdan 10 yoshgacha boʻlgan bolalarga moʻljallangan. Oʻqishni endi oʻrganayotgan bolaga birinchi darsda yonida oʻtirib yordam bering.")}</p>
+              <p>
+                {t(
+                  "Darslar 6 yoshdan 10 yoshgacha boʻlgan bolalarga moʻljallangan. Oʻqishni endi oʻrganayotgan bolaga birinchi darsda yonida oʻtirib yordam bering.",
+                )}
+              </p>
             </details>
             <details>
               <summary>{t("Nechta dars bepul?")}</summary>
               <p>{t(`Bepul rejada har bir til uchun kuniga ${data.freeDailyLimit} ta yangi dars oʻtish mumkin.`)}</p>
-              {data.remainingFreeLessons !== null && <p>{t(`Bugun ${data.remainingFreeLessons} ta yangi dars qoldi.`)}</p>}
+              {data.remainingFreeLessons !== null && (
+                <p>{t(`Bugun ${data.remainingFreeLessons} ta yangi dars qoldi.`)}</p>
+              )}
             </details>
             <details>
               <summary>{t("Haftalik hisobot qanday hisoblanadi?")}</summary>
-              <p>{t("Bugun va undan oldingi 6 kunda tugatilgan darslar hisobga olinadi. Bir darsni qayta tugatsangiz, u ham sanaladi. Bir xil soʻz esa faqat bir marta sanaladi.")}</p>
-              <p>{t("Haftalarni solishtirish uchun har ikki davrda ham kamida 2 kun mashq qilish va 8 ta savolga javob berish kerak. Mustaqil javoblar ulushi birinchi urinishlar asosida hisoblanadi.")}</p>
+              <p>
+                {t(
+                  "Bugun va undan oldingi 6 kunda tugatilgan darslar hisobga olinadi. Bir darsni qayta tugatsangiz, u ham sanaladi. Bir xil soʻz esa faqat bir marta sanaladi.",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Haftalarni solishtirish uchun har ikki davrda ham kamida 2 kun mashq qilish va 8 ta savolga javob berish kerak. Mustaqil javoblar ulushi birinchi urinishlar asosida hisoblanadi.",
+                )}
+              </p>
             </details>
             <details>
               <summary>{t("Mikrofon kerakmi?")}</summary>
-              <p>{t("Tinglash va rasm tanlash uchun mikrofon kerak emas. Nutqni tanish uchun ruxsat bersangiz, brauzer ovozni tashqi xizmatga yuborishi mumkin.")}</p>
+              <p>
+                {t(
+                  "Tinglash va rasm tanlash uchun mikrofon kerak emas. Nutqni tanish uchun ruxsat bersangiz, brauzer ovozni tashqi xizmatga yuborishi mumkin.",
+                )}
+              </p>
             </details>
             <details>
               <summary>{t("Natijalar qayerda saqlanadi?")}</summary>
-              <p>{t("Natijalar serverda saqlanadi. Mehmon profilini brauzerdagi cookie orqali aniqlaymiz. Cookie oʻchirilsa, mehmon profiliga kirish yoʻqolishi mumkin.")}</p>
+              <p>
+                {t(
+                  "Natijalar serverda saqlanadi. Mehmon profilini brauzerdagi cookie orqali aniqlaymiz. Cookie oʻchirilsa, mehmon profiliga kirish yoʻqolishi mumkin.",
+                )}
+              </p>
             </details>
           </section>
 
@@ -378,7 +479,10 @@ export function ParentView({
           confirmLabel={t("Oʻchirish")}
           cancelLabel={t("Bekor qilish")}
           onCancel={() => setConfirmDelete(false)}
-          onConfirm={() => { setConfirmDelete(false); onDeleteData(); }}
+          onConfirm={() => {
+            setConfirmDelete(false);
+            onDeleteData();
+          }}
         />
       )}
     </section>

@@ -4,12 +4,11 @@ import { IconCheck, IconNext, IconPlay, IconSpeaker, IconStar } from "../../icon
 import { speakEnglish, stopSpeech } from "../../sound";
 import "./first-word.css";
 
-const fruits = [
-  { id: "banana", uz: "Banan", en: "Banana", ru: "Банан", hint: "Uzun, sariq mevani top." },
-  { id: "apple", uz: "Olma", en: "Apple", ru: "Яблоко", hint: "Qizil mevani top." },
-  { id: "lemon", uz: "Limon", en: "Lemon", ru: "Лимон", hint: "Nordon, sariq mevani top." },
-];
-const rounds = [fruits[1], fruits[2], fruits[0]];
+const banana = { id: "banana", uz: "Banan", en: "Banana", ru: "Банан", hint: "Uzun, sariq mevani top." };
+const apple = { id: "apple", uz: "Olma", en: "Apple", ru: "Яблоко", hint: "Qizil mevani top." };
+const lemon = { id: "lemon", uz: "Limon", en: "Lemon", ru: "Лимон", hint: "Nordon, sariq mevani top." };
+const fruits = [banana, apple, lemon];
+const rounds = [apple, lemon, banana];
 
 type Props = {
   t: (text: string) => string;
@@ -27,7 +26,7 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
   const finish = useRef<HTMLHeadingElement>(null);
   const advancing = useRef(false);
   const target = rounds[round];
-  const solved = choice === target.id;
+  const solved = choice === target?.id;
   const last = round === rounds.length - 1;
   const complete = last && solved;
   const count = round + Number(solved);
@@ -61,9 +60,11 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
           <IconStar filled size={40} />
           <IconStar filled size={28} />
         </div>
-        <h3 ref={finish} tabIndex={-1} id="demo-finish">{t("Uchalasini ham topding!")}</h3>
+        <h3 ref={finish} tabIndex={-1} id="demo-finish">
+          {t("Uchalasini ham topding!")}
+        </h3>
         <div className="first-word-recap">
-          {rounds.map(fruit => (
+          {rounds.map((fruit) => (
             <span key={fruit.id} lang={course}>
               <img src={`/art/fruit/${fruit.id}.webp`} width="48" height="48" alt={t(fruit.uz)} lang="uz" />
               {fruit[course]}
@@ -71,7 +72,8 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
           ))}
         </div>
         <button type="button" className="btn btn-green btn-full first-word-start" onClick={onStart} disabled={disabled}>
-          <IconPlay />{t(returnAction ?? "Darsga oʻtish")}
+          <IconPlay />
+          {t(returnAction ?? "Darsga oʻtish")}
         </button>
         {errorMsg && <span role="alert">{t(errorMsg)}</span>}
         <button type="button" className="btn first-word-next" onClick={advance} disabled={disabled}>
@@ -86,21 +88,36 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
       <div className="first-word-score">
         <strong>{t("Mevani top")}</strong>
         <span role="img" aria-label={t(`3 ta yulduzdan ${count} tasi`)}>
-          {rounds.map(({ id }, index) => <IconStar key={id} filled={index < count} />)}
+          {rounds.map(({ id }, index) => (
+            <IconStar key={id} filled={index < count} />
+          ))}
         </span>
       </div>
-      <button ref={listen} type="button" className="first-word-listen" onClick={() => {
-        setSilent(false);
-        speakEnglish(target[course], false, () => setSilent(true));
-      }}>
+      <button
+        ref={listen}
+        type="button"
+        className="first-word-listen"
+        onClick={() => {
+          setSilent(false);
+          if (target) speakEnglish(target[course], false, () => setSilent(true));
+        }}
+      >
         <IconSpeaker size={30} />
-        <span lang={course}>{target[course]}</span>
+        <span lang={course}>{target?.[course]}</span>
       </button>
       {silent && <span aria-live="polite">{t("Ovoz chiqmadi. Soʻzni oʻqib koʻr.")}</span>}
       <div className="first-word-fruit">
         {fruits.map(({ id, uz }) => (
-          <button key={id} type="button" data-fruit={id} aria-pressed={choice === id}
-            aria-disabled={solved} onClick={() => { if (!solved) setChoice(id); }}>
+          <button
+            key={id}
+            type="button"
+            data-fruit={id}
+            aria-pressed={choice === id}
+            aria-disabled={solved}
+            onClick={() => {
+              if (!solved) setChoice(id);
+            }}
+          >
             <img loading="lazy" src={`/art/fruit/${id}.webp`} width="96" height="96" alt="" />
             {t(uz)}
             {solved && choice === id && <IconCheck size={20} />}
@@ -109,8 +126,11 @@ export function FirstWord({ t, onStart, returnAction, disabled, errorMsg }: Prop
       </div>
       <div className="first-word-result">
         <span role="status">
-          {solved ? t("Toʻgʻri!")
-            : choice ? t("Yana urinib koʻr! " + target.hint) : t("Soʻzni tingla va rasmni tanla.")}
+          {solved
+            ? t("Toʻgʻri!")
+            : choice
+              ? t("Yana urinib koʻr! " + (target?.hint ?? ""))
+              : t("Soʻzni tingla va rasmni tanla.")}
         </span>
         {solved && (
           <button type="button" className="btn btn-green first-word-next" onClick={advance}>

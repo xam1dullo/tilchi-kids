@@ -1,3 +1,4 @@
+// Shared pure-TS learning domain. No React, DOM, storage, or D1.
 export {
   AGE_BANDS,
   LEARNING_GAMES,
@@ -26,3 +27,16 @@ export {
   type LearningFields,
   type NormalizedSnapshot,
 } from "./snapshot";
+
+export {
+  CURRICULUM,
+  VOCABULARY,
+  type ChoiceOption,
+  type CurriculumBank,
+  type GameItem,
+  type GameType,
+  type Lesson,
+  type MatchPair,
+  type Topic,
+  type VocabWord,
+} from "./curriculum";

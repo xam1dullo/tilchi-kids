@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBossLesson, tokenizeSentence } from "../db/curriculum-repo";
 import { KidsStore } from "../store";
-import { CURRICULUM, VOCABULARY, type GameItem } from "./curriculum";
+import { CURRICULUM, VOCABULARY, type GameItem } from "@tilchi-kids/domain";
 import { russianBank } from "./russian";
 
 const seed = { topics: CURRICULUM, vocabulary: VOCABULARY };
@@ -27,8 +27,8 @@ function answer(item: GameItem) {
         sets.push(item.review.options);
       }
       for (const options of sets) {
-        expect(options.some(o => o.id === item.correctOptionId)).toBe(true);
-        expect(new Set(options.map(o => o.speakText)).size).toBe(options.length);
+        expect(options.some((o) => o.id === item.correctOptionId)).toBe(true);
+        expect(new Set(options.map((o) => o.speakText)).size).toBe(options.length);
         for (const option of options) checkRussian(option.speakText);
       }
       return item.correctOptionId;
@@ -53,10 +53,10 @@ function answer(item: GameItem) {
 
 describe("Russian course", () => {
   it("preserves progress IDs and supplies independent readings, examples and sounds", () => {
-    expect(russian.vocabulary.map(w => w.id)).toEqual(VOCABULARY.map(w => w.id));
-    expect(russian.topics.map(t => t.id)).toEqual(CURRICULUM.map(t => t.id));
-    expect(russian.vocabulary[0].en).toBe("Красный");
-    expect(VOCABULARY[0].en).toBe("Red");
+    expect(russian.vocabulary.map((w) => w.id)).toEqual(VOCABULARY.map((w) => w.id));
+    expect(russian.topics.map((t) => t.id)).toEqual(CURRICULUM.map((t) => t.id));
+    expect(russian.vocabulary[0]?.en).toBe("Красный");
+    expect(VOCABULARY[0]?.en).toBe("Red");
     for (const word of russian.vocabulary) {
       checkRussian(word.en);
       checkRussian(word.exampleEn);
@@ -64,9 +64,9 @@ describe("Russian course", () => {
     }
     const withAudio = russianBank({
       topics: CURRICULUM,
-      vocabulary: VOCABULARY.map(w => ({ ...w, audioEnUrl: "/en.mp3", sentenceAudioEnUrl: "/sentence.mp3" })),
+      vocabulary: VOCABULARY.map((w) => ({ ...w, audioEnUrl: "/en.mp3", sentenceAudioEnUrl: "/sentence.mp3" })),
     });
-    expect(withAudio.vocabulary.some(w => w.audioEnUrl || w.sentenceAudioEnUrl)).toBe(false);
+    expect(withAudio.vocabulary.some((w) => w.audioEnUrl || w.sentenceAudioEnUrl)).toBe(false);
   });
 
   it("keeps every exercise playable including transfer prompts and generated challenges", () => {
@@ -75,9 +75,9 @@ describe("Russian course", () => {
       checkRussian(topic.titleEn);
       expect(topic.descriptionUz).not.toMatch(/ingliz/i);
       const source = CURRICULUM[topicIndex];
-      expect(topic.lessons.map(l => l.id)).toEqual(source.lessons.map(l => l.id));
+      expect(topic.lessons.map((l) => l.id)).toEqual(source?.lessons.map((l) => l.id));
       topic.lessons.forEach((lesson, index) => {
-        expect(lesson.items.map(i => i.id)).toEqual(source.lessons[index].items.map(i => i.id));
+        expect(lesson.items.map((i) => i.id)).toEqual(source?.lessons[index]?.items.map((i) => i.id));
       });
       const boss = buildBossLesson(russian, topic.id);
       expect(boss).toBeTruthy();
@@ -95,14 +95,18 @@ describe("Russian course", () => {
   });
 
   it("uses different matching examples to review the same colour", () => {
-    const first = russian.topics[0].lessons[0].items[1];
+    const first = russian.topics[0]?.lessons[0]?.items[1];
+    if (!first) throw new Error("expected the first lesson item");
     expect(first).toMatchObject({
-      type: "listen_pick", speakText: "Найди красный фрукт.", correctOptionId: "red",
-      promptUz: "Eshit va rangni top", review: { speakText: "Где красный цвет?" },
+      type: "listen_pick",
+      speakText: "Найди красный фрукт.",
+      correctOptionId: "red",
+      promptUz: "Eshit va rangni top",
+      review: { speakText: "Где красный цвет?" },
     });
     if (first.type === "listen_pick") {
-      expect(first.options.find(o => o.id === "red")?.speakText).toBe("Красное яблоко");
-      expect(first.review?.options.find(o => o.id === "red")?.speakText).toBe("Красная роза");
+      expect(first.options.find((o) => o.id === "red")?.speakText).toBe("Красное яблоко");
+      expect(first.review?.options.find((o) => o.id === "red")?.speakText).toBe("Красная роза");
     }
   });
 

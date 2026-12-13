@@ -1,6 +1,6 @@
 import { desc, sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { GameItem, GameType } from "../data/curriculum-types";
+import type { GameItem, GameType } from "@tilchi-kids/domain";
 
 export const PLANS = ["free", "premium"] as const;
 export type Plan = (typeof PLANS)[number];
@@ -213,10 +213,7 @@ export const childWordMastery = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.ownerId, table.wordId] }),
-    check(
-      "child_word_mastery_level_check",
-      sql`${table.level} IN ('new', 'learning', 'familiar', 'mastered')`,
-    ),
+    check("child_word_mastery_level_check", sql`${table.level} IN ('new', 'learning', 'familiar', 'mastered')`),
     index("child_word_mastery_due_idx").on(table.ownerId, table.nextReviewAt),
   ],
 );

@@ -1,25 +1,20 @@
-import type { AgeBand, ProgressionStage } from "../../api/src/learning/policy";
+import type { AgeBand, ProgressionStage } from "@tilchi-kids/domain";
 import { course, coursePath } from "./course";
 
 export function requestId() {
-  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
-    byte => byte.toString(16).padStart(2, "0")).join("");
+  return (
+    crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("")
+  );
 }
 
 const API_URL =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
 
 export type PracticePhase = "first" | "helped" | "reveal" | "retry" | "review" | "review_helped";
 
 export type GameType =
-  | "learn_card"
-  | "picture_pick"
-  | "listen_pick"
-  | "match_pair"
-  | "word_build"
-  | "sentence_build"
-  | "memory_match";
+  "learn_card" | "picture_pick" | "listen_pick" | "match_pair" | "word_build" | "sentence_build" | "memory_match";
 
 export type ReviewRating = "again" | "hard" | "easy";
 export type MasteryLevel = "new" | "learning" | "familiar" | "mastered";
@@ -236,11 +231,12 @@ async function request<T>(path: string, init?: RequestInit, selected = course): 
 
 let pendingSession: Promise<{ googleEnabled: boolean }> | undefined;
 function session() {
-  return pendingSession ??= request<{ googleEnabled: boolean }>("/v1/auth/session", { method: "POST" })
-    .catch((error) => {
+  return (pendingSession ??= request<{ googleEnabled: boolean }>("/v1/auth/session", { method: "POST" }).catch(
+    (error) => {
       pendingSession = undefined;
       throw error;
-    });
+    },
+  ));
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -264,14 +260,14 @@ export const kidsApi = {
     if ((result.course ?? "en") !== course) throw new Error("course_unavailable");
     return { ...result, googleEnabled: (await session()).googleEnabled };
   },
-  get googleLogin() { return `${API_URL}${coursePath("/v1/auth/google/start")}`; },
+  get googleLogin() {
+    return `${API_URL}${coursePath("/v1/auth/google/start")}`;
+  },
   logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
   deleteAccount: () => req<{ ok: boolean }>("/v1/account/delete", { method: "POST" }),
   getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
-  getLesson: (id: string) =>
-    req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
-  getBossLesson: (topicId: string) =>
-    req<{ lesson: LessonDetail }>(`/v1/topics/${encodeURIComponent(topicId)}/boss`),
+  getLesson: (id: string) => req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
+  getBossLesson: (topicId: string) => req<{ lesson: LessonDetail }>(`/v1/topics/${encodeURIComponent(topicId)}/boss`),
   saveMemoryRound: (topicId: string, pairs: number) =>
     req<{ best: number }>("/v1/mini-games/memory", {
       method: "POST",
@@ -284,7 +280,10 @@ export const kidsApi = {
     params.set("limit", String(limit));
     return req<{ cards: TrainingCard[]; dueCount: number }>(`/v1/training/cards?${params.toString()}`);
   },
-  submitTrainingReview: (reviews: Array<{ wordId: string; rating: ReviewRating }>, submissionId: string = requestId()) =>
+  submitTrainingReview: (
+    reviews: Array<{ wordId: string; rating: ReviewRating }>,
+    submissionId: string = requestId(),
+  ) =>
     req<{
       ok: true;
       xpEarned: number;
@@ -294,13 +293,7 @@ export const kidsApi = {
       method: "POST",
       body: JSON.stringify({ reviews, submissionId }),
     }),
-  checkItem: (
-    lessonId: string,
-    itemId: string,
-    answer: string,
-    attemptId: string,
-    phase: PracticePhase,
-  ) =>
+  checkItem: (lessonId: string, itemId: string, answer: string, attemptId: string, phase: PracticePhase) =>
     req<{
       ok: true;
       correct: boolean;

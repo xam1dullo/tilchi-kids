@@ -6,18 +6,22 @@
     "dev": "wrangler dev --env dev --port 8789",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "wrangler:types": "wrangler types",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@tilchi-kids/domain": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "4.13.14",
-    "zod": "4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@tilchi-kids/config": "workspace:*",
     "@types/node": "22.20.5",
     "drizzle-kit": "1.0.0-rc.6",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12",
-    "wrangler": "4.172.1"
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
   }
 }

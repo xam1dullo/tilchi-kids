@@ -10,9 +10,7 @@ const playbackStartTimeoutMs = 2000;
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   const Ctx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
+    window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
   try {
     if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
@@ -37,9 +35,9 @@ export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
       ? [392]
       : kind === "ok"
         ? [523.25, 659.25]
-      : kind === "win"
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : [260, 210];
+        : kind === "win"
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : [260, 210];
 
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();
@@ -59,13 +57,13 @@ export function playTone(kind: "tap" | "ok" | "bad" | "win", muted: boolean) {
 // the latch click, then a C major arpeggio lands on the sticker reveal.
 const chestNotes = [
   // offset, Hz, peak gain, duration
-  [0.10, 780, 0.034, 0.052],
+  [0.1, 780, 0.034, 0.052],
   [0.11, 1900, 0.017, 0.068],
   [0.34, 523.25, 0.057, 0.28],
   [0.46, 659.25, 0.052, 0.29],
   [0.59, 783.99, 0.048, 0.28],
-  [0.80, 1046.50, 0.055, 0.34],
-  [0.80, 2104, 0.011, 0.17],
+  [0.8, 1046.5, 0.055, 0.34],
+  [0.8, 2104, 0.011, 0.17],
 ] as const;
 
 export function playChest(muted: boolean): () => void {
@@ -218,12 +216,7 @@ function playSpeech(
   return synthesize();
 }
 
-export function speakEnglish(
-  text: string,
-  slow = false,
-  onFailure?: () => void,
-  audioUrl?: string | null,
-): boolean {
+export function speakEnglish(text: string, slow = false, onFailure?: () => void, audioUrl?: string | null): boolean {
   return playSpeech(text, slow, audioUrl, onFailure);
 }
 
@@ -279,9 +272,18 @@ export function normalizeSpokenWord(text: string): string {
 
 // Speech services often transcribe a spoken number as a digit.
 const numberAliases = new Map(
-  ["one один", "two два", "three три", "four четыре", "five пять",
-    "six шесть", "seven семь", "eight восемь", "nine девять", "ten десять"]
-    .flatMap((names, i) => names.split(" ").map(name => [name, String(i + 1)] as const)),
+  [
+    "one один",
+    "two два",
+    "three три",
+    "four четыре",
+    "five пять",
+    "six шесть",
+    "seven семь",
+    "eight восемь",
+    "nine девять",
+    "ten десять",
+  ].flatMap((names, i) => names.split(" ").map((name) => [name, String(i + 1)] as const)),
 );
 
 export function matchesSpokenWord(transcript: string, target: string): boolean {
@@ -290,7 +292,7 @@ export function matchesSpokenWord(transcript: string, target: string): boolean {
   if (!spoken || !expected) return false;
   if (` ${spoken} `.includes(` ${expected} `)) return true;
   const digit = numberAliases.get(expected);
-  if (digit) return transcript.split("\n").some(value => value.trim().replace(/[.!?]+$/, "") === digit);
+  if (digit) return transcript.split("\n").some((value) => value.trim().replace(/[.!?]+$/, "") === digit);
   if (!/^[a-z]+$/.test(expected)) return false;
   const tokens = spoken.split(" ");
   // Allow plural/singular close match for young learners (e.g. "apples" vs "apple")
@@ -325,7 +327,8 @@ export function listenForEnglishWord(callbacks: {
     const parts: string[] = [];
     if (first) {
       for (let i = 0; i < first.length; i++) {
-        if (first[i]?.transcript) parts.push(first[i].transcript);
+        const transcript = first[i]?.transcript;
+        if (transcript) parts.push(transcript);
       }
     }
     callbacks.onResult(parts.join("\n"));

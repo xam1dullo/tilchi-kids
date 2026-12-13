@@ -21,7 +21,13 @@ const pictures = [
     <path d="M117 19V153H27ZM129 49 210 153H129Z" stroke="#1466db" strokeLinejoin="round" strokeWidth="6" />
     <path d="M12 168H228L198 204Q191 212 180 212H60Q49 212 42 204Z" />
   </g>,
-  <path fill="#ffda12" stroke="#ffda12" strokeWidth="12" strokeLinejoin="round" d="M120 18 150 83 222 92 169 141 183 213 120 177 57 213 71 141 18 92 90 83Z" />,
+  <path
+    fill="#ffda12"
+    stroke="#ffda12"
+    strokeWidth="12"
+    strokeLinejoin="round"
+    d="M120 18 150 83 222 92 169 141 183 213 120 177 57 213 71 141 18 92 90 83Z"
+  />,
 ];
 
 const palette: Theme[] = ["berry", "ocean", "garden"];
@@ -45,7 +51,9 @@ export function Probe({ id, course = "en", kind, onClose, onFinish }: ProbeProps
     <main className="probe-screen" lang="uz">
       <header className="probe-top">
         <span aria-live="polite">{kind === "recall" && `${index + 1} / ${pictures.length}`}</span>
-        <button type="button" onClick={onClose}>Toʻxtatish</button>
+        <button type="button" onClick={onClose}>
+          Toʻxtatish
+        </button>
       </header>
       {kind === "theme" ? (
         <section className="probe-content">
@@ -55,8 +63,16 @@ export function Probe({ id, course = "en", kind, onClose, onFinish }: ProbeProps
             {palette.map((_, position) => {
               const theme = palette[(id + position) % palette.length];
               return (
-                <button key={theme} type="button" data-theme={theme} className="probe-example"
-                  aria-label={`${position + 1}-rasm`} onClick={() => onFinish(theme)}>
+                <button
+                  key={theme}
+                  type="button"
+                  data-theme={theme}
+                  className="probe-example"
+                  aria-label={`${position + 1}-rasm`}
+                  onClick={() => {
+                    if (theme) onFinish(theme);
+                  }}
+                >
                   <svg viewBox="0 0 180 140" aria-hidden="true">
                     <circle cx="118" cy="45" r="26" fill="var(--leaf-light)" />
                     <path d="M0 94Q52 34 124 95L180 116V140H0Z" fill="var(--paper-deep)" />
@@ -73,8 +89,12 @@ export function Probe({ id, course = "en", kind, onClose, onFinish }: ProbeProps
           <h2>Kuzatuvchi uchun</h2>
           <p>Bola rangni yordamsiz toʻgʻri aytdimi?</p>
           <div className="probe-controls">
-            <button type="button" onClick={() => record(1)}>Ha</button>
-            <button type="button" onClick={() => record(0)}>Yoʻq</button>
+            <button type="button" onClick={() => record(1)}>
+              Ha
+            </button>
+            <button type="button" onClick={() => record(0)}>
+              Yoʻq
+            </button>
           </div>
         </section>
       ) : (

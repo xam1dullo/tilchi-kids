@@ -1,8 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { CURRICULUM } from "../../../../api/src/data/curriculum";
+import { CURRICULUM } from "@tilchi-kids/domain";
 import {
-  biography, defaultLearner, firstTopic, forgetLearner, hobbies, interests, introTopicIds,
-  loadLearner, saveLearner, validNickname,
+  biography,
+  defaultLearner,
+  firstTopic,
+  forgetLearner,
+  hobbies,
+  interests,
+  introTopicIds,
+  loadLearner,
+  saveLearner,
+  validNickname,
 } from "./profile";
 
 const saved = { ...defaultLearner, nickname: "Quyosh", interest: "sea", hobby: "building" };
@@ -10,18 +18,22 @@ const data = new Map<string, string>();
 beforeEach(() => {
   data.clear();
   vi.stubGlobal("localStorage", {
-    getItem: data.get.bind(data), setItem: data.set.bind(data), removeItem: data.delete.bind(data),
+    getItem: data.get.bind(data),
+    setItem: data.set.bind(data),
+    removeItem: data.delete.bind(data),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
 
 it("uses both choices to select existing topics, with the two direct matches first", () => {
-  const ids = CURRICULUM.map(topic => topic.id);
+  const ids = CURRICULUM.map((topic) => topic.id);
   expect(introTopicIds(saved).slice(0, 2)).toEqual(["topic-sea", "topic-shapes"]);
   for (const interest of interests) {
     for (const hobby of hobbies) {
       const topics = introTopicIds({ ...saved, interest: interest.id, hobby: hobby.id });
-      expect(firstTopic({ ...saved, interest: interest.id, hobby: hobby.id })).toBe(CURRICULUM.find(topic => topic.id === topics[0])?.titleUz);
+      expect(firstTopic({ ...saved, interest: interest.id, hobby: hobby.id })).toBe(
+        CURRICULUM.find((topic) => topic.id === topics[0])?.titleUz,
+      );
       expect(topics.slice(0, 2)).toEqual([interest.topic, hobby.topic]);
       expect(new Set(topics).size).toBe(topics.length);
       expect(ids).toEqual(expect.arrayContaining(topics));
@@ -52,20 +64,26 @@ it("accepts optional short nicknames in either script", () => {
 it("reads hyphen and en-dash ages as the same passport value", () => {
   saveLearner("a", saved);
   const [key] = data.keys();
-  data.set(key, JSON.stringify({ ...saved, age: "6-7" }));
+  data.set(key ?? "", JSON.stringify({ ...saved, age: "6-7" }));
   expect(loadLearner("a")?.age).toBe("6\u20137");
-  data.set(key, JSON.stringify({ ...saved, age: "8\u20139" }));
+  data.set(key ?? "", JSON.stringify({ ...saved, age: "8\u20139" }));
   expect(loadLearner("a")?.age).toBe("8\u20139");
 });
 
 it("ignores damaged or unsupported profiles", () => {
   saveLearner("a", saved);
   const [key] = data.keys();
-  data.set(key, "{");
+  data.set(key ?? "", "{");
   expect(loadLearner("a")).toBeUndefined();
-  for (const bad of [{ hero: "__proto__" }, { theme: "constructor" }, { nickname: 5 },
-    { interest: "x" }, { hobby: "x" }, { age: "x" }]) {
-    data.set(key, JSON.stringify({ ...saved, ...bad }));
+  for (const bad of [
+    { hero: "__proto__" },
+    { theme: "constructor" },
+    { nickname: 5 },
+    { interest: "x" },
+    { hobby: "x" },
+    { age: "x" },
+  ]) {
+    data.set(key ?? "", JSON.stringify({ ...saved, ...bad }));
     expect(loadLearner("a")).toBeUndefined();
   }
 });

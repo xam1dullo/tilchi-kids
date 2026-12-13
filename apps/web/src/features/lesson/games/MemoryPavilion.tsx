@@ -18,9 +18,7 @@ type Props = {
   onExit: () => void;
 };
 
-export function MemoryPavilion({
-  t, words, topicId, topicName, initialBest, muted, onToggleMute, onExit,
-}: Props) {
+export function MemoryPavilion({ t, words, topicId, topicName, initialBest, muted, onToggleMute, onExit }: Props) {
   const queryClient = useQueryClient();
   const [round, setRound] = useState(() => Math.max(0, Math.min(initialBest - 2, 2)));
   const [solved, setSolved] = useState(false);
@@ -28,11 +26,16 @@ export function MemoryPavilion({
   const item = useMemo<Extract<GameItem, { type: "memory_match" }>>(() => {
     const start = (round * 3) % words.length;
     const length = Math.min(3 + round, 5, words.length);
-    const pairs = Array.from({ length }, (_, offset) => {
-      const word = words[(start + offset) % words.length];
-      return { id: word.id, en: word.en, uz: word.uz, visual: word.visual };
-    });
-    return { id: `pavilion-${round}`, wordId: pairs[0].id, type: "memory_match", promptUz: "Juftini top", pairs };
+    const pairs = Array.from({ length }, (_, offset) => words[(start + offset) % words.length])
+      .filter((word) => word !== undefined)
+      .map((word) => ({ id: word.id, en: word.en, uz: word.uz, visual: word.visual }));
+    return {
+      id: `pavilion-${round}`,
+      wordId: pairs[0]?.id ?? "",
+      type: "memory_match",
+      promptUz: "Juftini top",
+      pairs,
+    };
   }, [round, words]);
 
   const saveRound = useMutation({
@@ -54,7 +57,9 @@ export function MemoryPavilion({
   return (
     <main className="lesson-stage play-arena study-game memory-pavilion">
       <header className="lesson-header">
-        <IconButton label={t("Chiqish")} disabled={saveRound.isPending} onClick={onExit}><IconClose /></IconButton>
+        <IconButton label={t("Chiqish")} disabled={saveRound.isPending} onClick={onExit}>
+          <IconClose />
+        </IconButton>
         <strong>{t(topicName)}</strong>
         <IconButton label={t(muted ? "Ovozni yoqish" : "Ovozni oʻchirish")} aria-pressed={muted} onClick={onToggleMute}>
           {muted ? <IconSpeakerOff size={20} /> : <IconSpeaker size={20} />}
@@ -78,7 +83,11 @@ export function MemoryPavilion({
             saveRound.mutate(item.pairs.length);
           }}
         />
-        {saveRound.isPending && <p className="memory-score" role="status">{t("Natija saqlanyapti…")}</p>}
+        {saveRound.isPending && (
+          <p className="memory-score" role="status">
+            {t("Natija saqlanyapti…")}
+          </p>
+        )}
         {saveRound.isError && (
           <div className="memory-score" role="alert">
             <p>{t("Natija saqlanmadi.")}</p>
@@ -89,11 +98,15 @@ export function MemoryPavilion({
         )}
         {solved && saveRound.isSuccess && (
           <div className="pavilion-actions">
-            <button type="button" className="btn btn-green" onClick={() => {
-              saveRound.reset();
-              setSolved(false);
-              setRound((value) => value + 1);
-            }}>
+            <button
+              type="button"
+              className="btn btn-green"
+              onClick={() => {
+                saveRound.reset();
+                setSolved(false);
+                setRound((value) => value + 1);
+              }}
+            >
               <IconCheck size={20} />
               {t("Yangi kartalar")}
             </button>

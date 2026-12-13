@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [],
+      "project": []
+    },
+    "apps/api": {},
+    "apps/web": {
+      "entry": ["src/pilot/main.tsx", "cloudflare.config.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "*.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
+      "ignoreDependencies": ["wrangler", "@fontsource/nunito", "cf"]
+    },
+    "packages/domain": {}
+  },
+  "rules": {
+    "exports": "off",
+    "types": "off"
+  }
+}

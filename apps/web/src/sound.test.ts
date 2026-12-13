@@ -47,9 +47,15 @@ describe("sound helpers", () => {
   ])("uses the %s course for synthesis and recognition", async (course, locale, word) => {
     const speak = vi.fn();
     const start = vi.fn();
-    vi.stubGlobal("SpeechSynthesisUtterance", class {
-      constructor(public text: string) {}
-    });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
     vi.stubGlobal("window", {
       location: { search: `?course=${course}` },
       speechSynthesis: { speak, cancel: vi.fn() },
@@ -71,13 +77,16 @@ describe("sound helpers", () => {
     const speak = vi.fn((u) => u.onend());
     vi.stubGlobal("SpeechSynthesisUtterance", class {});
     vi.stubGlobal("window", { location: { search: "" }, speechSynthesis: { speak } });
-    vi.stubGlobal("Audio", class {
-      onerror?: () => void;
-      async play() {
-        this.onerror?.();
-        throw new Error("unavailable");
-      }
-    });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        onerror?: () => void;
+        async play() {
+          this.onerror?.();
+          throw new Error("unavailable");
+        }
+      },
+    );
     const { speakEnglishAsync } = await import("./sound");
     await speakEnglishAsync("Red", false, "/red.mp3");
     expect(speak).toHaveBeenCalledOnce();
@@ -88,10 +97,13 @@ describe("sound helpers", () => {
     const fail = vi.fn();
     vi.stubGlobal("SpeechSynthesisUtterance", class {});
     vi.stubGlobal("window", { location: { search: "" }, speechSynthesis: { speak } });
-    vi.stubGlobal("Audio", class {
-      pause = vi.fn();
-      play = () => Promise.reject(new Error("interrupted"));
-    });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        pause = vi.fn();
+        play = () => Promise.reject(new Error("interrupted"));
+      },
+    );
     const sound = await import("./sound");
     const completed = sound.speakEnglishAsync("Red", false, "/red.mp3", fail);
     sound.stopSpeech();
@@ -146,7 +158,7 @@ describe("speech startup", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(fallback).toHaveBeenCalledOnce();
     expect(cancel).toHaveBeenCalledOnce();
-    speak.mock.calls[0][0].onend?.({} as SpeechSynthesisEvent);
+    speak.mock.calls[0]?.[0].onend?.({} as SpeechSynthesisEvent);
     expect(fallback).toHaveBeenCalledOnce();
   });
 
@@ -155,10 +167,10 @@ describe("speech startup", () => {
     const sound = await import("./sound");
     const fallback = vi.fn();
     sound.speakEnglish("This sentence takes a long time to say.", true, fallback);
-    const utterance = speak.mock.calls[0][0];
-    utterance.onstart?.({} as SpeechSynthesisEvent);
+    const utterance = speak.mock.calls[0]?.[0];
+    utterance?.onstart?.({} as SpeechSynthesisEvent);
     await vi.advanceTimersByTimeAsync(9000);
-    utterance.onend?.({} as SpeechSynthesisEvent);
+    utterance?.onend?.({} as SpeechSynthesisEvent);
     expect(fallback).not.toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();
   });
@@ -184,11 +196,19 @@ describe("speech startup", () => {
     vi.stubGlobal("window", { location: { search: "?course=ru" }, speechSynthesis: { speak } });
     const pause = vi.fn();
     const audio = {
-      pause, play: () => Promise.resolve(),
+      pause,
+      play: () => Promise.resolve(),
       onplaying: undefined as (() => void) | undefined,
       onwaiting: undefined as (() => void) | undefined,
     };
-    vi.stubGlobal("Audio", class { constructor() { return audio; } });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        constructor() {
+          return audio;
+        }
+      },
+    );
     const sound = await import("./sound");
     const fail = vi.fn();
     sound.speakEnglish("Лимон", true, fail, "/lemon.mp3");
@@ -202,7 +222,7 @@ describe("speech startup", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(pause).toHaveBeenCalledOnce();
     expect(speak).toHaveBeenCalledOnce();
-    expect(speak).toHaveBeenCalledWith(expect.objectContaining({lang: "ru-RU", rate: 0.58}));
+    expect(speak).toHaveBeenCalledWith(expect.objectContaining({ lang: "ru-RU", rate: 0.58 }));
     expect(fail).not.toHaveBeenCalled();
     sound.stopSpeech();
     expect(vi.getTimerCount()).toBe(0);
@@ -211,10 +231,13 @@ describe("speech startup", () => {
   it("switches from a stalled recording to speech, then to text", async () => {
     const { speak } = installVoice();
     const pause = vi.fn();
-    vi.stubGlobal("Audio", class {
-      pause = pause;
-      play = () => new Promise<void>(() => {});
-    });
+    vi.stubGlobal(
+      "Audio",
+      class {
+        pause = pause;
+        play = () => new Promise<void>(() => {});
+      },
+    );
     const sound = await import("./sound");
     const fallback = vi.fn();
     sound.speakEnglish("Red", false, fallback, "/red.mp3");
@@ -232,15 +255,20 @@ describe("chest sounds", () => {
     vi.useFakeTimers();
     const createOscillator = vi.fn(() => ({
       frequency: { setValueAtTime: vi.fn() },
-      start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
       onended: null as (() => void) | null,
     }));
     const createGain = vi.fn(() => ({
       gain: {
-        setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(),
+        setValueAtTime: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
         exponentialRampToValueAtTime: vi.fn(),
       },
-      connect: vi.fn(), disconnect: vi.fn(),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
     }));
     vi.stubGlobal("window", {
       location: { search: "" },
@@ -257,8 +285,8 @@ describe("chest sounds", () => {
     const { createOscillator, createGain } = installAudio();
     const { playChest } = await import("./sound");
     const cancel = playChest(false);
-    const notes = createOscillator.mock.results.map(result => result.value);
-    expect(notes.map(note => note.start.mock.calls[0][0])).toEqual(expect.arrayContaining([10.1, 10.34, 10.8]));
+    const notes = createOscillator.mock.results.map((result) => result.value);
+    expect(notes.map((note) => note.start.mock.calls[0][0])).toEqual(expect.arrayContaining([10.1, 10.34, 10.8]));
     for (const note of notes) {
       expect(note.stop.mock.calls[0][0]).toBeLessThanOrEqual(11.15);
       note.onended?.();
@@ -297,7 +325,11 @@ describe("chest sounds", () => {
   it("still lets the child leave when audio devices are blocked", async () => {
     vi.stubGlobal("window", {
       location: { search: "" },
-      AudioContext: class { constructor() { throw new Error("denied"); } },
+      AudioContext: class {
+        constructor() {
+          throw new Error("denied");
+        }
+      },
     });
     const { playChest } = await import("./sound");
     expect(() => playChest(false)()).not.toThrow();
