@@ -146,6 +146,8 @@ export function LessonRoom({
   const continueRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (busy) return;
+    const keyboardFocused = document.activeElement?.matches(":focus-visible") ?? false;
+    if (!keyboardFocused) return;
     if (checkResult) continueRef.current?.focus();
     else if (needsRetry || modelAnswer || errorMsg) questionRef.current?.focus();
   }, [busy, checkResult, needsRetry, modelAnswer, errorMsg, questionRef]);
@@ -191,6 +193,7 @@ export function LessonRoom({
     !introduction &&
     !checkResult &&
     !modelAnswer &&
+    (hudMode !== "minimal" || needsRetry) &&
     (isInstantChoice ||
       currentItem.type === "word_build" ||
       currentItem.type === "sentence_build");

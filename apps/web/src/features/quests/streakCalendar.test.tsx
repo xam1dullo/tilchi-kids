@@ -55,4 +55,16 @@ describe("StreakCalendar", () => {
     expect(html).toContain("Du");
     expect(html).toContain("Ya");
   });
+
+  it("shows Muz qalqon recovery copy when streakCanRecover is true", () => {
+    const html = renderToStaticMarkup(
+      <StreakCalendar
+        profile={baseProfile}
+        streakCanRecover
+        t={(text) => text}
+        now={new Date("2026-12-13T10:00:00Z")}
+      />,
+    );
+    expect(html).toContain("Muz qalqon faol!");
+  });
 });

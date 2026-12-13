@@ -722,6 +722,11 @@ html[data-age="6-7"] .study-sheet .btn {
   font-size: var(--t-md);
 }
 
+html[data-age="6-7"] .study-sheet .speaker-hero {
+  min-height: 60px;
+  padding-inline: 24px;
+}
+
 /* Duolingo-style sticky feedback banner, combo badge & mascot micro-interactions */
 .arena-combo,
 .arena-review-pill {
@@ -750,18 +755,18 @@ html[data-age="6-7"] .study-sheet .btn {
   bottom: 0;
   z-index: 4;
   padding: 16px 16px max(16px, env(safe-area-inset-bottom));
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-panel);
   transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .study-sheet .study-footer[data-state="correct"] {
-  background: color-mix(in srgb, var(--ok) 14%, var(--white));
-  border: 2px solid color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--brand) 14%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--brand) 40%, transparent);
 }
 
 .study-sheet .study-footer[data-state="wrong"] {
   background: color-mix(in srgb, var(--accent) 18%, var(--white));
-  border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border: 2px solid color-mix(in srgb, var(--accent) 48%, transparent);
 }
 
 .arena-hero-celebrate {
