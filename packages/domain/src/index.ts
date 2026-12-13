@@ -21,6 +21,20 @@ export {
 } from "./policy";
 
 export {
+  adaptChoiceOptions,
+  adaptLessonForPolicy,
+  buildWakeUpRound,
+  evaluateStageProgress,
+  type StageDayCounts,
+  type StageDirection,
+  type StageProgress,
+  type WakeUpReason,
+  type WakeUpRound,
+  type WakeUpRoundInput,
+  type WakeUpWord,
+} from "./director";
+
+export {
   SNAPSHOT_SCHEMA_VERSION,
   normalizeSnapshot,
   withLearningFields,

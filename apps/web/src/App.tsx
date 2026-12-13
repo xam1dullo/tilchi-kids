@@ -356,7 +356,7 @@ export function App({ welcome }: { welcome: boolean }) {
   });
 
   const startBossMut = useMutation({
-    mutationFn: (topicId: string) => kidsApi.getBossLesson(topicId),
+    mutationFn: (topicId: string) => kidsApi.getBossLesson(topicId, learning.ageBand),
     onSuccess: ({ lesson: loaded }) => enterLoadedLesson(loaded),
     onError: (err: Error & { status?: number }) => {
       if (err.status === 402) setMode("paywall");
@@ -586,11 +586,13 @@ export function App({ welcome }: { welcome: boolean }) {
       speakEnglish(currentItem.wordEn, false, undefined, vocab.find((w) => w.id === currentItem.wordId)?.audioEnUrl);
     } else if (currentItem.type === "listen_pick") {
       playPrompt(currentItem.speakText);
+    } else if (learning.policy.autoSpeak && currentItem.type === "picture_pick") {
+      playPrompt(currentItem.targetEn);
     }
     return () => {
       promptRequest.current++;
     };
-  }, [mode, currentItem, muted]);
+  }, [mode, currentItem, muted, learning.policy.autoSpeak]);
 
   useLayoutEffect(() => {
     if (mode !== "lesson") return;
@@ -923,6 +925,8 @@ export function App({ welcome }: { welcome: boolean }) {
         step={step}
         totalSteps={activeItems.length || 1}
         inReview={inReview}
+        hudMode={learning.policy.hudMode}
+        optionalTimerEnabled={learning.policy.optionalTimerEnabled}
         combo={combo}
         roundDrops={roundDrops}
         needsRetry={needsRetry}
@@ -1177,6 +1181,8 @@ export function App({ welcome }: { welcome: boolean }) {
         {mode === "shell" && tab === "learn" && data && (
           <LearnPathView
             recalledToday={recalledToday}
+            policy={learning.policy}
+            dueWordIds={trainingDueQuery.data?.cards.filter((card) => card.due).map((card) => card.word.id)}
             checkpoint={saved}
             restartLessonId={restart?.id}
             onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
@@ -1226,7 +1232,10 @@ export function App({ welcome }: { welcome: boolean }) {
           <ParentView
             locale={locale}
             ageBand={learning.ageBand}
-            onAgeBand={learning.setAgeBand}
+            onAgeBand={(band) => {
+              learning.setAgeBand(band);
+              if (data.signedIn) settingsMut.mutate({ ageBand: band });
+            }}
             speechAllowed={speechAllowed}
             onChangeSpeech={changeSpeech}
             checkpoint={saved}

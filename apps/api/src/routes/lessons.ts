@@ -1,3 +1,4 @@
+import { parseAgeBand } from "@tilchi-kids/domain";
 import { Hono, type Context } from "hono";
 import type { KidsEnv } from "../auth";
 import { readStore, writeProgress } from "../db/progress";
@@ -9,7 +10,8 @@ const openLesson = async (c: Context<KidsEnv>, lessonId: string, missing: "lesso
   const progressId = c.get("progressId");
   const bank = await courseBank(c);
   const store = await readStore(c.env.DB, progressId, bank);
-  const lesson = store.getPublicLesson(lessonId);
+  const ageBand = parseAgeBand(c.req.query("ageBand"));
+  const lesson = store.getPublicLesson(lessonId, progressId, ageBand);
   if (!lesson) return c.json({ error: missing }, 404);
   if (c.env.ENVIRONMENT !== "development" && !store.canStartLesson(progressId, lesson.id)) {
     return c.json({ error: "free_limit_reached" }, 402);
