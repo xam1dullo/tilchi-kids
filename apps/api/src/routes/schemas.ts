@@ -1,3 +1,4 @@
+import { AGE_BANDS } from "@tilchi-kids/domain";
 import { z } from "zod";
 
 const attemptId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
@@ -14,6 +15,7 @@ export const CompleteSchema = z.object({ attemptId });
 export const SettingsSchema = z.object({
   childName: z.string().trim().min(1).max(40).optional(),
   dailyGoalMin: z.number().int().min(5).max(60).optional(),
+  ageBand: z.enum(AGE_BANDS).optional(),
 });
 
 export const MemoryRoundSchema = z.object({

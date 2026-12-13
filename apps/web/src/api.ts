@@ -287,10 +287,14 @@ export const kidsApi = {
   logout: () => request<{ ok: boolean }>((client) => client.v1.auth.logout.$post()),
   deleteAccount: () => req<{ ok: boolean }>((client) => client.v1.account.delete.$post(), true),
   getVocabulary: () => req<{ words: VocabEntry[] }>((client) => client.v1.vocabulary.$get()),
-  getLesson: (id: string) =>
-    req<{ lesson: LessonDetail }>((client) => client.v1.lessons[":id"].$get({ param: { id } })),
-  getBossLesson: (topicId: string) =>
-    req<{ lesson: LessonDetail }>((client) => client.v1.topics[":topicId"].boss.$get({ param: { topicId } })),
+  getLesson: (id: string, ageBand?: AgeBand) =>
+    req<{ lesson: LessonDetail }>((client) =>
+      client.v1.lessons[":id"].$get({ param: { id }, ...(ageBand ? { query: { ageBand } } : {}) }),
+    ),
+  getBossLesson: (topicId: string, ageBand?: AgeBand) =>
+    req<{ lesson: LessonDetail }>((client) =>
+      client.v1.topics[":topicId"].boss.$get({ param: { topicId }, ...(ageBand ? { query: { ageBand } } : {}) }),
+    ),
   saveMemoryRound: (topicId: string, pairs: number) =>
     serializeProgressMutation(() =>
       req<{ best: number }>(
@@ -349,12 +353,13 @@ export const kidsApi = {
         stars?: 1 | 2 | 3;
         dropsEarned?: number;
         streakRecovered?: boolean;
+        progressionStage?: ProgressionStage;
         profile: ParentProfile;
         remainingFreeLessons: number | null;
         card?: { id: string; isNew: boolean };
       }>((client) => client.v1.lessons[":id"].complete.$post({ param: { id }, json: { attemptId } }), true),
     ),
-  updateSettings: (payload: { childName?: string; dailyGoalMin?: number }) =>
+  updateSettings: (payload: { childName?: string; dailyGoalMin?: number; ageBand?: AgeBand }) =>
     serializeProgressMutation(() =>
       req<{ profile: ParentProfile }>((client) => client.v1.parent.settings.$patch({ json: payload }), true),
     ),

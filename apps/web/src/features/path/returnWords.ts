@@ -1,15 +1,35 @@
+import { buildWakeUpRound, getLearningPolicy, type LearningPolicy, type WakeUpRound } from "@tilchi-kids/domain";
 import type { ParentProfile, VocabEntry } from "../../api";
 
-export function returnWords(profile: ParentProfile, vocab: VocabEntry[], now: number) {
-  const today = new Date(now + 5 * 3600000).toISOString().slice(0, 10);
-  if (!profile.lastLessonDay || profile.lastLessonDay >= today || !profile.lastPractice) return [];
-  const priority = new Set([...profile.lastPractice.reviewWordIds, ...profile.mistakeWordIds]);
-  const familiar = vocab.filter(word => word.learned || priority.has(word.id));
-  const pool: VocabEntry[] = [];
-  for (const word of [...familiar.filter(w => priority.has(w.id)), ...familiar, ...vocab]) {
-    if (pool.some(w => w.visual === word.visual || w.en === word.en || w.uz === word.uz)) continue;
-    pool.push(word);
-    if (pool.length === 3) break;
-  }
-  return pool.length === 3 && pool.slice(0, 2).every(word => familiar.includes(word)) ? pool : [];
+const DEFAULT_POLICY = getLearningPolicy("8-9", 1);
+
+export function wakeUpPlan(
+  profile: ParentProfile,
+  vocab: VocabEntry[],
+  now: number,
+  policy: LearningPolicy = DEFAULT_POLICY,
+  dueWordIds: readonly string[] = [],
+): WakeUpRound<VocabEntry> {
+  return buildWakeUpRound({
+    lastLessonDay: profile.lastLessonDay,
+    reviewWordIds: profile.lastPractice?.reviewWordIds,
+    mistakeWordIds: profile.mistakeWordIds,
+    dueWordIds,
+    vocab,
+    policy,
+    nowMs: now,
+  });
+}
+
+export function returnWords(profile: ParentProfile, vocab: VocabEntry[], now: number): VocabEntry[] {
+  if (!profile.lastPractice) return [];
+  const plan = buildWakeUpRound({
+    lastLessonDay: profile.lastLessonDay,
+    reviewWordIds: profile.lastPractice.reviewWordIds,
+    mistakeWordIds: profile.mistakeWordIds,
+    vocab,
+    policy: DEFAULT_POLICY,
+    nowMs: now,
+  });
+  return plan.reason === "returning_day" ? plan.words : [];
 }

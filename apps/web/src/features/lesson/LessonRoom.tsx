@@ -1,6 +1,7 @@
 import { Hero } from "../profile/Hero";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { IconButton } from "../../components/IconButton";
+import type { HudMode } from "@tilchi-kids/domain";
 import type { GameItem, LessonDetail, VocabEntry } from "../../api";
 import { WordVisual } from "../../components/WordVisual";
 import {
@@ -56,6 +57,8 @@ type Props = {
   step: number;
   totalSteps: number;
   inReview: boolean;
+  hudMode?: HudMode;
+  optionalTimerEnabled?: boolean;
   combo: number;
   roundDrops: number;
   needsRetry: boolean;
@@ -104,6 +107,8 @@ export function LessonRoom({
   step,
   totalSteps,
   inReview,
+  hudMode = "standard",
+  optionalTimerEnabled = false,
   combo,
   roundDrops,
   needsRetry,
@@ -146,6 +151,16 @@ export function LessonRoom({
   }, [busy, checkResult, needsRetry, modelAnswer, errorMsg, questionRef]);
 
   const [previewedId, setPreviewedId] = useState<string>();
+  const [timerOn, setTimerOn] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    if (!optionalTimerEnabled || !timerOn || checkResult) return;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [optionalTimerEnabled, timerOn, checkResult]);
+  useEffect(() => {
+    setElapsedSec(0);
+  }, [currentItem.id]);
   const introduction = currentItem.type === "word_build" && !inReview && !checkResult &&
     !hintText && !modelAnswer && !needsRetry && builtLetters.length === 0 &&
     previewedId !== currentItem.id &&
@@ -185,7 +200,7 @@ export function LessonRoom({
 
   return (
     <main className={`study-scene${isGarden ? " study-orchard" : ""}`}>
-      <div className="lesson-stage play-arena study-sheet">
+      <div className="lesson-stage play-arena study-sheet" data-hud={hudMode}>
         <header className="lesson-header">
           <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
             <IconClose />
@@ -205,7 +220,20 @@ export function LessonRoom({
 
         <div className="arena-progress">
           <StepTrack label={t("Raund progressi")} completed={progress} total={goal} current={step} />
-          <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>
+          {hudMode !== "minimal" && <span className="arena-drops num"><IconDrop size={20} /> {roundDrops} {t("tomchi")}</span>}
+          {optionalTimerEnabled && (
+            <button
+              type="button"
+              className="btn btn-surface num"
+              aria-pressed={timerOn}
+              onClick={() => {
+                setTimerOn((on) => !on);
+                setElapsedSec(0);
+              }}
+            >
+              {timerOn ? `${elapsedSec}s` : t("Taymer")}
+            </button>
+          )}
         </div>
 
         {isHarvest && !transfer && <FruitHarvestGame t={t} opened={openedCheckpoints} />}
@@ -496,7 +524,7 @@ export function LessonRoom({
               <div className="arena-feedback" role="status">
                 <Hero id="fox" size={48} />
                 <div>
-                  <strong>{t(checkResult.feedbackUz)}{combo >= 2 && " " + t(`${combo} ketma-ket!`)}</strong>
+                  <strong>{t(checkResult.feedbackUz)}{hudMode !== "minimal" && combo >= 2 && " " + t(`${combo} ketma-ket!`)}</strong>
                 </div>
               </div>
             )}

@@ -3,7 +3,14 @@ import { buildBossLesson, tokenizeSentence } from "./db/curriculum-repo";
 import type { TrainingReceipt } from "./db/srs-repo";
 import type { Plan } from "./db/schema";
 import type { AgeBand, ProgressionStage } from "@tilchi-kids/domain";
-import { SNAPSHOT_SCHEMA_VERSION, normalizeSnapshot } from "@tilchi-kids/domain";
+import {
+  SNAPSHOT_SCHEMA_VERSION,
+  adaptLessonForPolicy,
+  computeNextStage,
+  getLearningPolicy,
+  normalizeSnapshot,
+  progressionStatsFromDays,
+} from "@tilchi-kids/domain";
 
 export const FREE_DAILY_LIMIT = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,6 +92,7 @@ type CompletedAttemptCache = {
   stars?: RoundScore["stars"];
   dropsEarned?: number;
   streakRecovered?: boolean;
+  progressionStage?: ProgressionStage;
   remainingFreeLessons: number | null;
   card?: { id: string; isNew: boolean };
 };
@@ -408,12 +416,21 @@ export class KidsStore {
     return null;
   }
 
-  getPublicLesson(lessonId: string): PublicLesson | null {
+  getLearningPolicy(parentId: string, ageBandOverride?: AgeBand) {
+    const learning = this.learning.get(parentId);
+    return getLearningPolicy(ageBandOverride ?? learning?.ageBand, learning?.progressionStage);
+  }
+
+  getPublicLesson(lessonId: string, parentId?: string, ageBandOverride?: AgeBand): PublicLesson | null {
     const lesson = this.findLesson(lessonId);
     if (!lesson) return null;
+    const adapted =
+      parentId !== undefined || ageBandOverride !== undefined
+        ? adaptLessonForPolicy(lesson, this.getLearningPolicy(parentId ?? "", ageBandOverride))
+        : lesson;
     return {
-      ...lesson,
-      items: lesson.items.map(sanitizeItem),
+      ...adapted,
+      items: adapted.items.map(sanitizeItem),
     };
   }
 
@@ -639,6 +656,11 @@ export class KidsStore {
       summary.reviewWordIds = [...reviewWords];
       profile.lastPractice = summary;
       recordPracticeDay(profile, nowMs, summary, attemptedWords);
+      const currentLearning = this.learning.get(parentId);
+      const nextStage = computeNextStage(
+        progressionStatsFromDays(currentLearning?.progressionStage ?? 1, profile.weeklyDays),
+      );
+      this.learning.set(parentId, { ...currentLearning, progressionStage: nextStage });
       profile.mistakeWordIds = [
         ...new Set([...profile.mistakeWordIds.filter((id) => !independentWords.has(id)), ...reviewWords]),
       ];
@@ -669,12 +691,14 @@ export class KidsStore {
         drops: Math.max(safeCorrect, previous?.drops ?? 0),
       };
     }
+    const progressionStage = this.learning.get(parentId)?.progressionStage;
     const outcome: CompletedAttemptCache = {
       xpEarned,
       accuracy,
       stars,
       dropsEarned,
       streakRecovered,
+      ...(progressionStage ? { progressionStage } : {}),
       card,
       remainingFreeLessons,
     };
@@ -732,10 +756,14 @@ export class KidsStore {
     return { xpEarned, profile: cloneProfile(profile, nowMs) };
   }
 
-  updateSettings(parentId: string, input: { childName?: string; dailyGoalMin?: number }): ParentProfile {
+  updateSettings(parentId: string, input: { childName?: string; dailyGoalMin?: number; ageBand?: AgeBand }): ParentProfile {
     const profile = this.getOrCreate(parentId);
     if (input.childName) profile.childName = input.childName.trim();
     if (input.dailyGoalMin) profile.dailyGoalMin = input.dailyGoalMin;
+    if (input.ageBand) {
+      const current = this.learning.get(parentId);
+      this.learning.set(parentId, { ...current, ageBand: input.ageBand });
+    }
     return cloneProfile(profile);
   }
 }
