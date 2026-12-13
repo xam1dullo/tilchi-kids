@@ -842,3 +842,32 @@ html[data-age="6-7"] .study-sheet .tile-key {
     justify-content: center;
   }
 }
+
+.study-sheet .learn-visual-btn {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.study-sheet .learn-visual-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.study-sheet .learn-visual-btn:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+}
+
+.study-sheet .learn-visual-btn:disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-sheet .learn-visual-btn {
+    transition: none;
+  }
+  .study-sheet .learn-visual-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

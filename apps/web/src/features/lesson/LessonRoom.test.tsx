@@ -425,3 +425,104 @@ it("renders the learner selected hero companion instead of hardcoded fox in feed
   expect(html).toContain("#ffe3c9");
   expect(html).not.toContain("#ff9335");
 });
+
+it("makes LearnWord illustration tappable to hear audio and uses learner heroId in SayGame", () => {
+  const learnHtml = renderToStaticMarkup(
+    <LessonRoom
+      t={(s) => s}
+      lesson={{
+        id: "colors-1",
+        topicId: "colors",
+        titleUz: "Ranglar",
+        gameType: "learn_card",
+        items: [{
+          id: "l1",
+          wordId: "w-red",
+          type: "learn_card",
+          promptUz: "Yangi soʻz",
+          wordEn: "red",
+          wordUz: "qizil",
+          phoneticUz: "red",
+          exampleEn: "Red apple.",
+          exampleUz: "Qizil olma.",
+          visual: "red",
+        }],
+      }}
+      vocab={[]}
+      currentItem={{
+        id: "l1",
+        wordId: "w-red",
+        type: "learn_card",
+        promptUz: "Yangi soʻz",
+        wordEn: "red",
+        wordUz: "qizil",
+        phoneticUz: "red",
+        exampleEn: "Red apple.",
+        exampleUz: "Qizil olma.",
+        visual: "red",
+      }}
+      step={0}
+      totalSteps={1}
+      inReview={false}
+      combo={0}
+      roundDrops={0}
+      needsRetry={false}
+      checking={false}
+      openedCheckpoints={[]}
+      busy={false}
+      muted={false}
+      errorMsg={null}
+      audioFallback={null}
+      hintText={null}
+      modelAnswer={null}
+      checkResult={null}
+      selectedChoice={null}
+      builtLetters={[]}
+      sentenceIndices={[]}
+      selectedEn={null}
+      matchedIds={[]}
+      questionRef={{ current: null }}
+      onExit={() => {}}
+      onToggleMute={() => {}}
+      onPlayPrompt={() => {}}
+      onSelectChoice={() => {}}
+      onAddLetter={() => {}}
+      onRemoveLetterAt={() => {}}
+      onAddSentenceWord={() => {}}
+      onRemoveSentenceWordAt={() => {}}
+      onClearSentenceWords={() => {}}
+      onPairPick={() => {}}
+      onMemorySolved={() => {}}
+      onHint={() => {}}
+      onDontKnow={() => {}}
+      onCheck={() => {}}
+      onNext={() => {}}
+    />,
+  );
+  expect(learnHtml).toContain("learn-visual-btn");
+  expect(learnHtml).toContain('aria-label="Soʻzni eshitish"');
+
+  const sayHtml = renderToStaticMarkup(
+    <SayGame
+      heroId="bear"
+      t={(s) => s}
+      words={[{
+        id: "w-red",
+        topicId: "colors",
+        en: "red",
+        uz: "qizil",
+        phoneticUz: "red",
+        visual: "red",
+        exampleEn: "Red apple.",
+        exampleUz: "Qizil olma.",
+        learned: true,
+        needsReview: false,
+      }]}
+      muted={false}
+      onToggleMute={() => {}}
+      onExit={() => {}}
+    />,
+  );
+  expect(sayHtml).toContain("#cd8347");
+  expect(sayHtml).not.toContain("#ff9335");
+});

@@ -1,4 +1,5 @@
 import { Hero } from "../../profile/Hero";
+import type { HeroId } from "../../profile/profile";
 import { StepTrack } from "../StepTrack";
 import { course } from "../../../course";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import { type EchoControl, LocalEcho } from "../../vocab/LocalEcho";
 type Props = {
   speechAllowed?: boolean;
   onLocalOnly?: () => void;
+  heroId?: HeroId;
   t: (text: string) => string;
   words: VocabEntry[];
   muted: boolean;
@@ -55,7 +57,7 @@ const feedbackText: Record<Exclude<Feedback, "ready">, string> = {
   local: "Ovozingni yoz va eshitib koʻr.",
 };
 
-export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleMute, onExit }: Props) {
+export function SayGame({ heroId = "owl", t, words, muted, speechAllowed, onLocalOnly, onToggleMute, onExit }: Props) {
   const round = words.slice(0, 3);
   const [step, setStep] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -198,7 +200,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
               <strong className="say-word" lang={course}>{word.en}</strong>
             )}
             <div className={`tilchi-dialogue${feedback === "correct" ? " say-correct" : ""}`}>
-              <Hero id="fox" size={48} />
+              <Hero id={heroId} size={48} interactive label={t("Qahramon bilan salomlash")} onTap={() => playTone("tap", muted)} />
               <p role="status">{t(playbackFailed ? "Ovoz ishlamadi. Soʻzni oʻqib koʻr." : statusText)}</p>
             </div>
 
@@ -251,7 +253,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
         ) : (
           <>
             <div className="tilchi-dialogue">
-              <Hero id="fox" size={48} />
+              <Hero id={heroId} size={48} interactive label={t("Qahramon bilan salomlash")} onTap={() => playTone("tap", muted)} />
               <p>{t(correct > 0 ? `${correct} ta soʻzni topding!` : "Aytish mashqi tugadi!")}</p>
             </div>
             <div className="pavilion-actions">

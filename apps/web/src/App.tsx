@@ -342,6 +342,7 @@ export function App({ welcome }: { welcome: boolean }) {
   if (mode === "say" && miniGame) {
     return (
       <SayGame
+        heroId={learner?.hero ?? "owl"}
         speechAllowed={speechAllowed}
         onLocalOnly={() => changeSpeech(false)}
         t={t}
@@ -359,6 +360,7 @@ export function App({ welcome }: { welcome: boolean }) {
   if (mode === "memory" && miniGame) {
     return (
       <MemoryPavilion
+        heroId={learner?.hero ?? "owl"}
         t={t}
         words={miniGame.words}
         topicId={miniGame.topicId}
