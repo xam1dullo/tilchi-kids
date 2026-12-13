@@ -6,11 +6,12 @@ type Props = {
   text: string;
   muted: boolean;
   failed: boolean;
+  hint?: string;
 };
 
 // Even when the browser reports playback, a device may be silent. Reading
 // the same question does not consume a hint or change the answer phase.
-export function ListeningText({ t, text, muted, failed }: Props) {
+export function ListeningText({ t, text, muted, failed, hint }: Props) {
   const [requested, setRequested] = useState(false);
   if (!muted && !failed && !requested) {
     return (
@@ -25,6 +26,7 @@ export function ListeningText({ t, text, muted, failed }: Props) {
         ? <span>{t("Ovoz oʻchiq. Savolni oʻqi.")}</span>
         : failed && <span>{t("Ovoz ishlamadi. Savolni oʻqi.")}</span>}
       <strong lang={course}>{text}</strong>
+      {hint && <span>{t(hint)}</span>}
     </div>
   );
 }

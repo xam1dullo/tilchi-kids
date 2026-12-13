@@ -238,10 +238,16 @@
   max-width: 100%;
 }
 
-.study-sheet .choice-tile-selected,
-.study-sheet .choice-grid .choice-retry {
+.study-sheet .choice-tile-selected {
   background: var(--brand);
   color: var(--brand-ink);
+}
+
+.study-sheet .choice-grid .choice-retry {
+  background: var(--white);
+  color: var(--ink);
+  outline: 3px dashed var(--ink);
+  outline-offset: -3px;
 }
 
 .study-sheet .choice-grid .choice-won,
@@ -250,7 +256,8 @@
   color: var(--brand-ink);
 }
 
-.study-sheet .choice-won > svg {
+.study-sheet .choice-won > svg,
+.study-sheet .choice-retry > svg {
   position: absolute;
   right: 4px;
   top: 4px;
@@ -708,4 +715,9 @@
 .study-cloud,
 .answer-fireworks {
   display: none;
+}
+
+html[data-age="6-7"] .study-sheet .choice-tile,
+html[data-age="6-7"] .study-sheet .btn {
+  font-size: var(--t-md);
 }

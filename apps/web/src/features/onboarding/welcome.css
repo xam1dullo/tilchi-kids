@@ -55,7 +55,7 @@
 .course-options #other-progress { color: var(--brand); font-weight: 700 }
 .cover-entry fieldset { border: 0; padding: 0; min-width: 0 }
 .cover-entry fieldset:not(.age-band) { margin: 28px 0 20px }
-.cover-entry .age-band { margin: 0 0 12px }
+.cover-entry .age-band { margin: 0 0 20px }
 .cover-entry legend { font-weight: 700; margin-bottom: 12px; padding: 0 }
 .course-options {
   display: grid;
@@ -169,7 +169,7 @@
   .cover-entry p { font-size: var(--t-sm); margin-top: 8px }
   .cover-entry legend { font-size: var(--t-sm); margin: 0 auto 8px }
   .cover-entry fieldset:not(.age-band) { margin: 16px 0 }
-  .cover-entry .age-band { margin: 0 0 8px }
+  .cover-entry .age-band { margin: 0 0 20px }
 }
 @media (orientation: portrait), (max-width: 539px) {
   .intro-hero { display: flex; flex-direction: column; gap: 16px; padding-block: 12px 20px }
@@ -184,7 +184,7 @@
   .cover-entry fieldset:not(.age-band) { margin-block: 14px 18px }
 }
 @media (max-width: 539px), (orientation: landscape) and (max-height: 380px) {
-  .cover-entry legend { display: none }
+  .cover-entry fieldset:not(.age-band) legend { display: none }
 }
 @media (max-width: 380px) {
   .flight-cover .wordmark img { display: none }

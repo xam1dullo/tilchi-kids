@@ -310,6 +310,7 @@ export function LessonRoom({
                   text={prompt}
                   muted={muted}
                   failed={audioFallback === prompt}
+                  hint={currentItem.hintUz}
                 />
               )}
               {currentItem.type === "picture_pick" && !muted && audioFallback === prompt && (
@@ -325,13 +326,14 @@ export function LessonRoom({
                     aria-keyshortcuts={`Alt+${idx + 1}`}
                     className={[
                       "choice-tile",
-                      selectedChoice === opt.id && "choice-tile-selected",
+                      selectedChoice === opt.id && !(needsRetry && !checking) && "choice-tile-selected",
                       selectedChoice === opt.id && checkResult?.correct && "choice-won",
                       selectedChoice === opt.id && needsRetry && !checking && "choice-retry",
                     ].filter(Boolean).join(" ")}
                     onClick={() => onSelectChoice(opt.id)}
                   >
                     {selectedChoice === opt.id && checkResult?.correct && <IconCheck size={24} />}
+                    {selectedChoice === opt.id && needsRetry && !checking && <IconClose size={20} />}
                     <span className="tile-key num" aria-hidden="true">Alt+{idx + 1}</span>
                     <span className="visual-lg" aria-hidden="true">
                       <WordVisual visual={opt.visual} />
