@@ -1,0 +1,224 @@
+.garden-stories {
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.stories-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stories-head h2 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+
+.stories-head p {
+  margin: 4px 0 0;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.stories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.story-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-control);
+  border: 2px solid var(--surface-lip);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  min-height: var(--age-card-min, 64px);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
+}
+
+.story-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.story-card:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.story-card[data-done="true"] {
+  background: color-mix(in srgb, var(--brand) 10%, var(--white));
+  border-color: color-mix(in srgb, var(--brand) 38%, transparent);
+}
+
+.story-card-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.story-card-meta strong {
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.story-card-meta span {
+  font-size: var(--t-sm);
+}
+
+.story-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.story-reader {
+  display: grid;
+  gap: 14px;
+}
+
+.story-reader-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.story-reader-bar h3 {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+
+.story-turns {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-turn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.story-bubble {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 2px solid var(--surface-lip);
+  text-align: start;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.story-bubble:hover {
+  border-color: var(--brand);
+}
+
+.story-bubble:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.story-speaker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--t-sm);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.story-en {
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.story-uz {
+  font-size: var(--t-sm);
+}
+
+.story-question {
+  background: color-mix(in srgb, var(--brand) 10%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--brand) 36%, transparent);
+  border-radius: var(--radius-control);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.story-question p {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.story-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.story-hint {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.story-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--brand) 14%, var(--white));
+  border: 2px solid color-mix(in srgb, var(--brand) 40%, transparent);
+}
+
+.story-finish-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.story-finish-copy strong {
+  display: block;
+  font-size: var(--t-md);
+}
+
+.story-finish-copy span {
+  font-size: var(--t-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-card {
+    transition: none;
+  }
+
+  .story-card:hover {
+    transform: none;
+  }
+}
