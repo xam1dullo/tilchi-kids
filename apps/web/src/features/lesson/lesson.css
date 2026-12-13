@@ -8,31 +8,9 @@
   position: relative;
 }
 
-.study-cloud {
-  position: absolute;
-  z-index: -1;
-  width: clamp(0px, 44vw - 360px, 300px);
-  aspect-ratio: 3;
-  background: var(--white);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 80'%3E%3Cpath d='M0 80a40 40 0 0 1 50-39 58 58 0 0 1 110 0 32 32 0 0 1 51 13 30 30 0 0 1 29 26Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  opacity: .8;
-}
-
-.study-cloud:first-child {
-  left: 3%;
-  top: 12%;
-}
-
-.study-cloud:nth-child(2) {
-  right: 4%;
-  bottom: 18%;
-  transform: scaleX(-1);
-}
-
 .study-scene .study-sheet {
   width: 100%;
   max-width: 720px;
-  box-shadow: 0 8px 0 var(--surface-lip);
   min-height: 0;
   gap: 12px;
   padding: 24px 36px 32px;
@@ -237,7 +215,6 @@
   min-height: 160px;
   gap: 8px;
   padding: 16px 8px;
-  box-shadow: 0 5px 0 var(--surface-lip);
   line-height: 1.25;
   border-radius: var(--radius-panel);
 }
@@ -270,19 +247,13 @@
 .study-sheet .choice-grid .choice-won,
 .study-sheet .choice-tile-done {
   background: var(--accent);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .study-sheet .choice-won > svg {
   position: absolute;
   right: 4px;
   top: 4px;
-}
-
-.study-sheet .choice-grid .choice-retry {
-  outline: 2px dashed var(--brand-ink);
-  outline-offset: -5px;
 }
 
 @media (hover: hover) {
@@ -307,7 +278,6 @@
 .study-sheet .letter-slot-empty {
   background: var(--white);
   border: 0;
-  box-shadow: inset 0 3px 0 var(--surface-lip);
 }
 
 .study-sheet :is(.letter-tile, .word-chip) {
@@ -347,32 +317,7 @@
   color: var(--brand);
 }
 
-.study-sheet .arena-feedback:has(.answer-fireworks) {
-  --burst-size: clamp(36px, 11.5vw, 76px);
-  --burst-space: calc(var(--burst-size) + 8px);
-  text-wrap: balance;
-  position: relative;
-  max-width: calc(100% - 2 * var(--burst-space));
-}
-
-.answer-fireworks {
-  position: absolute;
-  inset: 0 calc(-1 * var(--burst-space));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.answer-fireworks svg {
-  width: var(--burst-size);
-}
-
-.answer-fireworks svg:last-child {
-  transform: scaleX(-1);
-}
-
-.study-sheet .arena-feedback small {
+.study-sheet .arena-feedback span {
   display: block;
 }
 
@@ -391,7 +336,6 @@
 }
 
 .study-game .pavilion-table {
-  box-shadow: 0 8px 0 var(--surface-lip);
   background: var(--white);
   padding: 20px;
   grid-template-columns: minmax(0, 1fr);
@@ -407,7 +351,7 @@
   padding: 0;
 }
 
-.study-game .say-controls small {
+.study-game .say-controls span {
   text-align: center;
 }
 
@@ -422,7 +366,7 @@
 }
 
 .study-game .echo-practice > .btn {
-  color: var(--action-ink);
+  color: var(--brand-ink);
   background: var(--accent);
 }
 
@@ -451,7 +395,6 @@
 .lesson-stage:is(.study-game, .study-sheet) .memory-card {
   min-height: 112px;
   padding: 8px;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 :is(.study-game, .study-sheet) .memory-card .fruit-art {
@@ -461,7 +404,7 @@
 
 .lesson-stage:is(.study-game, .study-sheet) .memory-card[aria-pressed="false"] {
   background: var(--brand);
-  color: var(--accent);
+  color: var(--brand-ink);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -698,12 +641,11 @@
 }
 .market-stalls button {
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 .market-stalls button:disabled {
   background: var(--accent);
-  color: var(--action-ink);
+  color: var(--brand-ink);
   cursor: default;
 }
 
@@ -760,4 +702,10 @@
     padding: 8px;
     overflow-wrap: anywhere;
   }
+}
+
+/* Decorative clouds and fireworks are retired; nodes stay inert until markup cleanup. */
+.study-cloud,
+.answer-fireworks {
+  display: none;
 }

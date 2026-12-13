@@ -25,7 +25,7 @@
 .learner-identity:hover strong { text-decoration: underline }
 .learner-identity strong, .learner-identity > svg:last-child { color: var(--brand) }
 .learner-identity > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
-.learner-identity small { display: block; font-size: var(--t-sm) }
+.learner-identity > span > span { display: block; font-size: var(--t-sm) }
 .learner-identity > svg { flex: none }
 
 /* Reserve the first screen for the active station above the fixed navigation. */

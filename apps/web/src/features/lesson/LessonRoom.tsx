@@ -43,23 +43,8 @@ function PreviewAudio({ word, t }: { word: VocabEntry; t: (text: string) => stri
           {t("Sekin")}
         </button>
       </div>
-      {failed && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+      {failed && <span role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</span>}
     </>
-  );
-}
-
-function Firework() {
-  return (
-    <svg viewBox="0 0 76 56" fill="var(--accent)">
-      <path d="M40 12 44 22 55 25 45 30 43 42 37 32 26 31 34 23Z" />
-      <path d="M9 27Q11 34 17 35Q10 37 9 44Q7 37 1 35Q8 33 9 27M61 1Q62 7 68 8Q62 9 61 15Q60 9 54 8Q60 7 61 1" />
-      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
-        <path d="M27 17 17 9M20 25 9 23M50 17 53 13M59 30 72 33M53 37 60 46M31 40 27 48" />
-      </g>
-      <circle cx="38" cy="5" r="3" fill="currentColor" />
-      <circle cx="69" cy="21" r="3" />
-      <circle cx="44" cy="51" r="3" />
-    </svg>
   );
 }
 
@@ -200,8 +185,6 @@ export function LessonRoom({
 
   return (
     <main className={`study-scene${isGarden ? " study-orchard" : ""}`}>
-      <span className="study-cloud" aria-hidden="true" />
-      <span className="study-cloud" aria-hidden="true" />
       <div className="lesson-stage play-arena study-sheet">
         <header className="lesson-header">
           <IconButton label={t("Chiqish")} disabled={busy} onClick={onExit}>
@@ -302,7 +285,7 @@ export function LessonRoom({
                 />
               )}
               {currentItem.type === "picture_pick" && !muted && audioFallback === prompt && (
-                <small role="status">{t("Ovoz ishlamadi. Yuqoridagi soʻzga mos rasmni tanla.")}</small>
+                <span role="status">{t("Ovoz ishlamadi. Yuqoridagi soʻzga mos rasmni tanla.")}</span>
               )}
               <div className="choice-grid" data-count={currentItem.options.length}>
                 {(inReview ? currentItem.options.slice().reverse() : currentItem.options).map((opt, idx) => (
@@ -511,16 +494,9 @@ export function LessonRoom({
           <footer className="study-footer">
             {checkResult && (
               <div className="arena-feedback" role="status">
-                {checkResult.correct && (
-                  <span className="answer-fireworks" aria-hidden="true">
-                    <Firework />
-                    <Firework />
-                  </span>
-                )}
                 <Hero id="fox" size={48} />
                 <div>
-                  <strong>{t(checkResult.feedbackUz)}</strong>
-                  {combo >= 2 && <small>{t(`${combo} ketma-ket!`)}</small>}
+                  <strong>{t(checkResult.feedbackUz)}{combo >= 2 && " " + t(`${combo} ketma-ket!`)}</strong>
                 </div>
               </div>
             )}

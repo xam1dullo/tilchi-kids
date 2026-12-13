@@ -58,14 +58,15 @@ for (const [width, height] of [[320, 568], [1440, 900]]) {
     await expect(start).toBeInViewport({ratio: 1});
     await start.click();
     await press("Tushundim");
-    const burst = page.locator(".answer-fireworks");
+    // Decorative fireworks were removed; a confirmed correct answer marks the chosen tile.
+    const burst = page.locator(".choice-won");
     await expect(burst).toHaveCount(0);
     await press("Koʻk rezavor");
     await expect(page.getByRole("status").filter({hasText: "degani qizil"})).toBeVisible();
     await expect(burst).toHaveCount(0);
     await press("Qizil olma");
     await expect(burst.first()).toBeVisible();
-    await expect(burst.first()).toHaveAttribute("aria-hidden", "true");
+    await expect(burst.locator("svg")).toHaveCount(1);
     await press("Davom etish");
     await expect(burst).toHaveCount(0);
     await expect(page.getByRole("button", {name:"Koʻk",exact:true})).toBeEnabled();

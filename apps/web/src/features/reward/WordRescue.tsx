@@ -96,6 +96,6 @@ function Question({ target, options, t, muted, index, total, next, close }:
         {t(last ? "Natijaga qaytish" : "Keyingi soʻz")}
       </button>
     </footer>}
-    {silent && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+    {silent && <span role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</span>}
   </div>;
 }

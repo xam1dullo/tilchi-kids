@@ -22,8 +22,8 @@ export function ListeningText({ t, text, muted, failed }: Props) {
   return (
     <div className="prompt-transcript" role="status">
       {muted
-        ? <small>{t("Ovoz oʻchiq. Savolni oʻqi.")}</small>
-        : failed && <small>{t("Ovoz ishlamadi. Savolni oʻqi.")}</small>}
+        ? <span>{t("Ovoz oʻchiq. Savolni oʻqi.")}</span>
+        : failed && <span>{t("Ovoz ishlamadi. Savolni oʻqi.")}</span>}
       <strong lang={course}>{text}</strong>
     </div>
   );

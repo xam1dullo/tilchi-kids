@@ -22,8 +22,8 @@
 }
 
 .garden-recall .btn.btn-green {
-  color: var(--action-ink);
-  background: var(--accent);
+  color: var(--brand);
+  background: var(--white);
   box-shadow: none;
 }
 
@@ -74,7 +74,7 @@
 .garden-page [data-done="true"] .quest-symbol,
 .garden-page [data-earned="true"] > span {
   background: var(--accent);
-  color: var(--action-ink);
+  color: var(--brand-ink);
 }
 
 .garden-page .garden-badges {
@@ -102,7 +102,7 @@
 .garden-page .topic-filter { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .garden-page .topic-filter .input { max-width: 100%; min-width: 0; }
 .garden-page .album-grid[hidden] { display: none; }
-.garden-page .album-card:hover { background: var(--accent); color: var(--action-ink); }
+.garden-page .album-card:hover { background: var(--surface-lip); color: var(--ink); }
 
 .album-empty {
   display: flex;

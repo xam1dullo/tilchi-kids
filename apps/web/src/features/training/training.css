@@ -23,7 +23,6 @@
 }
 
 .training-deck :is(.flashcard, .card) {
-  box-shadow: 0 8px 0 var(--surface-lip);
   border-radius: var(--radius-cover);
 }
 
@@ -128,7 +127,6 @@
     font-size: var(--t-lg);
   }
 }
-
 
 @media (max-height: 640px) {
   .lesson-stage.training-deck {

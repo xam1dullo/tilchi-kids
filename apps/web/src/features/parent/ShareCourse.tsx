@@ -30,9 +30,9 @@ export function ShareCourse({ t }: { t: (text: string) => string }) {
       <button type="button" className="btn share-course-button" onClick={share}>
         {t("Kurs havolasini ulashish")}
       </button>
-      <small role="status">
+      <span role="status">
         {t(result === "copied" ? "Havola nusxalandi." : "Havolada bolaning ismi va natijalari yoʻq.")}
-      </small>
+      </span>
       {result === "manual" && (
         <label>
           {t("Havolani quyidan nusxalang.")}

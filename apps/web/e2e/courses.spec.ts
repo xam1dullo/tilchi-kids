@@ -42,7 +42,7 @@ test("Russian progress survives refresh and stays separate from English", async 
 test("Uzbek Cyrillic and target language are independent on a small screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?course=ru");
-  await press(page, "Кир");
+  await page.locator(".lang-select").selectOption("uz-cyr");
   await expect(page.locator("html")).toHaveAttribute("lang", "uz-Cyrl");
   await expect(page.getByRole("button", { name: "Рус тили" })).toHaveAttribute("aria-pressed", "true");
   await page.locator(".cover-play").click();
@@ -81,12 +81,12 @@ test("dictionary pages and Uzbek or Russian searches share one selection", async
   const tiles = page.locator(".vocab-tile");
   await expect(tiles).toHaveCount(8);
   await press(page, "Keyingi");
-  await expect(page.locator(".word-pages small")).toContainText("2 /");
+  await expect(page.locator(".word-pages [aria-live]")).toContainText("2 /");
   const search = page.getByRole("searchbox");
   await search.fill("желтый");
   await expect(page.locator(".vocab-word h2")).toHaveText("Жёлтый");
   await search.fill("qizil");
   await expect(page.locator(".vocab-word h2")).toHaveText("Красный");
   await search.clear();
-  await expect(page.locator(".word-pages small")).toContainText("1 /");
+  await expect(page.locator(".word-pages [aria-live]")).toContainText("1 /");
 });

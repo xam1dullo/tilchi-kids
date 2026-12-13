@@ -3,10 +3,11 @@
   --garden-brand: #284ed6;
   --brand: var(--garden-brand);
   --brand-ink: #fff;
-  --accent: #ffbe43;
+  --accent: var(--brand);
   --paper-light: #fff;
-  --paper: #edf5ff;
-  --paper-deep: #d3e4fc;
+  --paper: #f2f6fc;
+  --paper-deep: #dce6f7;
+  --surface-strong: var(--paper-deep);
   --leaf-light: var(--accent);
   --leaf: var(--brand);
   --forest: #122c58;
@@ -15,11 +16,12 @@
   --surface: var(--paper);
   --surface-lip: var(--paper-deep);
   --ink: var(--forest);
-  --green: var(--accent);
+  --green: var(--brand);
   --green-lip: var(--brand);
+  --on-strong: var(--ink);
   --blue: var(--paper-deep);
   --blue-lip: var(--brand);
-  --action-ink: #142d56;
+  --action-ink: #122c58;
   --radius-control: 16px;
   --radius-panel: 24px;
   --radius-cover: 32px;
@@ -34,12 +36,15 @@
   :root {
     color-scheme: dark;
     --garden-brand: #a9c7ff;
-    --brand-ink: #102044;
-    --white: #172f55;
-    --surface: #0c1d3b;
-    --surface-lip: #324d77;
-    --ink: #f5f9ff;
+    --brand-ink: #0d1b36;
+    --paper: #0d1b36;
+    --paper-deep: #223b6b;
+    --white: #15284d;
+    --surface: #0d1b36;
+    --surface-lip: #223b6b;
+    --ink: #fff;
     --blue: var(--surface-lip);
+    --on-strong: var(--brand-ink);
   }
 }
 
@@ -179,7 +184,6 @@ p {
   cursor: pointer;
   background: var(--white);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .btn > svg,
@@ -189,19 +193,16 @@ p {
 
 .btn-surface {
   background: var(--surface);
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .btn.btn-green {
   background: var(--brand);
   color: var(--brand-ink);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--brand), var(--action-ink) 38%);
 }
 
 .btn-blue {
   background: var(--blue);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--blue-lip);
 }
 
 .btn-full {
@@ -211,18 +212,6 @@ p {
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.btn:active:not(:disabled) {
-  box-shadow: 0 1px 0 var(--surface-lip);
-}
-
-.btn-green:active:not(:disabled) {
-  box-shadow: 0 1px 0 var(--green-lip);
-}
-
-.btn-blue:active:not(:disabled) {
-  box-shadow: 0 1px 0 var(--blue-lip);
 }
 
 .script-btn:focus-visible,
@@ -250,7 +239,6 @@ p {
   object-fit: cover;
   background: var(--white);
   flex-shrink: 0;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 .trophy-img {
@@ -259,7 +247,6 @@ p {
   border-radius: 28px;
   object-fit: cover;
   background: var(--white);
-  box-shadow: 0 8px 0 var(--surface-lip);
 }
 
 .node-btn {
@@ -340,13 +327,12 @@ p {
 
 .combo-banner {
   background: var(--green);
-  color: var(--action-ink);
+  color: var(--brand-ink);
   padding: 8px 16px;
   border-radius: 16px;
   font-size: var(--t-sm);
   font-weight: 700;
   align-self: flex-start;
-  box-shadow: 0 4px 0 var(--green-lip);
 }
 
 .review-banner {
@@ -357,7 +343,6 @@ p {
   font-size: var(--t-sm);
   font-weight: 700;
   align-self: flex-start;
-  box-shadow: 0 4px 0 var(--blue-lip);
 }
 
 .learn-card {
@@ -381,7 +366,6 @@ p {
   justify-content: center;
   font-size: var(--t-xl);
   line-height: 1;
-  box-shadow: 0 6px 0 var(--surface-lip);
 }
 
 .phonetic {
@@ -398,7 +382,6 @@ p {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 .speaker-row {
@@ -439,23 +422,16 @@ p {
   color: var(--ink);
   cursor: pointer;
   overflow-wrap: anywhere;
-  box-shadow: 0 6px 0 var(--surface-lip);
-}
-
-.choice-tile:active:not(:disabled) {
-  box-shadow: 0 2px 0 var(--surface-lip);
 }
 
 .choice-tile-selected {
   background: var(--blue);
   color: var(--ink);
-  box-shadow: 0 6px 0 var(--blue-lip);
 }
 
 .choice-tile-done {
   background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 6px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .tile-key {
@@ -519,15 +495,13 @@ p {
   background: var(--white);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 6px 0 var(--surface-lip);
 }
 
 .letter-slot-empty {
   width: 60px;
   height: 60px;
   border-radius: 16px;
-  border: 2px dashed var(--surface-lip);
-  background: color-mix(in srgb, var(--white) 60%, transparent);
+  background: var(--surface-lip);
 }
 
 .letter-tile-bank {
@@ -594,12 +568,10 @@ p {
   font-size: var(--t-md);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 .word-chip-placed {
   background: var(--blue);
-  box-shadow: 0 4px 0 var(--blue-lip);
 }
 
 .word-chip:disabled {
@@ -636,18 +608,15 @@ p {
   justify-content: center;
   gap: 8px;
   overflow-wrap: anywhere;
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .memory-card-open {
   background: var(--blue);
-  box-shadow: 0 5px 0 var(--blue-lip);
 }
 
 .memory-card-done {
   background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .memory-back {
@@ -704,14 +673,12 @@ p {
 
 .dock-ok {
   background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 -4px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .dock-hint {
   background: var(--blue);
   color: var(--ink);
-  box-shadow: 0 -4px 0 var(--blue-lip);
 }
 
 .dock-inner {
@@ -794,19 +761,16 @@ p {
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .vocab-tile-learned {
   background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .vocab-tile-active {
   background: var(--blue);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--blue-lip);
 }
 
 .vocab-uz {
@@ -854,7 +818,6 @@ p {
   font-size: var(--t-md);
   font-weight: 400;
   color: var(--ink);
-  box-shadow: 0 4px 0 var(--surface-lip);
 }
 
 .input::placeholder {
@@ -932,7 +895,6 @@ p {
 
 .garden-choices .choice-tile-selected {
   background: var(--blue);
-  box-shadow: inset 0 0 0 2px var(--ink), 0 4px 0 var(--blue-lip);
 }
 
 .lesson-garden .speaker-hero {
@@ -977,13 +939,11 @@ p {
   font-weight: 700;
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .album-card-unlocked {
   background: var(--green);
-  color: var(--action-ink);
-  box-shadow: 0 5px 0 var(--green-lip);
+  color: var(--brand-ink);
 }
 
 .album-card-locked {
@@ -999,7 +959,6 @@ p {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
 .practice-results {
@@ -1043,7 +1002,6 @@ p {
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 6px 0 var(--green-lip);
 }
 
 .cert-name {
@@ -1051,7 +1009,6 @@ p {
   font-weight: 700;
   line-height: 1.2;
 }
-
 
 @media (max-width: 480px) {
   .match-tile {
@@ -1113,7 +1070,6 @@ p {
   }
 }
 
-
 button {
   touch-action: manipulation;
 }
@@ -1143,8 +1099,89 @@ button {
   display: none;
 }
 
-
 :where(button, a, summary, select, input):focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+
+/* Inline confirmation dialog (replaces window.confirm) */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--forest) 64%, transparent);
+}
+
+.confirm-dialog {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 16px;
+  padding: clamp(20px, 5vw, 32px);
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog h2 {
+  font-size: var(--t-lg);
+  outline: none;
+}
+
+.confirm-dialog p {
+  font-size: var(--t-md);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+.confirm-actions .btn {
+  min-height: 48px;
+  box-shadow: none;
+}
+
+@media (max-width: 400px) {
+  .confirm-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Language and course switchers */
+.lang-select,
+.course-select {
+  min-height: 48px;
+  min-width: 48px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-select:hover,
+.course-select:hover {
+  background: var(--surface-lip);
+}
+
+.game-header .course-select {
+  background: var(--surface);
+}
+
+/* Moderator notebook hover keeps readable text on the brand fill. */
+.notebook :is(button:enabled:hover, .upload:hover) {
+  color: var(--brand-ink);
 }
