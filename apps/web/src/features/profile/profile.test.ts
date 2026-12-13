@@ -49,6 +49,15 @@ it("accepts optional short nicknames in either script", () => {
   for (const text of ["12345", "Two words", "@name", "a".repeat(15)]) expect(validNickname(text)).toBe(false);
 });
 
+it("reads hyphen and en-dash ages as the same passport value", () => {
+  saveLearner("a", saved);
+  const [key] = data.keys();
+  data.set(key, JSON.stringify({ ...saved, age: "6-7" }));
+  expect(loadLearner("a")?.age).toBe("6\u20137");
+  data.set(key, JSON.stringify({ ...saved, age: "8\u20139" }));
+  expect(loadLearner("a")?.age).toBe("8\u20139");
+});
+
 it("ignores damaged or unsupported profiles", () => {
   saveLearner("a", saved);
   const [key] = data.keys();

@@ -30,6 +30,27 @@
   --t-md: 1.125rem;
   --t-lg: 1.5rem;
   --t-xl: 2.75rem;
+  --age-card-min: 56px;
+  --age-control-min: 56px;
+  --age-gap: 10px;
+}
+
+html[data-age="6-7"] {
+  --age-card-min: 64px;
+  --age-control-min: 64px;
+  --age-gap: 12px;
+}
+
+html[data-age="8-9"] {
+  --age-card-min: 56px;
+  --age-control-min: 56px;
+  --age-gap: 10px;
+}
+
+html[data-age="10+"] {
+  --age-card-min: 48px;
+  --age-control-min: 48px;
+  --age-gap: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,6 +66,15 @@
     --ink: #fff;
     --blue: var(--surface-lip);
     --on-strong: var(--brand-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  .choice-tile,
+  .memory-card,
+  .btn {
+    transition: none;
   }
 }
 
@@ -410,7 +440,7 @@ p {
   border: none;
   border-radius: 20px;
   padding: 24px 16px;
-  min-height: 152px;
+  min-height: max(152px, var(--age-card-min, 48px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -592,7 +622,7 @@ p {
 }
 
 .memory-card {
-  min-height: 112px;
+  min-height: max(112px, var(--age-card-min, 48px));
   padding: 12px 8px;
   border: none;
   border-radius: 16px;

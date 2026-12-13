@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ageBandToProfileAge, normalizeAgeBand } from "../../../../api/src/learning/policy";
 import { IconCheck, IconNext } from "../../icons";
+import { AgeBandSelector } from "./AgeBandSelector";
 import { Hero } from "./Hero";
 import {
-  ages, biography, defaultLearner, firstTopic, heroes, hobbies, interests, nicknameLimit, themes,
+  biography, defaultLearner, firstTopic, heroes, hobbies, interests, nicknameLimit, themes,
   validNickname, type HeroId, type Learner, type Theme,
 } from "./profile";
 import "./learner.css";
@@ -101,13 +103,8 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
             ? "Bitta soʻz yoz. Raqam va boʻsh joy ishlatma."
             : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</span>
         </div>
-        <fieldset>
-          <legend>{t("Yoshing nechada?")}</legend>
-          <div className="learner-options learner-three">
-            {ages.map(age => <Choice key={age} selected={draft.age === age}
-              onChoose={() => setDraft({ ...draft, age: draft.age === age ? "" : age })}>{age}</Choice>)}
-          </div>
-        </fieldset>
+        <AgeBandSelector t={t} value={normalizeAgeBand(draft.age)}
+          onChange={(band) => setDraft({ ...draft, age: ageBandToProfileAge(band) })} />
       </>}
 
       {step === 1 && (["interest", "hobby"] as const).map(field => (

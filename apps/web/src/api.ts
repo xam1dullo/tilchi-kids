@@ -1,3 +1,4 @@
+import type { AgeBand, ProgressionStage } from "../../api/src/learning/policy";
 import { course, coursePath } from "./course";
 
 export function requestId() {
@@ -96,6 +97,8 @@ export type PathResponse = {
   course: "en" | "ru";
   signedIn: boolean;
   googleEnabled: boolean;
+  ageBand?: AgeBand;
+  progressionStage?: ProgressionStage;
   profile: ParentProfile;
   streakCanRecover?: boolean;
   freeDailyLimit: number;

@@ -1,3 +1,4 @@
+import { getLearningPolicy, normalizeAgeBand, normalizeStage, type ProgressionStage } from "../../../../api/src/learning/policy";
 import type { PathTopic } from "../../api";
 import { introTopicIds, type Learner } from "./profile";
 
@@ -10,8 +11,8 @@ export function journeyTopics(topics: PathTopic[], learner?: Learner) {
   return [...first, ...topics.filter(topic => !priority.has(topic.id))];
 }
 
-export function practiceSize(learner?: Learner) {
-  return learner?.age === "6–7" ? 5 : learner?.age === "8–9" ? 8 : 12;
+export function practiceSize(learner?: Learner, stage: ProgressionStage | number = 1) {
+  return getLearningPolicy(normalizeAgeBand(learner?.age), normalizeStage(stage)).roundSize;
 }
 
 export function dayKey() {

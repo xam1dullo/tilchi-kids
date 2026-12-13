@@ -1,3 +1,5 @@
+import { ageBandToProfileAge, parseAgeBand } from "../../../../api/src/learning/policy";
+
 export const heroes = { owl: "Boyqush", fox: "Tulki", rabbit: "Quyon", bear: "Ayiq" };
 export const themes = { garden: "Bogʻ", ocean: "Okean", berry: "Mevalar" };
 export const ages = ["6–7", "8–9", "10+"];
@@ -62,16 +64,25 @@ export function validNickname(text: string) {
   return text === "" || (text.length <= nicknameLimit && /^\p{L}[\p{L}\p{M}'ʻʼ‘’-]*$/u.test(text));
 }
 
+function canonicalProfileAge(age: unknown): string | undefined {
+  if (age === "") return "";
+  if (typeof age !== "string") return;
+  if (ages.includes(age)) return age;
+  const band = parseAgeBand(age);
+  return band ? ageBandToProfileAge(band) : undefined;
+}
+
 function parseLearner(input: unknown): Learner | undefined {
   if (!input || typeof input !== "object") return;
   const { nickname, age, interest, hobby, hero, theme } = input as Partial<Learner>;
+  const canonicalAge = canonicalProfileAge(age);
   if (typeof nickname !== "string" || !validNickname(nickname) ||
-      age !== "" && (!age || !ages.includes(age)) ||
+      canonicalAge === undefined ||
       interest !== "" && (!interest || !interests.some(item => item.id === interest)) ||
       hobby !== "" && (!hobby || !hobbies.some(item => item.id === hobby)) ||
       typeof hero !== "string" || !Object.hasOwn(heroes, hero) ||
       typeof theme !== "string" || !Object.hasOwn(themes, theme)) return;
-  return { nickname, age, interest, hobby, hero, theme };
+  return { nickname, age: canonicalAge, interest, hobby, hero, theme };
 }
 
 const storageKey = (id: string) => `tilchi_kids_learner_v1:${id}`;

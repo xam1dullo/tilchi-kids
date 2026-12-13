@@ -102,4 +102,15 @@ describe("translate", () => {
   it("keeps unknown strings instead of dropping them", () => {
     expect(translate("Juda noyob jumla", "en")).toBe("Juda noyob jumla");
   });
+
+  it("translates the age-band labels in every UI locale", () => {
+    expect(translate("Yosh guruhi", "uz-lat")).toBe("Yosh guruhi");
+    expect(translate("Yosh guruhi", "uz-cyr")).toBe(toUzScript("Yosh guruhi", "cyr"));
+    expect(translate("Yosh guruhi", "en")).toBe("Age group");
+    expect(translate("Yosh guruhi", "ru")).toBe("Возраст");
+    expect(translate("Keyin ham oʻzgartirish mumkin.", "uz-lat")).toBe("Keyin ham oʻzgartirish mumkin.");
+    expect(translate("Keyin ham oʻzgartirish mumkin.", "uz-cyr")).toBe(toUzScript("Keyin ham oʻzgartirish mumkin.", "cyr"));
+    expect(translate("Keyin ham oʻzgartirish mumkin.", "en")).toBe("You can change this later.");
+    expect(translate("Keyin ham oʻzgartirish mumkin.", "ru")).toBe("Позже можно изменить.");
+  });
 });

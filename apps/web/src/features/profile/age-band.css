@@ -1,0 +1,55 @@
+.age-band {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.age-band legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+.age-band-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: max(8px, var(--age-gap, 8px));
+}
+
+fieldset.age-band button[type="button"] {
+  min-width: 0;
+  min-height: var(--age-control-min, 56px);
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--surface-lip);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+fieldset.age-band button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--brand), var(--action-ink) 38%);
+}
+
+fieldset.age-band button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.age-band-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--t-sm);
+}
+
+@media (max-width: 320px) {
+  .age-band-row { gap: 8px }
+}

@@ -8,6 +8,8 @@ import {
 import { buildBossLesson, tokenizeSentence } from "./db/curriculum-repo";
 import type { TrainingReceipt } from "./db/srs-repo";
 import type { Plan } from "./db/schema";
+import type { AgeBand, ProgressionStage } from "./learning/policy";
+import { SNAPSHOT_SCHEMA_VERSION, normalizeSnapshot } from "./learning/snapshot";
 
 export const FREE_DAILY_LIMIT = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -94,6 +96,9 @@ type CompletedAttemptCache = {
 };
 
 export type ProgressSnapshot = {
+  schemaVersion?: number;
+  ageBand?: AgeBand;
+  progressionStage?: ProgressionStage;
   profile: ParentProfile;
   completed: [string, CompletedAttemptCache][];
   active: [string, { expiresAt: number; items: [string, ItemEvidence][] }][];
@@ -180,6 +185,7 @@ export class KidsStore {
   private legacyTopics = new Map<string, Set<string>>();
   private trainingReceipts = new Map<string, TrainingReceipt[]>();
   private observedWords = new Map<string, Set<string>>();
+  private learning = new Map<string, { ageBand?: AgeBand; progressionStage?: ProgressionStage }>();
 
   constructor(
     snapshot?: ProgressSnapshot,
@@ -187,7 +193,15 @@ export class KidsStore {
   ) {
     this.bank = bank;
     if (!snapshot) return;
-    const { profile } = snapshot;
+    const normalized = normalizeSnapshot(snapshot) as ProgressSnapshot;
+    const { profile } = normalized;
+    if (normalized.ageBand || normalized.progressionStage) {
+      this.learning.set(profile.id, {
+        ageBand: normalized.ageBand,
+        progressionStage: normalized.progressionStage,
+      });
+    }
+    snapshot = normalized;
     this.profiles.set(profile.id, profile);
     if (snapshot.trainingReceipts) this.trainingReceipts.set(profile.id, snapshot.trainingReceipts);
     this.completedAttempts = new Map(snapshot.completed);
@@ -200,7 +214,11 @@ export class KidsStore {
 
   snapshot(parentId: string, nowMs = Date.now()): ProgressSnapshot {
     const profile = this.getOrCreate(parentId);
+    const learning = this.learning.get(parentId);
     return {
+      schemaVersion: SNAPSHOT_SCHEMA_VERSION,
+      ...(learning?.ageBand ? { ageBand: learning.ageBand } : {}),
+      ...(learning?.progressionStage ? { progressionStage: learning.progressionStage } : {}),
       profile: { ...profile, weeklyDays: recentDays(profile, nowMs) },
       completed: [...this.completedAttempts].slice(-256),
       active: [...this.practiceAttempts]
@@ -336,7 +354,10 @@ export class KidsStore {
       },
     ];
 
+    const learning = this.learning.get(parentId);
     return {
+      ...(learning?.ageBand ? { ageBand: learning.ageBand } : {}),
+      ...(learning?.progressionStage ? { progressionStage: learning.progressionStage } : {}),
       profile: {
         ...cloneProfile(profile, nowMs),
         dailyLessonsUsed: snap.usedToday,
