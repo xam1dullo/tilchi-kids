@@ -34,6 +34,7 @@ export type LearningEvidenceData = {
   totalTopics: number;
   accuracy: IndependentAccuracy;
   weakWords: VocabEntry[];
+  totalWeakWordCount: number;
   nextStep: NextParentStep;
 };
 
@@ -120,9 +121,8 @@ export function buildLearningEvidence(
     visibleTopics = topicRows.slice(0, 2);
   }
 
-  const weakWords = vocab
-    .filter((word) => word.needsReview || mistakeSet.has(word.id))
-    .slice(0, 3);
+  const allWeakWords = vocab.filter((word) => word.needsReview || mistakeSet.has(word.id));
+  const weakWords = allWeakWords.slice(0, 3);
 
   const pausedTopic =
     checkpoint &&
@@ -169,6 +169,7 @@ export function buildLearningEvidence(
     totalTopics: topicRows.length,
     accuracy: computeAccuracy(profile),
     weakWords,
+    totalWeakWordCount: allWeakWords.length,
     nextStep,
   };
 }

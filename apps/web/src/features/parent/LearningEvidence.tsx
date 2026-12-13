@@ -38,7 +38,7 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
         <div>
           <dt>{t("Takrorlash kerak")}</dt>
           <dd>
-            {evidence.weakWords.length} {t("ta soʻz")}
+            {evidence.totalWeakWordCount} {t("ta soʻz")}
           </dd>
         </div>
       </dl>
@@ -72,7 +72,9 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
       <div className="evidence-next">
         <h3>{t("Keyingi 1 ta qadam")}</h3>
         {nextStep.kind === "resume" && (
-          <p>{t(`Tugallanmagan «${nextStep.lessonTitleUz}» darsini yakunlang.`)}</p>
+          <p>
+            {t("Tugallanmagan darsni yakunlang:")} «{t(nextStep.lessonTitleUz)}».
+          </p>
         )}
         {nextStep.kind === "review_words" && (
           <>
@@ -91,13 +93,13 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
           </>
         )}
         {nextStep.kind === "next_lesson" && (
-          <p>{t(`Keyingi dars: «${nextStep.topicTitleUz} · ${nextStep.lessonTitleUz}».`)}</p>
+          <p>
+            {t("Keyingi dars:")} «{t(nextStep.topicTitleUz)} · {t(nextStep.lessonTitleUz)}».
+          </p>
         )}
         {nextStep.kind === "all_done" && (
           <p>
-            {t(
-              `Barcha ${nextStep.topicCount} ta mavzu yakunlandi (${nextStep.learnedCount} ta soʻz). Istalgan mavzuni birga takrorlang.`,
-            )}
+            {t("Barcha mavzular yakunlandi. Istalgan mavzuni birga takrorlang.")} ({nextStep.learnedCount} {t("ta soʻz")})
           </p>
         )}
         {nextStep.kind === "start_first" && (

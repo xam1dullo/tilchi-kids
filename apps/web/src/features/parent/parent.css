@@ -716,3 +716,7 @@
 .evidence-next p {
   margin: 0;
 }
+
+.evidence-next .practice-review button {
+  min-height: 48px;
+}
