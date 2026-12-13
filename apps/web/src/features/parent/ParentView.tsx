@@ -12,7 +12,10 @@ import { course, courseName, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
 import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
-import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock } from "../../icons";
+import { IconCertificate, IconSpeaker, IconMic, IconNext, IconBook, IconLock, IconFlame, IconStar, IconCrown, IconCheck } from "../../icons";
+import { Hero } from "../profile/Hero";
+import { readCompletedStoryIds } from "../stories/stories";
+import type { Learner } from "../profile/profile";
 import { speakEnglish, stopSpeech } from "../../sound";
 
 type Props = {
@@ -22,6 +25,8 @@ type Props = {
   locale: UiLocale;
   ageBand?: AgeBand;
   onAgeBand?: (band: AgeBand) => void;
+  learner?: Learner;
+  onOpenCustomize?: () => void;
   data: PathResponse;
   vocab: VocabEntry[];
   loginResult: string;
@@ -46,6 +51,8 @@ export function ParentView({
   locale,
   ageBand = "8-9",
   onAgeBand,
+  learner,
+  onOpenCustomize,
   data,
   vocab,
   loginResult,
@@ -88,6 +95,19 @@ export function ParentView({
   const [pendingCourse, setPendingCourse] = useState<"en" | "ru">();
   const lessons = profile.completedLessonIds.length;
   const rank = lessons >= 6 ? "Oltin daraja" : lessons >= 2 ? "Kumush daraja" : "Bronza daraja";
+  const displayName = learner?.nickname?.trim() || profile.childName?.trim() || t("Yosh oʻquvchi");
+  const heroId = learner?.hero ?? "owl";
+  const completedStories =
+    typeof window === "undefined" ? 0 : readCompletedStoryIds(`tilchi_kids_stories_v1:${profile.id}`).length;
+  const badges = [
+    { id: "first-step", title: "Birinchi qadam", goal: "1 dars", unlocked: lessons >= 1 },
+    { id: "streak-3", title: "3 kunlik seriya", goal: "3 kun", unlocked: profile.streakDays >= 3 },
+    { id: "words-10", title: "10 soʻz ustasi", goal: "10 soʻz", unlocked: learnedWords.length >= 10 },
+    { id: "storyteller", title: "Hikoyachi", goal: "1 hikoya", unlocked: completedStories >= 1 },
+    { id: "xp-100", title: "Bilimdon", goal: "100 XP", unlocked: profile.xp >= 100 },
+    { id: "gold-rank", title: "Oltin daraja", goal: "6 dars", unlocked: lessons >= 6 },
+  ];
+  const unlockedBadges = badges.filter((badge) => badge.unlocked).length;
   useEffect(() => () => stopSpeech(), []);
 
   function playExample(word: VocabEntry) {
@@ -99,48 +119,87 @@ export function ParentView({
 
   return (
     <section className="family-view">
-      <header className="family-intro">
-        <div className="family-heading">
-          <div>
-            <h1>{t("Ota-ona paneli")}</h1>
-            <p>
-              {t(language)} · {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
-            </p>
+      <header className="profile-hero family-block family-paper">
+        <div className="profile-hero-main">
+          <div className="profile-avatar-frame">
+            <Hero id={heroId} size={72} />
           </div>
-          <svg className="family-flight" aria-hidden="true" viewBox="0 0 210 108">
-            <circle cx="157" cy="42" r="36" fill="var(--accent)" />
-            <path
-              fill="var(--white)"
-              d="M1 92a15 15 0 0 1 16-15 24 24 0 0 1 46-3 18 18 0 0 1 22 18ZM128 72a14 14 0 0 1 17-14 21 21 0 0 1 40 0 15 15 0 0 1 20 14Z"
-            />
-            <path fill="var(--brand)" d="M40 38 160 9 111 91 88 62Z" />
-            <path fill="var(--ink)" d="m78 57 82-48-64 63-19 10Z" />
-            <path fill="var(--surface-lip)" d="m78 57 82-48-72 53-11 20Z" />
-          </svg>
+          <div className="profile-hero-meta">
+            <div className="profile-hero-title">
+              <h1>{displayName}</h1>
+              <span className="profile-chip profile-chip-rank">
+                <IconCrown size={16} />
+                {t(rank)}
+              </span>
+            </div>
+            <div className="profile-hero-chips">
+              <span className="profile-chip">{t(`${ageBand} yosh`)}</span>
+              <span className="profile-chip">{t(language)}</span>
+              <span className="profile-chip">
+                {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+              </span>
+            </div>
+          </div>
         </div>
-        {(lessons > 0 || profile.xp > 0 || data.signedIn) && (
-          <section className="family-totals">
-            <h2>{t("Umumiy natijalar")}</h2>
-            <dl className="practice-results num">
-              <div>
-                <dt>{t("Darslar")}</dt>
-                <dd>{lessons}</dd>
-              </div>
-              <div>
-                <dt>{t("Jami")} XP</dt>
-                <dd>{profile.xp}</dd>
-              </div>
-              <div>
-                <dt>{t("Ketma-ket kunlar")}</dt>
-                <dd>{profile.streakDays}</dd>
-              </div>
-            </dl>
-            {vocab.length > 0 && <span>{t(`${learnedWords.length} ta soʻz darsda toʻgʻri topildi.`)}</span>}
-          </section>
+        {onOpenCustomize && (
+          <button type="button" className="btn btn-surface profile-customize-btn" onClick={onOpenCustomize} disabled={busy}>
+            {t("Qahramonni oʻzgartirish")}
+          </button>
         )}
       </header>
 
-      <section className="family-block language-settings" aria-labelledby="language-settings-title">
+      <section className="profile-stats-grid" aria-label={t("Umumiy natijalar")}>
+        <div className="profile-stat-card">
+          <span className="profile-stat-icon profile-stat-flame" aria-hidden="true">
+            <IconFlame size={22} />
+          </span>
+          <strong className="num">{profile.streakDays}</strong>
+          <span>{t("Seriya")}</span>
+        </div>
+        <div className="profile-stat-card">
+          <span className="profile-stat-icon profile-stat-xp" aria-hidden="true">
+            <IconStar filled size={22} />
+          </span>
+          <strong className="num">{profile.xp}</strong>
+          <span>{t("Jami")} XP</span>
+        </div>
+        <div className="profile-stat-card">
+          <span className="profile-stat-icon profile-stat-words" aria-hidden="true">
+            <IconBook size={22} />
+          </span>
+          <strong className="num">{learnedWords.length}</strong>
+          <span>{t("Oʻrganilgan soʻzlar")}</span>
+        </div>
+        <div className="profile-stat-card">
+          <span className="profile-stat-icon profile-stat-lessons" aria-hidden="true">
+            <IconCrown size={22} />
+          </span>
+          <strong className="num">{lessons}</strong>
+          <span>{t("Tugatilgan darslar")}</span>
+        </div>
+      </section>
+
+      <section className="family-block family-paper profile-badges-section" aria-labelledby="profile-badges-title">
+        <div className="profile-badges-head">
+          <h2 id="profile-badges-title">{t("Yutuq nishonlari")}</h2>
+          <strong className="num">
+            {unlockedBadges}/{badges.length}
+          </strong>
+        </div>
+        <ul className="profile-badges-grid">
+          {badges.map((badge) => (
+            <li key={badge.id} className="profile-badge-coin" data-unlocked={badge.unlocked}>
+              <span className="profile-badge-emblem" aria-hidden="true">
+                {badge.unlocked ? <IconCheck size={20} /> : <IconStar filled={false} size={20} />}
+              </span>
+              <strong>{t(badge.title)}</strong>
+              <span>{t(badge.goal)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="family-block family-paper language-settings" aria-labelledby="language-settings-title">
         <h2 id="language-settings-title">{t("Tillar")}</h2>
         <LanguagePicker locale={locale} t={t} />
         <label className="parent-field">
@@ -333,13 +392,13 @@ export function ParentView({
         </div>
 
         <div className="family-stack family-settings">
-          <section className="family-block">
+          <section className="family-block family-paper">
             <AgeBandSelector t={t} value={ageBand} onChange={onAgeBand ?? (() => {})} hint />
           </section>
-          <section className="family-block">
+          <section className="family-block family-paper">
             {!data.signedIn ? (
               <>
-                <h2>{t("Ota-ona uchun kirish")}</h2>
+                <h2>{t("Hisobga kirish")}</h2>
                 <p>{t("Oʻyin uchun hisob shart emas. Boshqa qurilmada davom etish uchun kiring.")}</p>
                 {loginResult === "#parent-login-error" && (
                   <p role="alert">{t("Google orqali kirib boʻlmadi. Qayta urinib koʻring.")}</p>
@@ -403,7 +462,7 @@ export function ParentView({
             </a>
           </section>
 
-          <section className="family-block family-faq">
+          <section className="family-block family-paper family-faq">
             <h2>{t("Ota-onalar savollari")}</h2>
             <details>
               <summary>{t("Oʻyin kimga mos?")}</summary>
@@ -451,7 +510,7 @@ export function ParentView({
             </details>
           </section>
 
-          <section className="family-block">
+          <section className="family-block family-paper">
             <ShareCourse t={t} />
             <details>
               <summary>{t("Maʼlumotlarni oʻchirish")}</summary>
