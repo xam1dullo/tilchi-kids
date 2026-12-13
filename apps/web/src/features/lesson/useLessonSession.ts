@@ -26,6 +26,7 @@ export type DoneStats = {
   dropsEarned?: number;
   streakRecovered?: boolean;
   card?: { id: string; isNew: boolean };
+  bestCombo?: number;
 };
 
 type UseLessonSessionParams = {
@@ -78,6 +79,7 @@ export function useLessonSession({
   const [attemptId, setAttemptId] = useState<string>("");
   const [step, setStep] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [bestCombo, setBestCombo] = useState(0);
   const [roundDrops, setRoundDrops] = useState(0);
   const [needsRetry, setNeedsRetry] = useState(false);
   const [reviewQueue, setReviewQueue] = useState<GameItem[]>([]);
@@ -130,6 +132,7 @@ export function useLessonSession({
       setOpenedCheckpoints(c?.opened ?? []);
       setRoundDrops(c?.drops ?? 0);
       setCombo(c?.combo ?? 0);
+      setBestCombo(c?.combo ?? 0);
       setReviewQueue(
         c?.reviewIds.map((id) => loaded.items.find((item) => item.id === id)).filter((item): item is GameItem => Boolean(item)) ??
           [],
@@ -184,6 +187,7 @@ export function useLessonSession({
       if (res.correct) {
         const nextCombo = independentlyCorrect ? combo + 1 : 0;
         setCombo(nextCombo);
+        setBestCombo((best) => Math.max(best, nextCombo));
         if (independentlyCorrect) setRoundDrops((count) => res.roundDrops ?? count + 1);
         setNeedsRetry(false);
         setOpenedCheckpoints((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
@@ -248,6 +252,7 @@ export function useLessonSession({
         dropsEarned: res.dropsEarned,
         streakRecovered: res.streakRecovered,
         card: res.card,
+        bestCombo,
       };
       await onInvalidateKids();
       onCompleteLesson(stats);

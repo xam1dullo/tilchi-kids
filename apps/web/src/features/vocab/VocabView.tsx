@@ -27,6 +27,7 @@ type Props = {
   vocab: VocabEntry[];
   muted: boolean;
   onStartTraining: (topicId?: string) => void;
+  onStartWeakPractice?: (words: VocabEntry[]) => void;
   onRecordSpeechResult: (wordId: string, rating: ReviewRating) => void;
 };
 
@@ -36,6 +37,7 @@ export function VocabView({
   vocab,
   muted,
   onStartTraining,
+  onStartWeakPractice,
   onRecordSpeechResult,
   speechAllowed,
   onLocalOnly,
@@ -66,6 +68,7 @@ export function VocabView({
 
   const index = useMemo(() => indexWords(vocab), [vocab]);
   const byTopic = vocabTopicId === "all" ? vocab : vocab.filter((w) => w.topicId === vocabTopicId);
+  const weakWords = useMemo(() => vocab.filter((w) => w.needsReview).slice(0, 5), [vocab]);
 
   const matching = index.filter(({ word }) => {
     if (vocabTopicId !== "all" && word.topicId !== vocabTopicId) return false;
@@ -246,6 +249,19 @@ export function VocabView({
           </span>
         </div>
         <div className="row vocab-actions">
+          {weakWords.length > 0 && onStartWeakPractice && (
+            <button
+              type="button"
+              className="btn btn-green"
+              onClick={() => {
+                resetPractice();
+                onStartWeakPractice(weakWords);
+              }}
+            >
+              <IconStar filled size={18} />
+              <span>{t(`Zaif soʻzlarni takrorlash (${weakWords.length})`)}</span>
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={autoPlaying}

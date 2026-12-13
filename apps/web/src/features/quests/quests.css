@@ -9,7 +9,8 @@
 }
 
 .garden-page .garden-week,
-.garden-page .garden-recall {
+.garden-page .garden-recall,
+.garden-page .garden-section {
   padding: clamp(16px, 3cqi, 28px);
   border-radius: var(--radius-panel);
   align-content: center;

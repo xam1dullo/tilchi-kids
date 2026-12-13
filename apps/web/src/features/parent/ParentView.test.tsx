@@ -55,3 +55,24 @@ it("does not invent weekly history from lifetime results, and allows guest shari
   expect(current).toContain("Telegram orqali ulashish");
   expect(current.indexOf("Haftalik hisobot")).toBeLessThan(current.indexOf("Google orqali kirish"));
 });
+
+it("shows the 1-minute home practice card with learned count and weak words", () => {
+  const html = renderToStaticMarkup(
+    <ParentView
+      locale="uz-lat"
+      data={guest}
+      t={(s) => s}
+      vocab={[
+        { id: "w1", topicId: "colors", en: "red", uz: "qizil", phoneticUz: "red", visual: "red", exampleEn: "Red apple.", exampleUz: "Qizil olma.", learned: true, needsReview: true },
+        { id: "w2", topicId: "colors", en: "blue", uz: "koʻk", phoneticUz: "blu", visual: "blue", exampleEn: "Blue sky.", exampleUz: "Koʻk osmon.", learned: true, needsReview: false },
+      ]}
+      loginResult="" childInput="" goalInput={15} parentNotice={null} copiedReport={false} busy={false}
+      onOpenMap={() => {}} onChangeChildInput={() => {}} onChangeGoalInput={() => {}} onSaveSettings={() => {}}
+      onLogout={() => {}} onDeleteData={() => {}} onSetCopiedReport={() => {}} onSetParentNotice={() => {}}
+    />,
+  );
+  expect(html).toContain("Uyda 1 daqiqa birga qaytarish");
+  expect(html).toContain("Oʻrganilgan soʻzlar: 2 ta");
+  expect(html).toContain("red");
+  expect(html).toContain("qizil");
+});

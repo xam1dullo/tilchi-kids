@@ -77,6 +77,7 @@ export function ParentView({
     pausedTopic?.lessons.find((lesson) => lesson.id === checkpoint?.lessonId)?.titleUz ??
     (pausedTopic ? `${pausedTopic.titleUz} · Yakuniy sinov` : "");
   const learnedWords = vocab.filter((word) => word.learned);
+  const weakParentWords = vocab.filter((word) => word.needsReview || profile.mistakeWordIds.includes(word.id)).slice(0, 3);
   const practice = profile.lastPractice;
   const reviewLines = reviewWords(practice, vocab);
   const language = courseName[course];
@@ -286,6 +287,34 @@ export function ParentView({
           )}
 
           <WeeklySummary rows={profile.weeklyDays} language={language} t={t} />
+          <section className="family-block family-paper">
+            <h2>{t("Uyda 1 daqiqa birga qaytarish")}</h2>
+            <p className="num">
+              {t(`Oʻrganilgan soʻzlar: ${learnedWords.length} ta`)}
+            </p>
+            {weakParentWords.length > 0 ? (
+              <>
+                <p>{t("Bu hafta qiynalgan 3 ta soʻzni birga eshitib, baland ovozda qaytaring:")}</p>
+                <ul className="practice-review">
+                  {weakParentWords.map((word) => (
+                    <li key={word.id}>
+                      <button
+                        type="button"
+                        className="btn btn-surface"
+                        onClick={() => speakEnglish(word.en, false, () => setAudioFailed(true), word.audioEnUrl)}
+                      >
+                        <IconSpeaker />
+                        <span lang={course}>{word.en}</span>
+                      </button>
+                      <span>{t(word.uz)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>{t("Hozircha qiynalgan soʻzlar yoʻq. Oʻrganilgan soʻzlardan 3 tasini birga aytib koʻring.")}</p>
+            )}
+          </section>
 
           {data.signedIn && (
             <section className="cert-card">
