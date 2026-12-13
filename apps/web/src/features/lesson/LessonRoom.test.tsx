@@ -312,6 +312,8 @@ describe("voice-first 6-7 retry and tactile hero", () => {
     );
     expect(html).toContain("Sekin tinglash");
     expect(html).toContain("retry-listen-btn");
+    expect(html).toContain('<span class="retry-hint-copy" role="status">');
+    expect(html).not.toContain('<div class="retry-hint" role="status">');
 
     const doneHtml = renderToStaticMarkup(
       <LessonRoom

@@ -15,7 +15,7 @@ import {
   IconSpeakerOff,
 } from "../../icons";
 import { course } from "../../course";
-import { speakEnglish, stopSpeech } from "../../sound";
+import { playTone, speakEnglish, stopSpeech } from "../../sound";
 import { LearnWord } from "./LearnWord";
 import { ListeningText } from "./ListeningText";
 import { RetryHint } from "./RetryHint";
@@ -510,8 +510,8 @@ export function LessonRoom({
           )}
 
           {needsRetry && !checking && !hintText && (
-            <div className="retry-hint" role="status">
-              <span className="retry-hint-copy">
+            <div className="retry-hint">
+              <span className="retry-hint-copy" role="status">
                 <RetryHint item={currentItem} selected={selectedChoice} t={t} />
               </span>
               {isInstantChoice && prompt && !muted && (
@@ -572,6 +572,7 @@ export function LessonRoom({
                     label={t("Qahramon bilan salomlash")}
                     onTap={() => {
                       if (prompt && !muted) onPlayPrompt(prompt);
+                      else playTone("tap", muted);
                     }}
                   />
                 </span>
