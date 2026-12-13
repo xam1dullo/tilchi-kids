@@ -3,6 +3,7 @@ import { Orchard } from "../path/Orchard";
 import { weekNumber, weeklyWords } from "./weeklyWords";
 import { Weekly } from "./Weekly";
 import { StreakCalendar } from "./StreakCalendar";
+import { StoriesView } from "../stories/StoriesView";
 import { Hero } from "../profile/Hero";
 import "./quests.css";
 import { useRef, useState } from "react";
@@ -70,6 +71,7 @@ export function QuestsView({
     <div className="garden-page">
       <Orchard key={profile.id} profile={profile} t={t} customize />
       <StreakCalendar profile={profile} streakCanRecover={Boolean(data.streakCanRecover)} t={t} />
+      <StoriesView t={t} muted={muted} storageKey={`tilchi_kids_stories:${course}:${profile.id}`} />
       {challenge.length > 0 && (
         <Weekly
           key={`${storageKey}:${week}`}
