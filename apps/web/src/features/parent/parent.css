@@ -467,3 +467,31 @@
 .profile-badge-coin span {
   font-size: var(--t-sm);
 }
+
+.language-settings .language-picker,
+.language-settings .parent-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  font-weight: 700;
+}
+
+.language-settings .language-picker label {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+
+.language-settings .lang-select {
+  width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .profile-customize-btn {
+    background: color-mix(in srgb, var(--brand) 22%, var(--surface));
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--brand) 62%, var(--surface-lip));
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--brand) 52%, var(--surface-lip));
+  }
+}

@@ -1,7 +1,7 @@
 import { IconButton } from "../../components/IconButton";
 import {
   IconBook,
-  IconFamily,
+  IconProfile,
   IconPath,
   IconQuest,
   IconSpeaker,
@@ -74,7 +74,7 @@ export function AppHeader({
           className={`nav-item ${tab === "parent" && inShell ? "nav-item-active" : ""}`}
           onClick={onOpenParentTab}
         >
-          <IconFamily />
+          <IconProfile />
           <span>{t("Profil")}</span>
         </button>
       </nav>
