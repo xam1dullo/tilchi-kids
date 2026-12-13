@@ -215,11 +215,13 @@
   height: 36px;
   border-radius: var(--radius-control);
   background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--ink);
 }
 
 .streak-day[data-state="done"] .streak-dot {
   background: var(--accent);
+  border-color: transparent;
   color: var(--brand-ink);
 }
 

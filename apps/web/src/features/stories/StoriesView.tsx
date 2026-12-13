@@ -102,20 +102,32 @@ export function StoriesView({ t, muted, storageKey }: Props) {
             {shownTurns.map((turn) => (
               <li key={turn.id} className="story-turn">
                 <Hero id={turn.hero} size={46} />
-                <button
-                  type="button"
-                  className="story-bubble"
-                  onClick={() => {
-                    if (!muted) speakEnglish(turn.en);
-                  }}
-                >
-                  <span className="story-speaker">
-                    <span>{t(turn.speakerUz)}</span>
-                    <IconSpeaker size={16} />
-                  </span>
-                  <span className="story-en" lang="en">{turn.en}</span>
-                  <span className="story-uz">{t(turn.uz)}</span>
-                </button>
+                <div className="story-bubble-wrap">
+                  <button
+                    type="button"
+                    className="story-bubble"
+                    onClick={() => {
+                      if (!muted) speakEnglish(turn.en);
+                    }}
+                  >
+                    <span className="story-speaker">
+                      <span>{t(turn.speakerUz)}</span>
+                      <IconSpeaker size={16} />
+                    </span>
+                    <span className="story-en" lang="en">{turn.en}</span>
+                    <span className="story-uz">{t(turn.uz)}</span>
+                  </button>
+                  {!muted && (
+                    <button
+                      type="button"
+                      className="btn btn-surface story-slow"
+                      aria-label={t("Sekin tinglash")}
+                      onClick={() => speakEnglish(turn.en, true)}
+                    >
+                      {t("Sekin")}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ol>

@@ -117,6 +117,19 @@
   align-items: start;
 }
 
+.story-bubble-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.story-slow {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: var(--t-sm);
+}
+
 .story-bubble {
   display: grid;
   gap: 6px;
