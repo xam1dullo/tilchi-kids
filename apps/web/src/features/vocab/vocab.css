@@ -64,7 +64,7 @@
 
 .vocab-page .vocab-word .visual-lg {
   grid-column: 1 / -1;
-  background: var(--paper-light);
+  background: var(--white);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -82,8 +82,8 @@
 }
 
 .vocab-page .vocab-word .btn {
-  background: var(--accent);
-  color: var(--action-ink);
+  background: var(--white);
+  color: var(--brand);
   box-shadow: none;
 }
 
@@ -105,8 +105,8 @@
 
 .vocab-practice .echo-practice:has(audio) { grid-column: 1 / -1; }
 .vocab-page .vocab-practice .btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--action-ink);
+  background: var(--surface-lip);
+  color: var(--ink);
 }
 
 .vocab-results {
@@ -142,13 +142,11 @@
 .vocab-page .vocab-tile-learned {
   background: var(--white);
   color: var(--ink);
-  box-shadow: 0 5px 0 var(--surface-lip);
 }
 
-.vocab-page .vocab-tile:hover { box-shadow: 0 5px 0 var(--brand); }
 .vocab-page .vocab-tile-active {
-  background: var(--accent);
-  color: var(--action-ink);
+  background: var(--brand);
+  color: var(--brand-ink);
   box-shadow: none;
 }
 

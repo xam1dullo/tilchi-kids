@@ -112,7 +112,7 @@ export function LocalEcho({ t, onStart, ref, muted }: {
         <IconMic size={20} />
         {t(pending ? "Bekor qilish" : recording ? "Yozishni tugatish" : "Ayt va ovozingni eshit")}
       </button>
-      {pending && <small role="status">{t("Mikrofon uchun ruxsat kutilmoqda.")}</small>}
+      {pending && <span role="status">{t("Mikrofon uchun ruxsat kutilmoqda.")}</span>}
       {clip && !muted && (
         <audio
           ref={replay}

@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint:ui": "playwright test",
-    "lint:ui:brief": "node e2e/brief.mjs"
+    "lint:ui:brief": "node e2e/brief.mjs",
+    "lint:anti-slop": "node scripts/anti-slop-check.mjs"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.1",

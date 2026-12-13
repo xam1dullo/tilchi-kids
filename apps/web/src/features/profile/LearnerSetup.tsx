@@ -97,9 +97,9 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
             autoComplete="off" spellCheck={false} maxLength={nicknameLimit}
             placeholder={t("Masalan, Quyosh")} aria-invalid={invalid}
             aria-describedby="learner-hint" onChange={event => setDraft({ ...draft, nickname: event.target.value })} />
-          <small id="learner-hint" aria-live="polite">{t(invalid
+          <span id="learner-hint" aria-live="polite">{t(invalid
             ? "Bitta soʻz yoz. Raqam va boʻsh joy ishlatma."
-            : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</small>
+            : "Haqiqiy ismingni yozma. Oʻzingga taxallus oʻylab top!")}</span>
         </div>
         <fieldset>
           <legend>{t("Yoshing nechada?")}</legend>

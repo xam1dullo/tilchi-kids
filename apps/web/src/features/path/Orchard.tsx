@@ -60,16 +60,16 @@ export function Orchard({ profile, t, customize = false }: Props) {
                 <img src={`/art/fruit/${option.id}.webp`} alt="" width="40" height="40" />
                 <strong>{t(option.title)}</strong>
                 {chosen && <IconCheck size={18} />}
-                {locked && <small><IconLock size={16} /> {option.drops} {t("tomchi")}</small>}
+                {locked && <span><IconLock size={16} /> {option.drops} {t("tomchi")}</span>}
               </button>
             );
           })}
         </div>
-        <small role="status">
+        <span role="status">
           {t(`${stage} · ${drops} tomchi. ${fruit.title} tanlandi.`)}
           {" "}{next && t(`Yangi meva uchun yana ${next.drops - drops} tomchi kerak.`)}
           {temporary && t(" Tanlov faqat hozirgi sahifada saqlanadi.")}
-        </small>
+        </span>
       </div>
     </section>
   );

@@ -59,7 +59,7 @@ body:has(.rescue-game[open]) { overflow: hidden }
 .rescue-round .rescue-right:disabled {
   opacity: 1;
   background: var(--accent);
-  color: var(--action-ink);
+  color: var(--brand-ink);
   box-shadow: none;
 }
 .rescue-round footer { margin-top: 6px }
@@ -95,4 +95,4 @@ body:has(.rescue-game[open]) { overflow: hidden }
   box-shadow: none;
   background: transparent;
 }
-.rescue-round small { margin-top: 6px }
+.rescue-round > span { margin-top: 6px }

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { LanguagePicker } from "../profile/LanguagePicker";
+import type { UiLocale } from "../../i18n";
 import { IconButton } from "../../components/IconButton";
 import { course, courseName, switchCourse } from "../../course";
 import { IconCheck, IconFamily, IconPath, IconNext, IconPlay, IconSpeaker } from "../../icons";
@@ -10,7 +12,7 @@ import "./welcome.css";
 
 type Props = {
   t: (text: string) => string;
-  scriptPicker: ReactNode;
+  locale: UiLocale;
   busy: boolean;
   waiting: boolean;
   errorMsg: string | null;
@@ -41,7 +43,7 @@ function jump(selector: string) {
 }
 
 export function OnboardingView({
-  t, scriptPicker, busy, waiting, errorMsg, resume, restartTitle, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
+  t, locale, busy, waiting, errorMsg, resume, restartTitle, otherProgress, onStartFirstLesson, onOpenLibrary, onOpenParent,
 }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const params = new URLSearchParams(window.location.search);
@@ -58,7 +60,7 @@ export function OnboardingView({
       <header className="cover-tools">
         <Wordmark />
         <button className="cover-link cover-about" type="button" onClick={() => jump("#questions h2")}>{t("Savollar")}</button>
-        {scriptPicker}
+        <LanguagePicker locale={locale} t={t} compact />
         <button type="button" className="cover-link cover-parent" onClick={openParent} disabled={busy}>
           <IconFamily size={22} />{t("Ota-ona")}
         </button>
@@ -130,7 +132,6 @@ export function OnboardingView({
           <strong>{t("Sinov mashqi")}</strong>
           <h2 id="intro-exercise">{t("Uchta mevani topa olasanmi?")}</h2>
           <p>{t("Soʻzni bosib eshit. Keyin unga mos mevani tanla. Adashsang, oʻzbekcha yordam beramiz.")}</p>
-          <small>{t("Bu mashq kunlik darslar hisobiga kirmaydi.")}</small>
         </div>
         <FirstWord t={t} returnAction={returnAction} onStart={onStartFirstLesson} disabled={busy || waiting} errorMsg={errorMsg} />
       </section>
@@ -147,10 +148,9 @@ export function OnboardingView({
         <figure className="intro-sample">
           <figcaption>{t("Hisobot namunasi")}</figcaption>
           <h3>{t("Ranglar bogʻi")}</h3>
-          <div aria-hidden="true">{Array.from({length: 5}, (_, i) => <span key={i} />)}</div>
           <p>{t("Mustaqil topdi")} <b>4</b></p>
           <p>{t("Yordam bilan topdi")} <b>1</b></p>
-          <small>{t("Birga takrorlang")}</small>
+          <span>{t("Birga takrorlang")}</span>
           <strong><img loading="lazy" src="/art/fruit/lemon.webp" alt="" width="44" height="44" />
             <span lang={course}>{course === "ru" ? "Жёлтый" : "Yellow"}</span> · {t("Sariq")}
           </strong>

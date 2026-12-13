@@ -24,7 +24,7 @@ const pause: Checkpoint = {
 
 function render(data: PathResponse, checkpoint?: Checkpoint) {
   const noop = () => {};
-  return renderToStaticMarkup(<ParentView data={data} t={(s) => s} vocab={[]} checkpoint={checkpoint}
+  return renderToStaticMarkup(<ParentView locale="uz-lat" data={data} t={(s) => s} vocab={[]} checkpoint={checkpoint}
     loginResult="" childInput="" goalInput={15} parentNotice={null} copiedReport={false} busy={false}
     onOpenMap={noop} onChangeChildInput={noop} onChangeGoalInput={noop} onSaveSettings={noop}
     onLogout={noop} onDeleteData={noop} onSetCopiedReport={noop} onSetParentNotice={noop}

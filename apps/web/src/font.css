@@ -1,2 +1,8 @@
-@import "@fontsource/nunito/400.css";
-@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/latin-400.css";
+@import "@fontsource/nunito/latin-ext-400.css";
+@import "@fontsource/nunito/cyrillic-400.css";
+@import "@fontsource/nunito/cyrillic-ext-400.css";
+@import "@fontsource/nunito/latin-700.css";
+@import "@fontsource/nunito/latin-ext-700.css";
+@import "@fontsource/nunito/cyrillic-700.css";
+@import "@fontsource/nunito/cyrillic-ext-700.css";

@@ -216,7 +216,7 @@ export function SayGame({ t, words, muted, speechAllowed, onLocalOnly, onToggleM
                     <IconMic size={20} />
                     {t(busy ? "Biroz kut…" : course === "ru" ? "Ruscha ayt" : "Inglizcha ayt")}
                   </button>
-                  <small>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</small>
+                  <span>{t("Tekshirishda ovoz brauzerning nutq xizmatiga yuborilishi mumkin.")}</span>
                   {!muted && <button type="button" className="btn btn-surface" onClick={() => {
                     cancelListening();
                     setFeedback("ready");

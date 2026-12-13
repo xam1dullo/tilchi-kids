@@ -42,19 +42,18 @@
   padding: 10px 8px;
   background: var(--white);
   color: var(--ink);
-  box-shadow: 0 4px 0 var(--surface-lip);
   font-size: var(--t-sm);
 }
 .first-word-fruit img { display: block; max-width: 100%; height: auto; margin: 0 auto 4px }
 .first-word-fruit svg { position: absolute; top: 6px; right: 6px }
 .first-word-fruit button[aria-disabled=true] { cursor: default }
 .first-word-fruit [aria-pressed=true] { background: var(--surface-lip) }
-.first-word-fruit [aria-pressed=true][aria-disabled=true] { background: var(--accent); color: var(--action-ink) }
+.first-word-fruit [aria-pressed=true][aria-disabled=true] { background: var(--accent); color: var(--brand-ink) }
 @media (hover: hover) {
   .first-word-fruit button[aria-disabled=false]:hover { background: var(--surface-lip) }
 }
 .first-word-result { flex-wrap: wrap; min-height: 52px; font-weight: 700 }
-.first-word .first-word-next { min-height: 44px; padding-inline: 12px; font-size: var(--t-sm) }
+.first-word .first-word-next { min-height: 48px; padding-inline: 12px; font-size: var(--t-sm) }
 
 .first-word-finish {
   display: grid;
@@ -77,5 +76,5 @@
   font-weight: 700;
 }
 .first-word-recap img { display: block; margin: 0 auto 4px }
-.first-word-finish .first-word-next { color: var(--brand); background: transparent; box-shadow: none }
+.first-word-finish .first-word-next { color: var(--brand); background: transparent; box-shadow: none; }
 .first-word-finish .first-word-next:hover { text-decoration: underline }

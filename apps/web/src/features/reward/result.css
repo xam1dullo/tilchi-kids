@@ -67,11 +67,9 @@
   max-width: 102px;
   background: var(--white);
   padding: 10px 4px;
-  box-shadow: 0 4px var(--surface-lip);
 }
-.reward-room .practice-words button:is(:hover, :focus-visible) { box-shadow: 0 4px var(--brand) }
 .reward-room .practice-words .fruit-art { width: min(100%, 64px); height: auto; aspect-ratio: 1 }
-.reward-room > .btn-surface, .celebration .btn-surface { background: var(--white); box-shadow: none }
+.reward-room > .btn-surface, .celebration .btn-surface { background: var(--white); box-shadow: none; }
 .reward-room .chest-trigger { padding: 0 8px; min-height: 64px }
 .chest-trigger span { width: 64px; height: 54px; margin-top: -6px; --brand: var(--paper-light); --white: var(--action-ink) }
 

@@ -10,7 +10,7 @@ for (const [course, entry] of [["en", "home"], ["ru", "invitation"]] as const) {
       const check = page.waitForRequest(request =>
         request.method() === "POST" && new URL(request.url()).pathname.endsWith("/check"));
       await press("Qizil olma");
-      await expect(page.locator(".answer-fireworks")).toBeVisible();
+      await expect(page.locator(".choice-won")).toBeVisible();
       await expect(page.locator(".arena-drops")).toHaveText("1 tomchi");
       return (await check).postDataJSON().attemptId as string;
     };
@@ -45,7 +45,7 @@ for (const [course, entry] of [["en", "home"], ["ru", "invitation"]] as const) {
     await expect(page.locator(`.learn-definition [lang="${course}"]`)).toBeVisible();
     await expect(page.getByText("1/5", { exact: true })).toBeVisible();
     await expect(page.locator(".arena-drops")).toHaveText("0 tomchi");
-    await expect(page.locator(".answer-fireworks")).toHaveCount(0);
+    await expect(page.locator(".choice-won")).toHaveCount(0);
     const fresh = await answer();
     expect(fresh).toMatch(/^att-/);
     expect(fresh).not.toBe(original);

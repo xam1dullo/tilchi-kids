@@ -202,7 +202,7 @@ export function RewardScene({ card, word: entry, lesson, hero, nickname, t, mute
               <span lang={course}>{word.en}</span><IconSpeaker size={22} />
             </button>}
           <p>{t(word.uz)}</p>
-          {silent && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+          {silent && <span role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</span>}
         </div>}
         <div className="celebration-actions">
           {next}

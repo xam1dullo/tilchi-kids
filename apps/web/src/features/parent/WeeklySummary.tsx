@@ -45,7 +45,7 @@ export function WeeklySummary({ rows, language, t }: {
   return (
     <section className="family-block family-paper">
       <h2>{t("Haftalik hisobot")}</h2>
-      <small className="num">{report.range} · {t("Toshkent vaqti")}</small>
+      <span className="num">{report.range} · {t("Toshkent vaqti")}</span>
       {!week.days ? (
         <p>{t("Oxirgi 7 kun uchun hali maʼlumot yoʻq. Dars tugagach, uning natijasi shu yerda koʻrinadi.")}</p>
       ) : (
@@ -70,13 +70,13 @@ export function WeeklySummary({ rows, language, t }: {
           <button type="button" className="btn btn-surface" onClick={async () => setAction(await sendReport(text))}>
             {t("Telegram orqali ulashish")}
           </button>
-          <small role="status">
+          <span role="status">
             {action === "copied"
               ? t("Hisobot nusxalandi. Uni Telegramdagi suhbatga joylang.")
               : action === "manual"
                 ? t("Hisobotni quyidan nusxalab, Telegramga joylang.")
                 : t("Ulashish oynasidan Telegramni tanlang. Oyna ochilmasa, matn nusxalanadi. Ism kiritilmaydi.")}
-          </small>
+          </span>
           {action === "manual" && (
             <textarea
               aria-label={t("Haftalik hisobot matni")}

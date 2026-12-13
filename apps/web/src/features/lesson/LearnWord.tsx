@@ -40,7 +40,7 @@ export function LearnWord({ t, item, word, muted }: Props) {
           {t("Sekin")}
         </button>
       </div>
-      {failed && <small role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</small>}
+      {failed && <span role="status">{t("Ovoz ishlamadi. Soʻzni oʻqib koʻr.")}</span>}
       <details className="learn-example">
         <summary>{t("Gapda qanday aytamiz?")}</summary>
         <strong lang={course}>{item.exampleEn}</strong>
