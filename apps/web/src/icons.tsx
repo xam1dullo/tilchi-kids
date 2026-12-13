@@ -45,6 +45,15 @@ export function IconBook(props: IconProps) {
   );
 }
 
+export function IconProfile(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="3.6" fill="currentColor" fillOpacity=".14" />
+      <path d="M5 20v-1.6a7 7 0 0 1 14 0V20" />
+    </Icon>
+  );
+}
+
 export function IconFamily(props: IconProps) {
   return (
     <Icon {...props}>
