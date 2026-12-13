@@ -10,7 +10,7 @@ import { createDrizzle, relations } from "./curriculum-repo";
 import {
   ProgressConflict,
   decodeSnapshot,
-  readProgress,
+  asDrizzle, readProgress,
   writeProgress,
   type KidsDatabase,
 } from "./progress";
@@ -314,5 +314,20 @@ describe("SRS reviews via db.batch()", () => {
     await expect(recordReviews(failing, "owner", bank, [{ wordId: "w-red", rating: "easy" }])).rejects.toThrow();
     expect(mastery(d1)).toEqual([]);
     expect(d1.sqlite.prepare("SELECT count(*) AS n FROM kids_progress").get()).toEqual({ n: 0 });
+  });
+
+  it("wraps a Workerd-style D1 proxy even when `'query' in db` is true", async () => {
+    const raw = createTestD1();
+    const proxy = new Proxy(raw, {
+      has(target, prop) {
+        if (prop === "query") return true;
+        return Reflect.has(target, prop);
+      },
+    });
+    const orm = asDrizzle(proxy);
+    expect(typeof orm.select).toBe("function");
+    expect(asDrizzle(orm)).toBe(orm);
+    const { row } = await readProgress(proxy, "owner-proxy");
+    expect(row).toBeNull();
   });
 });

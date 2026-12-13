@@ -51,7 +51,10 @@ export function decodeSnapshot(snapshotJson: string): ProgressSnapshot {
 }
 
 export function asDrizzle(db: KidsDatabase | KidsDrizzleDb): KidsDrizzleDb {
-  return "query" in db ? db : createDrizzle(db);
+  if (typeof (db as Partial<KidsDatabase>).prepare === "function") {
+    return createDrizzle(db as KidsDatabase);
+  }
+  return db as KidsDrizzleDb;
 }
 
 export async function readProgress(db: KidsDatabase | KidsDrizzleDb, ownerId: string, bank?: CurriculumBank) {
