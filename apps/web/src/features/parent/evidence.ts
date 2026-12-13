@@ -113,12 +113,17 @@ export function buildLearningEvidence(
   });
 
   const started = topicRows.filter((row) => row.completedLessons > 0 || row.learnedWords > 0);
+  const inProgress = started.filter((row) => !row.mastered);
+  const recentlyMastered = started.filter((row) => row.mastered).slice(-3);
+  const orderedStarted = [...inProgress, ...recentlyMastered];
   const nextUnstarted = topicRows.find((row) => row.completedLessons === 0 && row.learnedWords === 0);
   let visibleTopics: TopicMasteryRow[];
-  if (started.length > 0) {
-    visibleTopics = nextUnstarted ? [...started.slice(0, 3), nextUnstarted] : started.slice(0, 4);
+  if (orderedStarted.length > 0) {
+    visibleTopics = nextUnstarted
+      ? [...orderedStarted.slice(0, 3), nextUnstarted]
+      : orderedStarted.slice(0, 4);
   } else {
-    visibleTopics = topicRows.slice(0, 2);
+    visibleTopics = [];
   }
 
   const allWeakWords = vocab.filter((word) => word.needsReview || mistakeSet.has(word.id));

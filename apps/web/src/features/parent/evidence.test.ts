@@ -65,6 +65,7 @@ describe("buildLearningEvidence", () => {
     expect(res.accuracy.ratePct).toBeNull();
     expect(res.accuracy.total).toBe(0);
     expect(res.masteredTopicCount).toBe(0);
+    expect(res.visibleTopics).toEqual([]);
     expect(res.nextStep).toEqual({
       kind: "next_lesson",
       topicTitleUz: "Ranglar",
@@ -123,5 +124,40 @@ describe("buildLearningEvidence", () => {
     );
     expect(done.masteredTopicCount).toBe(2);
     expect(done.nextStep).toEqual({ kind: "all_done", learnedCount: 3, topicCount: 2 });
+  });
+
+  it("keeps full totalWeakWordCount when >3 weak words exist and keeps active topic visible", () => {
+    const fiveTopics: PathResponse["topics"] = [1, 2, 3, 4, 5].map((n) => ({
+      id: `t${n}`,
+      order: n,
+      titleUz: `Mavzu ${n}`,
+      titleEn: `Topic ${n}`,
+      descriptionUz: "",
+      artUrl: "",
+      lessons: [
+        { id: `t${n}-1`, order: 1, titleUz: `Dars ${n}.1`, gameType: "listen_pick", itemCount: 5, completed: n <= 4 },
+        { id: `t${n}-2`, order: 2, titleUz: `Dars ${n}.2`, gameType: "picture_pick", itemCount: 5, completed: n <= 3 },
+      ],
+    }));
+    const manyWeak: VocabEntry[] = [1, 2, 3, 4, 5].map((n) => ({
+      id: `w${n}`,
+      topicId: "t4",
+      en: `word${n}`,
+      uz: `soz${n}`,
+      phoneticUz: "",
+      visual: "",
+      exampleEn: "",
+      exampleUz: "",
+      learned: true,
+      needsReview: true,
+    }));
+    const res = buildLearningEvidence(
+      { ...baseData, topics: fiveTopics, profile: { ...baseData.profile, completedLessonIds: ["t1-1", "t1-2", "t2-1", "t2-2", "t3-1", "t3-2", "t4-1"] } },
+      manyWeak,
+    );
+    expect(res.totalWeakWordCount).toBe(5);
+    expect(res.weakWords).toHaveLength(3);
+    expect(res.visibleTopics.map((r) => r.id)).toContain("t4");
+    expect(res.visibleTopics.map((r) => r.id)).toContain("t5");
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { PathResponse, VocabEntry } from "../../api";
 import type { Checkpoint } from "../../checkpoint";
 import { IconSpeaker } from "../../icons";
@@ -9,12 +10,20 @@ type Props = {
   checkpoint?: Checkpoint;
   course: "en" | "ru";
   t: (text: string) => string;
-  onSpeakWord: (word: VocabEntry) => void;
+  onSpeakWord: (word: VocabEntry) => boolean;
 };
 
 export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWord }: Props) {
+  const [audioFailed, setAudioFailed] = useState(false);
   const evidence = buildLearningEvidence(data, vocab, checkpoint);
   const { accuracy, nextStep } = evidence;
+
+  function handleSpeak(word: VocabEntry) {
+    setAudioFailed(false);
+    if (!onSpeakWord(word)) {
+      setAudioFailed(true);
+    }
+  }
 
   return (
     <section className="family-block family-paper evidence-card" aria-labelledby="parent-evidence-title">
@@ -43,7 +52,7 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
         </div>
       </dl>
 
-      {evidence.visibleTopics.length > 0 && (
+      {evidence.visibleTopics.length > 0 ? (
         <ul className="evidence-topics">
           {evidence.visibleTopics.map((row) => (
             <li key={row.id} className="evidence-topic-row">
@@ -67,6 +76,8 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="evidence-empty">{t("Birinchi darsdan soʻng mavzular boʻyicha natijalar shu yerda koʻrinadi.")}</p>
       )}
 
       <div className="evidence-next">
@@ -82,7 +93,7 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
             <ul className="practice-review">
               {nextStep.words.map((word) => (
                 <li key={word.id}>
-                  <button type="button" className="btn btn-surface" onClick={() => onSpeakWord(word)}>
+                  <button type="button" className="btn btn-surface" onClick={() => handleSpeak(word)}>
                     <IconSpeaker />
                     <span lang={course}>{word.en}</span>
                   </button>
@@ -90,6 +101,7 @@ export function LearningEvidence({ data, vocab, checkpoint, course, t, onSpeakWo
                 </li>
               ))}
             </ul>
+            {audioFailed && <p role="alert">{t("Ovoz ishlamadi. Soʻzni birga oʻqib koʻring.")}</p>}
           </>
         )}
         {nextStep.kind === "next_lesson" && (

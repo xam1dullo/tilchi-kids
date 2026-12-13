@@ -717,6 +717,11 @@
   margin: 0;
 }
 
-.evidence-next .practice-review button {
+.evidence-card .btn {
   min-height: 48px;
+}
+
+.evidence-empty {
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 72%, var(--white));
 }
