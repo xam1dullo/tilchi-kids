@@ -1,5 +1,5 @@
 import type { LessonDetail, PathResponse, VocabEntry } from "../../api";
-import { IconDrop, IconPath, IconPlay } from "../../icons";
+import { IconCrown, IconDrop, IconPath, IconPlay } from "../../icons";
 import { RoundStars } from "../lesson/RoundStars";
 import type { DoneStats } from "../lesson/useLessonSession";
 import { Hero } from "../profile/Hero";
@@ -37,6 +37,11 @@ export function RewardOverlay({
   const card = doneStats.card;
   const profile = data?.profile;
   const next = doneStats.stars && data?.topics.flatMap((topic) => topic.lessons).find((entry) => !entry.completed);
+  const pStats = doneStats.practice;
+  const pTotal = pStats ? pStats.independent + pStats.assisted + pStats.missed : 0;
+  const accuracy = pTotal > 0 && pStats ? Math.round((pStats.independent / pTotal) * 100) : null;
+  const isGolden = pTotal > 0 && !!pStats && pStats.independent === pTotal && pStats.missed === 0;
+  const bestCombo = doneStats.bestCombo ?? 0;
 
   return (
     <RewardScene
@@ -50,7 +55,7 @@ export function RewardOverlay({
       next={
         next && (data?.remainingFreeLessons == null || data.remainingFreeLessons > 0) ? (
           <button type="button" className="btn btn-green" disabled={busy} onClick={() => onStartLesson(next.id)}>
-            <IconPlay size={20} /> {t("Keyingi bekat")}
+            <IconPlay size={20} /> {t("Keyingi dars")}
           </button>
         ) : null
       }
@@ -63,6 +68,11 @@ export function RewardOverlay({
         </>
       }
     >
+      {isGolden && (
+        <span className="golden-crown-badge">
+          <IconCrown size={20} /> {t("Oltin bosqich")}
+        </span>
+      )}
       {doneStats.stars ? (
         <RoundStars t={t} stars={doneStats.stars} />
       ) : (
@@ -83,6 +93,8 @@ export function RewardOverlay({
       )}
       <div className="reward-meter">
         <strong>+{doneStats.xpEarned} XP</strong>
+        {accuracy !== null && <strong>{accuracy}% {t("aniqlik")}</strong>}
+        {bestCombo >= 2 && <strong>{bestCombo}x {t("combo")}</strong>}
         {!!doneStats.dropsEarned && (
           <strong>
             <IconDrop size={20} /> +{doneStats.dropsEarned} {t("tomchi")}

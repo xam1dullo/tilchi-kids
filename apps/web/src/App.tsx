@@ -595,6 +595,11 @@ export function App({ welcome }: { welcome: boolean }) {
             vocab={vocab}
             muted={muted}
             onStartTraining={(topicId) => startTrainingMut.mutate(topicId)}
+            onStartWeakPractice={(words) => {
+              setMiniGame({ topicId: words[0]?.topicId ?? "topic-colors", words });
+              setMode("recall");
+              window.scrollTo(0, 0);
+            }}
             onRecordSpeechResult={(wordId, rating) => singleSpeechReviewMut.mutate({ wordId, rating })}
           />
         )}

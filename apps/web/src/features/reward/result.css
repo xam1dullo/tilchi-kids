@@ -87,3 +87,24 @@
   .reward-room .btn { min-height: 48px }
   .chest-trigger span { width: 54px; height: 46px }
 }
+
+.golden-crown-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--brand-ink);
+  font-weight: 700;
+  border: 2px solid color-mix(in srgb, var(--accent) 72%, #000);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 68%, #000), inset 0 2px 0 rgba(255, 255, 255, 0.34);
+}
+
+.round-reward .reward-meter strong {
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--surface-lip) 82%, var(--ink));
+}
