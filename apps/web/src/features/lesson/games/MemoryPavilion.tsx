@@ -49,6 +49,7 @@ export function MemoryPavilion({ t, words, topicId, topicName, initialBest, mute
           profile: { ...path.profile, bestMemoryPairs: { ...recorded, [topicId]: best } },
         };
       });
+      void queryClient.invalidateQueries({ queryKey: ["kids"] });
     },
   });
 

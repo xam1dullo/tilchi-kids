@@ -1,5 +1,8 @@
+import type { AppType } from "@tilchi-kids/api/rpc";
 import type { AgeBand, ProgressionStage } from "@tilchi-kids/domain";
-import { course, coursePath } from "./course";
+import { hc } from "hono/client";
+import { course, coursePath, type Course } from "./course";
+import { serializeProgressMutation } from "./progress-queue";
 
 export function requestId() {
   return (
@@ -216,12 +219,26 @@ export type LessonDetail = {
   items: GameItem[];
 };
 
-async function request<T>(path: string, init?: RequestInit, selected = course): Promise<T> {
-  const res = await fetch(`${API_URL}${coursePath(path, selected)}`, {
-    ...init,
-    credentials: "include",
-    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+type ApiClient = ReturnType<typeof hc<AppType>>;
+
+function requestHref(input: RequestInfo | URL) {
+  if (typeof input === "string") return input;
+  return input instanceof URL ? input.href : input.url;
+}
+
+// The typed RPC client. AppType is imported as a type only, so no server or
+// database runtime code reaches the web bundle. Every request keeps the
+// session cookie (`credentials: "include"`) and the Russian course marker.
+function apiClient(selected: Course): ApiClient {
+  return hc<AppType>(API_URL, {
+    init: { credentials: "include" },
+    fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+      fetch(coursePath(requestHref(input), selected), { ...init, credentials: "include" }),
   });
+}
+
+async function readResponse<T>(pending: Promise<Response>): Promise<T> {
+  const res = await pending;
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "request_failed" }));
     throw Object.assign(new Error(err.error || `HTTP ${res.status}`), { status: res.status });
@@ -229,9 +246,13 @@ async function request<T>(path: string, init?: RequestInit, selected = course): 
   return res.json() as Promise<T>;
 }
 
+async function request<T>(send: (client: ApiClient) => Promise<Response>, selected = course): Promise<T> {
+  return readResponse<T>(send(apiClient(selected)));
+}
+
 let pendingSession: Promise<{ googleEnabled: boolean }> | undefined;
 function session() {
-  return (pendingSession ??= request<{ googleEnabled: boolean }>("/v1/auth/session", { method: "POST" }).catch(
+  return (pendingSession ??= request<{ googleEnabled: boolean }>((client) => client.v1.auth.session.$post()).catch(
     (error) => {
       pendingSession = undefined;
       throw error;
@@ -239,91 +260,102 @@ function session() {
   ));
 }
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
+async function req<T>(send: (client: ApiClient) => Promise<Response>, mutation = false): Promise<T> {
   const selected = course;
   const currentSession = session();
   await currentSession;
   try {
-    return await request<T>(path, init, selected);
+    return await request<T>(send, selected);
   } catch (error) {
     if ((error as { status?: number }).status !== 401) throw error;
     if (pendingSession === currentSession) pendingSession = undefined;
-    if (init?.method) throw error;
+    if (mutation) throw error;
     await session();
-    return request<T>(path, init, selected);
+    return request<T>(send, selected);
   }
 }
 
 export const kidsApi = {
   getPath: async () => {
-    const result = await req<Omit<PathResponse, "googleEnabled">>("/v1/path");
+    const result = await req<Omit<PathResponse, "googleEnabled">>((client) => client.v1.path.$get());
     if ((result.course ?? "en") !== course) throw new Error("course_unavailable");
     return { ...result, googleEnabled: (await session()).googleEnabled };
   },
   get googleLogin() {
     return `${API_URL}${coursePath("/v1/auth/google/start")}`;
   },
-  logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
-  deleteAccount: () => req<{ ok: boolean }>("/v1/account/delete", { method: "POST" }),
-  getVocabulary: () => req<{ words: VocabEntry[] }>("/v1/vocabulary"),
-  getLesson: (id: string) => req<{ lesson: LessonDetail }>(`/v1/lessons/${encodeURIComponent(id)}`),
-  getBossLesson: (topicId: string) => req<{ lesson: LessonDetail }>(`/v1/topics/${encodeURIComponent(topicId)}/boss`),
+  logout: () => request<{ ok: boolean }>((client) => client.v1.auth.logout.$post()),
+  deleteAccount: () => req<{ ok: boolean }>((client) => client.v1.account.delete.$post(), true),
+  getVocabulary: () => req<{ words: VocabEntry[] }>((client) => client.v1.vocabulary.$get()),
+  getLesson: (id: string) =>
+    req<{ lesson: LessonDetail }>((client) => client.v1.lessons[":id"].$get({ param: { id } })),
+  getBossLesson: (topicId: string) =>
+    req<{ lesson: LessonDetail }>((client) => client.v1.topics[":topicId"].boss.$get({ param: { topicId } })),
   saveMemoryRound: (topicId: string, pairs: number) =>
-    req<{ best: number }>("/v1/mini-games/memory", {
-      method: "POST",
-      body: JSON.stringify({ topicId, pairs }),
-    }),
+    serializeProgressMutation(() =>
+      req<{ best: number }>(
+        (client) => client.v1["mini-games"].memory.$post({ json: { topicId, pairs } }),
+        true,
+      ),
+    ),
   getTrainingCards: (topicId?: string, limit = 12, reviewOnly = false) => {
-    const params = new URLSearchParams();
-    if (topicId && topicId !== "all") params.set("topicId", topicId);
-    if (reviewOnly) params.set("reviewOnly", "true");
-    params.set("limit", String(limit));
-    return req<{ cards: TrainingCard[]; dueCount: number }>(`/v1/training/cards?${params.toString()}`);
+    const query: Record<string, string> = {};
+    if (topicId && topicId !== "all") query.topicId = topicId;
+    if (reviewOnly) query.reviewOnly = "true";
+    query.limit = String(limit);
+    return req<{ cards: TrainingCard[]; dueCount: number }>((client) => client.v1.training.cards.$get({ query }));
   },
   submitTrainingReview: (
     reviews: Array<{ wordId: string; rating: ReviewRating }>,
     submissionId: string = requestId(),
-  ) =>
-    req<{
-      ok: true;
-      xpEarned: number;
-      profile: ParentProfile;
-      results: Array<{ wordId: string; level: MasteryLevel; nextReviewAt: number }>;
-    }>("/v1/training/review", {
-      method: "POST",
-      body: JSON.stringify({ reviews, submissionId }),
-    }),
+  ) => {
+    // Fixed before queueing and retrying, so a progress_busy retry resends the
+    // same submissionId and the server treats it as the same submission.
+    const submission = submissionId;
+    return serializeProgressMutation(() =>
+      req<{
+        ok: true;
+        xpEarned: number;
+        profile: ParentProfile;
+        results: Array<{ wordId: string; level: MasteryLevel; nextReviewAt: number }>;
+      }>((client) => client.v1.training.review.$post({ json: { reviews, submissionId: submission } }), true),
+    );
+  },
   checkItem: (lessonId: string, itemId: string, answer: string, attemptId: string, phase: PracticePhase) =>
-    req<{
-      ok: true;
-      correct: boolean;
-      correctAnswer: string;
-      correctOptionId?: string;
-      firstStatus?: "independent" | "assisted" | "missed";
-      roundDrops?: number;
-      feedbackUz: string;
-    }>(`/v1/lessons/${encodeURIComponent(lessonId)}/check`, {
-      method: "POST",
-      body: JSON.stringify({ itemId, answer, attemptId, phase }),
-    }),
+    serializeProgressMutation(() =>
+      req<{
+        ok: true;
+        correct: boolean;
+        correctAnswer: string;
+        correctOptionId?: string;
+        firstStatus?: "independent" | "assisted" | "missed";
+        roundDrops?: number;
+        feedbackUz: string;
+      }>(
+        (client) =>
+          client.v1.lessons[":id"].check.$post({
+            param: { id: lessonId },
+            json: { itemId, answer, attemptId, phase },
+          }),
+        true,
+      ),
+    ),
   completeLesson: (id: string, attemptId: string) =>
-    req<{
-      ok: true;
-      xpEarned: number;
-      accuracy: number;
-      stars?: 1 | 2 | 3;
-      dropsEarned?: number;
-      streakRecovered?: boolean;
-      profile: ParentProfile;
-      remainingFreeLessons: number | null;
-      card?: { id: string; isNew: boolean };
-    }>(`/v1/lessons/${encodeURIComponent(id)}/complete`, {
-      method: "POST",
-      body: JSON.stringify({ attemptId }),
-    }),
+    serializeProgressMutation(() =>
+      req<{
+        ok: true;
+        xpEarned: number;
+        accuracy: number;
+        stars?: 1 | 2 | 3;
+        dropsEarned?: number;
+        streakRecovered?: boolean;
+        profile: ParentProfile;
+        remainingFreeLessons: number | null;
+        card?: { id: string; isNew: boolean };
+      }>((client) => client.v1.lessons[":id"].complete.$post({ param: { id }, json: { attemptId } }), true),
+    ),
   updateSettings: (payload: { childName?: string; dailyGoalMin?: number }) =>
-    req<{ profile: ParentProfile }>("/v1/parent/settings", {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
+    serializeProgressMutation(() =>
+      req<{ profile: ParentProfile }>((client) => client.v1.parent.settings.$patch({ json: payload }), true),
+    ),
 };

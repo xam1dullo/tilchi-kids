@@ -9,7 +9,7 @@
     "apps/web": {
       "entry": ["src/pilot/main.tsx", "cloudflare.config.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
       "project": ["src/**/*.{ts,tsx}", "*.ts", "e2e/**/*.ts", "scripts/**/*.mjs"],
-      "ignoreDependencies": ["wrangler", "@fontsource/nunito", "cf"]
+      "ignoreDependencies": ["wrangler", "@fontsource-variable/nunito", "cf"]
     },
     "packages/domain": {}
   },

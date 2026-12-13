@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useForm } from "@tanstack/react-form";
 import type { AgeBand } from "@tilchi-kids/domain";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { LanguagePicker } from "../profile/LanguagePicker";
@@ -31,7 +32,7 @@ type Props = {
   busy: boolean;
   onChangeChildInput: (value: string) => void;
   onChangeGoalInput: (value: number) => void;
-  onSaveSettings: (e: FormEvent) => void;
+  onSaveSettings: (e: FormEvent, values?: ParentSettingsValues) => void;
   onSetCopiedReport: (value: boolean) => void;
   onSetParentNotice: (value: string | null) => void;
   onLogout: () => void;
@@ -325,35 +326,15 @@ export function ParentView({
             ) : (
               <>
                 <h2>{t("Mashq sozlamalari")}</h2>
-                <form onSubmit={onSaveSettings} className="parent-form">
-                  <label className="parent-field">
-                    {t("Bolaning ismi yoki taxallusi")}
-                    <input
-                      className="input"
-                      value={childInput}
-                      maxLength={40}
-                      required
-                      onChange={(e) => onChangeChildInput(e.target.value)}
-                    />
-                  </label>
-                  <label className="parent-field">
-                    {t("Kunlik mashq maqsadi")}
-                    <select
-                      className="input"
-                      value={goalInput}
-                      onChange={(e) => onChangeGoalInput(Number(e.target.value))}
-                    >
-                      {[10, 15, 20].map((n) => (
-                        <option key={n} value={n}>
-                          {t(`${n} daqiqa`)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="submit" disabled={busy || !childInput.trim()} className="btn btn-blue">
-                    {t("Saqlash")}
-                  </button>
-                </form>
+                <ParentSettingsForm
+                  t={t}
+                  childInput={childInput}
+                  goalInput={goalInput}
+                  busy={busy}
+                  onChangeChildInput={onChangeChildInput}
+                  onChangeGoalInput={onChangeGoalInput}
+                  onSaveSettings={onSaveSettings}
+                />
                 <button type="button" disabled={busy} className="btn" onClick={onLogout}>
                   {t("Akkauntdan chiqish")}
                 </button>
@@ -486,5 +467,109 @@ export function ParentView({
         />
       )}
     </section>
+  );
+}
+
+export type ParentSettingsValues = { childName: string; dailyGoalMin: number };
+
+export function validateChildName(childName: string) {
+  return childName.trim() ? undefined : "required";
+}
+
+// Parent practice settings on @tanstack/react-form. The draft stays mirrored in
+// App (childInput/goalInput) so the unsaved-changes course switch prompt and
+// the profile sync keep working exactly as before.
+function ParentSettingsForm({
+  t,
+  childInput,
+  goalInput,
+  busy,
+  onChangeChildInput,
+  onChangeGoalInput,
+  onSaveSettings,
+}: {
+  t: (text: string) => string;
+  childInput: string;
+  goalInput: number;
+  busy: boolean;
+  onChangeChildInput: (value: string) => void;
+  onChangeGoalInput: (value: number) => void;
+  onSaveSettings: (e: FormEvent, values?: ParentSettingsValues) => void;
+}) {
+  const form = useForm({
+    defaultValues: { childName: childInput, dailyGoalMin: goalInput },
+  });
+  useEffect(() => {
+    if (form.getFieldValue("childName") !== childInput) form.setFieldValue("childName", childInput);
+  }, [childInput, form]);
+  useEffect(() => {
+    if (form.getFieldValue("dailyGoalMin") !== goalInput) form.setFieldValue("dailyGoalMin", goalInput);
+  }, [goalInput, form]);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (validateChildName(form.getFieldValue("childName"))) return;
+        onSaveSettings(event, {
+          childName: form.getFieldValue("childName"),
+          dailyGoalMin: form.getFieldValue("dailyGoalMin"),
+        });
+      }}
+      className="parent-form"
+    >
+      <form.Field
+        name="childName"
+        validators={{ onChange: ({ value }) => validateChildName(value) }}
+      >
+        {(field) => (
+          <label className="parent-field">
+            {t("Bolaning ismi yoki taxallusi")}
+            <input
+              className="input"
+              name={field.name}
+              value={field.state.value}
+              maxLength={40}
+              required
+              onBlur={field.handleBlur}
+              onChange={(e) => {
+                field.handleChange(e.target.value);
+                onChangeChildInput(e.target.value);
+              }}
+            />
+          </label>
+        )}
+      </form.Field>
+      <form.Field name="dailyGoalMin">
+        {(field) => (
+          <label className="parent-field">
+            {t("Kunlik mashq maqsadi")}
+            <select
+              className="input"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                field.handleChange(next);
+                onChangeGoalInput(next);
+              }}
+            >
+              {[10, 15, 20].map((n) => (
+                <option key={n} value={n}>
+                  {t(`${n} daqiqa`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </form.Field>
+      <form.Subscribe selector={(state) => state.values.childName}>
+        {(childName) => (
+          <button type="submit" disabled={busy || !childName.trim()} className="btn btn-blue">
+            {t("Saqlash")}
+          </button>
+        )}
+      </form.Subscribe>
+    </form>
   );
 }

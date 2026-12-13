@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useForm } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-store";
 import { ageBandToProfileAge, normalizeAgeBand } from "@tilchi-kids/domain";
 import { IconCheck, IconNext } from "../../icons";
 import { AgeBandSelector } from "./AgeBandSelector";
@@ -27,6 +29,10 @@ type Props = {
   onPreview: (theme: Theme) => void;
 };
 
+export function validateNickname(value: string) {
+  return validNickname(value.trim()) ? undefined : "invalid_nickname";
+}
+
 const headings = ["Tanishamiz!", "Sevimli narsalarim", "Mening olamim", "Hammasi tayyor!"];
 
 function PilotBadge() {
@@ -52,7 +58,13 @@ function Choice({ selected, onChoose, children }: { selected: boolean; onChoose:
 }
 
 export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
-  const [draft, setDraft] = useState(initial ?? defaultLearner);
+  const form = useForm({ defaultValues: initial ?? defaultLearner });
+  const draft = useSelector(form.store, (state) => state.values);
+  const setDraft = (value: Learner) => {
+    for (const key of Object.keys(value) as Array<keyof Learner>) {
+      if (form.getFieldValue(key) !== value[key]) form.setFieldValue(key, value[key]);
+    }
+  };
   const [step, setStep] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -79,7 +91,7 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
       className="learner-setup"
       onSubmit={(event) => {
         event.preventDefault();
-        if (invalid) return;
+        if (invalid || validateNickname(draft.nickname)) return;
         if (last) onSave({ ...draft, nickname });
         else move(step + 1);
       }}
@@ -122,18 +134,24 @@ export function LearnerSetup({ initial, t, onSave, onSkip, onPreview }: Props) {
         <>
           <div className="learner-name">
             <label htmlFor="learner-nickname">{t("Taxallusing (ixtiyoriy)")}</label>
-            <input
-              className="input"
-              id="learner-nickname"
-              value={draft.nickname}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={nicknameLimit}
-              placeholder={t("Masalan, Quyosh")}
-              aria-invalid={invalid}
-              aria-describedby="learner-hint"
-              onChange={(event) => setDraft({ ...draft, nickname: event.target.value })}
-            />
+            <form.Field name="nickname" validators={{ onChange: ({ value }) => validateNickname(value) }}>
+              {(field) => (
+                <input
+                  className="input"
+                  id="learner-nickname"
+                  name={field.name}
+                  value={field.state.value}
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={nicknameLimit}
+                  placeholder={t("Masalan, Quyosh")}
+                  aria-invalid={invalid}
+                  aria-describedby="learner-hint"
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                />
+              )}
+            </form.Field>
             <span id="learner-hint" aria-live="polite">
               {t(
                 invalid
