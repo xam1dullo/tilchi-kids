@@ -3,6 +3,8 @@ packages:
   - "packages/*"
 
 catalog:
+  "@hono/zod-validator": 0.9.1
+  hono: 5.0.2
   "@biomejs/biome": 2.6.11
   knip: 6.55.0
   typescript: 7.0.2
@@ -28,3 +30,4 @@ minimumReleaseAgeExclude:
   - "@biomejs/cli-linux-x64@2.6.11"
   - "@biomejs/cli-win32-arm64@2.6.11"
   - "@biomejs/cli-win32-x64@2.6.11"
+  - hono@5.0.2
