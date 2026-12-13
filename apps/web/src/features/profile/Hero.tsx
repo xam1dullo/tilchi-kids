@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { HeroId } from './profile';
 
 const coats = {
@@ -102,11 +103,51 @@ function Bear({ coat, cream }: Paint) {
 
 const portraits = { owl: Owl, fox: Fox, rabbit: Rabbit, bear: Bear };
 
-export function Hero({ id, size }: { id: HeroId; size: number }) {
+export function Hero({
+  id,
+  size,
+  interactive = false,
+  label,
+  onTap,
+}: {
+  id: HeroId;
+  size: number;
+  interactive?: boolean;
+  label?: string;
+  onTap?: () => void;
+}) {
   const Portrait = portraits[id];
-  return (
+  const [booped, setBooped] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const svg = (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
       <Portrait coat={coats[id]} cream="#fff6dc" />
     </svg>
+  );
+
+  if (!interactive) return svg;
+
+  return (
+    <button
+      type="button"
+      className="hero-toy"
+      data-booped={booped}
+      aria-label={label ?? "Qahramon"}
+      onClick={() => {
+        setBooped(true);
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(() => setBooped(false), 240);
+        onTap?.();
+      }}
+    >
+      {svg}
+    </button>
   );
 }

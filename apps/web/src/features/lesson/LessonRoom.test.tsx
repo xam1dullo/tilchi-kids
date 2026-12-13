@@ -262,3 +262,102 @@ describe("lesson assistance", () => {
     expect(output).toContain("arena-hero-celebrate");
   });
 });
+
+describe("voice-first 6-7 retry and tactile hero", () => {
+  it("offers a calm slow-listen replay button inside retry-hint and interactive hero in feedback", () => {
+    const noop = () => {};
+    const html = renderToStaticMarkup(
+      <LessonRoom
+        t={t}
+        lesson={{ id: "colors-1", topicId: "topic-colors", titleUz: "Ranglar", gameType: "listen_pick", items: [item] }}
+        vocab={[]}
+        currentItem={item}
+        step={0}
+        totalSteps={1}
+        inReview={false}
+        combo={0}
+        roundDrops={0}
+        needsRetry={true}
+        checking={false}
+        openedCheckpoints={[]}
+        busy={false}
+        muted={false}
+        errorMsg={null}
+        audioFallback={null}
+        hintText={null}
+        modelAnswer={null}
+        checkResult={null}
+        selectedChoice="blue"
+        builtLetters={[]}
+        sentenceIndices={[]}
+        selectedEn={null}
+        matchedIds={[]}
+        questionRef={{ current: null }}
+        onExit={noop}
+        onToggleMute={noop}
+        onPlayPrompt={noop}
+        onSelectChoice={noop}
+        onAddLetter={noop}
+        onRemoveLetterAt={noop}
+        onAddSentenceWord={noop}
+        onRemoveSentenceWordAt={noop}
+        onClearSentenceWords={noop}
+        onPairPick={noop}
+        onMemorySolved={noop}
+        onHint={noop}
+        onDontKnow={noop}
+        onCheck={noop}
+        onNext={noop}
+      />,
+    );
+    expect(html).toContain("Sekin tinglash");
+    expect(html).toContain("retry-listen-btn");
+
+    const doneHtml = renderToStaticMarkup(
+      <LessonRoom
+        t={t}
+        lesson={{ id: "colors-1", topicId: "topic-colors", titleUz: "Ranglar", gameType: "listen_pick", items: [item] }}
+        vocab={[]}
+        currentItem={item}
+        step={0}
+        totalSteps={1}
+        inReview={false}
+        combo={1}
+        roundDrops={1}
+        needsRetry={false}
+        checking={false}
+        openedCheckpoints={[]}
+        busy={false}
+        muted={false}
+        errorMsg={null}
+        audioFallback={null}
+        hintText={null}
+        modelAnswer={null}
+        checkResult={{ correct: true, feedbackUz: "Barakalla!" }}
+        selectedChoice="blue"
+        builtLetters={[]}
+        sentenceIndices={[]}
+        selectedEn={null}
+        matchedIds={[]}
+        questionRef={{ current: null }}
+        onExit={noop}
+        onToggleMute={noop}
+        onPlayPrompt={noop}
+        onSelectChoice={noop}
+        onAddLetter={noop}
+        onRemoveLetterAt={noop}
+        onAddSentenceWord={noop}
+        onRemoveSentenceWordAt={noop}
+        onClearSentenceWords={noop}
+        onPairPick={noop}
+        onMemorySolved={noop}
+        onHint={noop}
+        onDontKnow={noop}
+        onCheck={noop}
+        onNext={noop}
+      />,
+    );
+    expect(doneHtml).toContain('class="hero-toy"');
+    expect(doneHtml).toContain('aria-label="Qahramon bilan salomlash"');
+  });
+});

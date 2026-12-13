@@ -130,7 +130,7 @@ export function ParentView({
       <header className="profile-hero family-block family-paper">
         <div className="profile-hero-main">
           <div className="profile-avatar-frame">
-            <Hero id={heroId} size={72} />
+            <Hero id={heroId} size={72} interactive label={t("Qahramon bilan salomlash")} />
           </div>
           <div className="profile-hero-meta">
             <div className="profile-hero-title">
