@@ -119,7 +119,7 @@ export function PaywallCard({ learner, freeLimit, busy, t, onStartTraining, onBa
   return (
     <section className="card">
       <div className="mascot-card">
-        <Hero id={learner?.hero ?? "fox"} size={76} />
+        <Hero id={learner?.hero ?? "owl"} size={76} />
         <h1>{t(`Bugungi ${freeLimit} ta bepul dars tugadi`)}</h1>
       </div>
       <p>{t("Ertaga yangi darslarni boshlashing mumkin.")}</p>

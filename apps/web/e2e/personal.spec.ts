@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 const tap = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
@@ -69,10 +70,13 @@ test("recognition stays local by default and the parent can revoke permission", 
   await expect(page.locator(".vocab-focus")).toBeVisible();
   await expect(page.getByRole("button",{name:"Aytib koʻr"})).toHaveCount(0);
   await tap(page,"Ota-ona");
+  await unlockParentSettings(page);
   await tap(page,"Talaffuzni tekshirishga ruxsat berish");
   await page.reload();
+  await unlockParentSettings(page);
   await tap(page,"Faqat qurilmada yozish");
   await page.reload();
+  await unlockParentSettings(page);
   await expect(page.getByRole("button",{name:"Talaffuzni tekshirishga ruxsat berish"})).toBeVisible();
 });
 

@@ -1,3 +1,7 @@
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Flight palette. Keep the semantic aliases used by learning games. */
 :root {
   --garden-brand: #284ed6;
@@ -1250,5 +1254,17 @@ button {
   .hero-toy[data-booped="true"] {
     transition: none;
     transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .input,
+  .lang-select,
+  .course-select,
+  .vocab-page .input {
+    font-size: 16px;
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useForm } from "@tanstack/react-form";
 import type { AgeBand } from "@tilchi-kids/domain";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ParentGate } from "./ParentGate";
 import { LanguagePicker } from "../profile/LanguagePicker";
 import { AgeBandSelector } from "../profile/AgeBandSelector";
 import type { UiLocale } from "../../i18n";
@@ -76,14 +77,16 @@ export function ParentView({
   onDeleteData,
 }: Props) {
   const { profile } = data;
-  const [parentOpen, setParentOpen] = useState(
-    Boolean(loginResult === "#parent-login-error" || parentNotice),
-  );
+  const wantsParentOpen = loginResult === "#parent-login-error" || Boolean(parentNotice);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
+  const [gateOpen, setGateOpen] = useState(wantsParentOpen);
+  const [parentOpen, setParentOpen] = useState(false);
   useEffect(() => {
     if (loginResult === "#parent-login-error" || parentNotice) {
-      setParentOpen(true);
+      if (parentUnlocked) setParentOpen(true);
+      else setGateOpen(true);
     }
-  }, [loginResult, parentNotice]);
+  }, [loginResult, parentNotice, parentUnlocked]);
   const pausedTopic =
     checkpoint &&
     data.topics.find(
@@ -205,20 +208,6 @@ export function ParentView({
         </ul>
       </section>
 
-      <details
-        className="parent-zone"
-        open={parentOpen}
-        onToggle={(event) => setParentOpen(event.currentTarget.open)}
-      >
-        <summary className="parent-zone-summary">
-          <span className="parent-zone-title-group">
-            <span>{t("Ota-ona va sozlamalar")}</span>
-            <span className="parent-zone-hint">
-              {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
-            </span>
-          </span>
-        </summary>
-        <div className="parent-zone-body">
       <LearningEvidence
         data={data}
         vocab={vocab}
@@ -229,6 +218,44 @@ export function ParentView({
         onOpenMap={onOpenMap}
         onSpeakWord={(word, onFail) => speakEnglish(word.en, false, onFail, word.audioEnUrl)}
       />
+      {gateOpen && !parentUnlocked && (
+        <ParentGate
+          t={t}
+          onUnlock={() => {
+            setParentUnlocked(true);
+            setGateOpen(false);
+            setParentOpen(true);
+          }}
+          onCancel={() => setGateOpen(false)}
+        />
+      )}
+      <details
+        className="parent-zone"
+        open={parentUnlocked && parentOpen}
+        onToggle={(event) => {
+          if (!parentUnlocked) {
+            event.currentTarget.open = false;
+            return;
+          }
+          setParentOpen(event.currentTarget.open);
+        }}
+      >
+        <summary
+          className="parent-zone-summary"
+          onClick={(event) => {
+            if (parentUnlocked) return;
+            event.preventDefault();
+            setGateOpen(true);
+          }}
+        >
+          <span className="parent-zone-title-group">
+            <span>{t("Ota-ona va sozlamalar")}</span>
+            <span className="parent-zone-hint">
+              {t(data.signedIn ? "Hisobingizdagi natijalar" : "Mehmon sifatida oʻynayapsiz")}
+            </span>
+          </span>
+        </summary>
+        <div className="parent-zone-body">
       <section className="family-block family-paper language-settings" aria-labelledby="language-settings-title">
         <h2 id="language-settings-title">{t("Tillar")}</h2>
         <LanguagePicker locale={locale} t={t} />

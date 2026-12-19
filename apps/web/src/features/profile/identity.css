@@ -41,3 +41,9 @@
 @media (max-height: 600px) {
   .setup-page { padding-block: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)) }
 }
+
+/* 320px: keep the stop caption above the fixed bottom navigation. */
+@media (max-width: 380px) and (max-height: 640px) {
+  .tilchi-world .world-hero .garden-scene::before { padding-block-start: 16%; }
+  .tilchi-world .world-hero .garden-copy { padding: 8px 12px; gap: 4px; }
+}

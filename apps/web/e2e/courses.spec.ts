@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
@@ -30,6 +31,7 @@ test("Russian progress survives refresh and stays separate from English", async 
   await press(page, "Xaritaga qaytish");
   await expect(page.locator('[aria-current="step"]')).toContainText("Eshitib top");
   await press(page, "Ota-ona");
+  await unlockParentSettings(page);
   await expect(page.getByText("Oxirgi oʻyin natijasi")).toBeVisible();
   await page.locator(".course-select").selectOption("en");
   await expect(page.getByText("Farzandingiz qanday oʻrganadi?")).toBeVisible();

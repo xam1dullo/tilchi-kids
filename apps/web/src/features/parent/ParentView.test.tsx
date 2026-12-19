@@ -94,7 +94,7 @@ it("renders the Duolingo 3D Profile hero, 2x2 stats grid, and achievement badges
   expect(html).toContain('data-badge="storyteller"');
 });
 
-it("keeps parent-zone collapsed by default and opens on notice or login error", () => {
+it("keeps parent-zone collapsed by default and asks for the parent check on notice or login error", () => {
   const closedHtml = render(guest);
   expect(closedHtml).toContain('<details class="parent-zone">');
 
@@ -109,7 +109,18 @@ it("keeps parent-zone collapsed by default and opens on notice or login error", 
       onLogout={() => {}} onDeleteData={() => {}} onSetCopiedReport={() => {}} onSetParentNotice={() => {}}
     />,
   );
-  expect(openHtml).toContain('<details class="parent-zone" open="">');
+  expect(openHtml).toContain("Ota-onalar uchun tekshiruv");
+  expect(openHtml).toContain('<details class="parent-zone">');
+  expect(openHtml).not.toContain('<details class="parent-zone" open="">');
+});
+
+it("keeps learning evidence outside the parent settings gate", () => {
+  const html = render(guest);
+  const evidence = html.indexOf("Oʻrganish dalillari");
+  const zone = html.indexOf('class="parent-zone"');
+  expect(evidence).toBeGreaterThan(-1);
+  expect(zone).toBeGreaterThan(evidence);
+  expect(html).not.toContain("Ota-onalar uchun tekshiruv");
 });
 
 it("renders real learning evidence with topic mastery and next step inside parent-zone", () => {
