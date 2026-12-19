@@ -19,14 +19,22 @@ export function LearnWord({ t, item, word, muted }: Props) {
     setFailed(false);
     const text = sentence ? item.exampleEn : item.wordEn;
     const url = sentence ? word?.sentenceAudioEnUrl : word?.audioEnUrl;
-    speakEnglish(text, slow, () => setFailed(true), url);
+    if (!speakEnglish(text, slow, () => setFailed(true), url)) {
+      setFailed(true);
+    }
   }
 
   return (
     <div className="learn-card">
-      <div className="learn-visual-stage" aria-hidden="true">
+      <button
+        type="button"
+        className="learn-visual-stage learn-visual-btn"
+        aria-label={t("Soʻzni eshitish")}
+        disabled={muted}
+        onClick={() => play(false)}
+      >
         <WordVisual visual={item.visual} imageUrl={item.visual === word?.visual ? word.imageUrl : null} />
-      </div>
+      </button>
       <div className="learn-definition">
         <strong lang={course}>{item.wordEn}</strong>
         <h2>{t(item.wordUz)}</h2>

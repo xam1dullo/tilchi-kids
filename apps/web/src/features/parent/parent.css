@@ -725,3 +725,7 @@
   margin: 0;
   color: color-mix(in srgb, var(--ink) 72%, var(--white));
 }
+
+.evidence-next .btn-green {
+  justify-self: start;
+}

@@ -1,4 +1,5 @@
 import { Hero } from "../../profile/Hero";
+import type { HeroId } from "../../profile/profile";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { kidsApi, type GameItem, type PathResponse, type VocabEntry } from "../../../api";
@@ -8,6 +9,7 @@ import { playTone, stopSpeech } from "../../../sound";
 import { MemoryMatchGame } from "./MemoryMatchGame";
 
 type Props = {
+  heroId?: HeroId;
   t: (text: string) => string;
   words: VocabEntry[];
   topicId: string;
@@ -18,7 +20,7 @@ type Props = {
   onExit: () => void;
 };
 
-export function MemoryPavilion({ t, words, topicId, topicName, initialBest, muted, onToggleMute, onExit }: Props) {
+export function MemoryPavilion({ heroId = "owl", t, words, topicId, topicName, initialBest, muted, onToggleMute, onExit }: Props) {
   const queryClient = useQueryClient();
   const [round, setRound] = useState(() => Math.max(0, Math.min(initialBest - 2, 2)));
   const [solved, setSolved] = useState(false);
@@ -69,7 +71,7 @@ export function MemoryPavilion({ t, words, topicId, topicName, initialBest, mute
       <section className="pavilion-table">
         <h1>{t("Juftini top")}</h1>
         <div className="tilchi-dialogue">
-          <Hero id="fox" size={48} />
+          <Hero id={heroId} size={48} interactive label={t("Qahramon bilan salomlash")} onTap={() => playTone("tap", muted)} />
           <p>{t(solved ? "Hamma juftlikni topding!" : "Karta och. Soʻzni eshit va mos rasmni top.")}</p>
         </div>
         <MemoryMatchGame
