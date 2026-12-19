@@ -80,6 +80,7 @@ export function QuestsView({
           muted={muted}
           week={week}
           storageKey={storageKey}
+          weekly={data.weekly}
         />
       )}
       <div className="garden-training">

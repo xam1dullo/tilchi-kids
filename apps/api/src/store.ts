@@ -112,6 +112,7 @@ export type ProgressSnapshot = {
   learner?: LearnerPrefs;
   learnerUpdatedAt?: number;
   completedStoryIds?: string[];
+  weekly?: { week: number; ids: string[]; completed: boolean };
 };
 
 export type LearnerPrefs = {
@@ -214,6 +215,7 @@ export class KidsStore {
   private learners = new Map<string, LearnerPrefs>();
   private learnerUpdatedAt = new Map<string, number>();
   private completedStories = new Map<string, string[]>();
+  private weekly = new Map<string, { week: number; ids: string[]; completed: boolean }>();
 
   constructor(snapshot?: ProgressSnapshot, bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY }) {
     this.bank = bank;
@@ -238,6 +240,7 @@ export class KidsStore {
     if (snapshot.learner) this.learners.set(profile.id, snapshot.learner);
     if (snapshot.learnerUpdatedAt) this.learnerUpdatedAt.set(profile.id, snapshot.learnerUpdatedAt);
     if (snapshot.completedStoryIds) this.completedStories.set(profile.id, [...snapshot.completedStoryIds]);
+    if (snapshot.weekly) this.weekly.set(profile.id, snapshot.weekly);
   }
 
   snapshot(parentId: string, nowMs = Date.now()): ProgressSnapshot {
@@ -259,6 +262,7 @@ export class KidsStore {
       ...(this.learners.get(parentId) ? { learner: this.learners.get(parentId) } : {}),
       ...(this.learnerUpdatedAt.get(parentId) ? { learnerUpdatedAt: this.learnerUpdatedAt.get(parentId) } : {}),
       ...(this.completedStories.get(parentId) ? { completedStoryIds: [...(this.completedStories.get(parentId) ?? [])] } : {}),
+      ...(this.weekly.get(parentId) ? { weekly: this.weekly.get(parentId) } : {}),
     };
   }
 
@@ -285,6 +289,31 @@ export class KidsStore {
     if (!current.includes(storyId)) current.push(storyId);
     this.completedStories.set(parentId, current);
     return [...current];
+  }
+
+  getWeekly(parentId: string) {
+    return this.weekly.get(parentId);
+  }
+
+  saveWeeklyTargets(parentId: string, week: number, ids: string[]) {
+    this.getOrCreate(parentId);
+    const current = this.weekly.get(parentId);
+    if (current?.week === week && current.ids.length === 3) return current;
+    const next = { week, ids: [...ids], completed: current?.week === week ? current.completed : false };
+    this.weekly.set(parentId, next);
+    return next;
+  }
+
+  completeWeekly(parentId: string, week: number) {
+    this.getOrCreate(parentId);
+    const current = this.weekly.get(parentId);
+    const next = {
+      week,
+      ids: current?.week === week ? [...current.ids] : [],
+      completed: true,
+    };
+    this.weekly.set(parentId, next);
+    return next;
   }
 
   private getOrCreate(parentId: string): ParentProfile {

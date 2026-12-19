@@ -466,6 +466,25 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
+  it("keeps this week's word targets and completion on the course progress", async () => {
+    const { browser } = fixture();
+    const guest = browser();
+    await startGuest(guest);
+    const ids = ["w-red", "w-blue", "w-yellow"];
+    expect((await post(guest, "/v1/weekly/targets", { week: 12, ids })).status).toBe(200);
+    expect(await (await post(guest, "/v1/weekly/targets", { week: 12, ids: ["w-green", "w-black", "w-white"] })).json()).toMatchObject({
+      weekly: { week: 12, ids, completed: false },
+    });
+    expect((await post(guest, "/v1/weekly/complete", { week: 12 })).status).toBe(200);
+    await answerRound(guest, "weekly-sync");
+    expect((await complete(guest, "colors-1", "weekly-sync")).status).toBe(200);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({
+      weekly: { week: 12, ids, completed: true },
+      profile: { xp: 60 },
+    });
+    expect(await (await guest.request("/v1/path?course=ru")).json()).not.toHaveProperty("weekly");
+  });
+
   it("keeps learner prefs and story completions on the saved progress", async () => {
     const { browser } = fixture();
     const guest = browser();

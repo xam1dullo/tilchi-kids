@@ -29,11 +29,35 @@ export const StorySchema = z.object({
   ]),
 });
 
+export const WeeklyTargetsSchema = z.object({
+  week: z.number().int().min(0).max(100_000),
+  ids: z.array(z.string().min(1).max(80)).length(3),
+});
+
+export const WeeklyCompleteSchema = z.object({
+  week: z.number().int().min(0).max(100_000),
+});
+
 export const learnerRoutes = new Hono<KidsEnv>()
   .patch("/v1/learner", jsonBody(LearnerSchema), async (c) => {
     const ownerId = c.get("ownerId");
     const saved = await writeProgress(c.env.DB, ownerId, (store) => store.saveLearner(ownerId, c.req.valid("json")));
     return c.json(saved);
+  })
+  .post("/v1/weekly/targets", jsonBody(WeeklyTargetsSchema), async (c) => {
+    const progressId = c.get("progressId");
+    const body = c.req.valid("json");
+    const weekly = await writeProgress(c.env.DB, progressId, (store) =>
+      store.saveWeeklyTargets(progressId, body.week, body.ids),
+    );
+    return c.json({ weekly });
+  })
+  .post("/v1/weekly/complete", jsonBody(WeeklyCompleteSchema), async (c) => {
+    const progressId = c.get("progressId");
+    const weekly = await writeProgress(c.env.DB, progressId, (store) =>
+      store.completeWeekly(progressId, c.req.valid("json").week),
+    );
+    return c.json({ weekly });
   })
   .post("/v1/stories/complete", jsonBody(StorySchema), async (c) => {
     const progressId = c.get("progressId");

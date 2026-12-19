@@ -115,6 +115,7 @@ export type PathResponse = {
   };
   learnerUpdatedAt?: number;
   completedStoryIds?: string[];
+  weekly?: { week: number; ids: string[]; completed: boolean };
 };
 
 export type VocabEntry = {
@@ -395,6 +396,20 @@ export const kidsApi = {
                 | "story-blue-sea",
             },
           }),
+        true,
+      ),
+    ),
+  saveWeeklyTargets: (week: number, ids: string[]) =>
+    serializeProgressMutation(() =>
+      req<{ weekly: { week: number; ids: string[]; completed: boolean } }>(
+        (client) => client.v1.weekly.targets.$post({ json: { week, ids } }),
+        true,
+      ),
+    ),
+  completeWeekly: (week: number) =>
+    serializeProgressMutation(() =>
+      req<{ weekly: { week: number; ids: string[]; completed: boolean } }>(
+        (client) => client.v1.weekly.complete.$post({ json: { week } }),
         true,
       ),
     ),

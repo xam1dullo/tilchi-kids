@@ -16,6 +16,7 @@ export const pathRoutes = new Hono<KidsEnv>()
       signedIn: c.get("signedIn"),
       ...(learner ? { learner: learner.learner, learnerUpdatedAt: learner.updatedAt } : {}),
       completedStoryIds: store.getCompletedStoryIds(ownerId),
+      ...(store.getWeekly(ownerId) ? { weekly: store.getWeekly(ownerId) } : {}),
     });
   })
   .get("/v1/vocabulary", async (c) => {
