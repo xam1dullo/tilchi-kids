@@ -486,32 +486,26 @@ describe("D1 progress and parent sessions", () => {
   });
 
   it("keeps learner prefs and story completions on the saved progress", async () => {
+  it("keeps story completions on the saved progress and does not store introduction answers", async () => {
     const { browser } = fixture();
     const guest = browser();
     await startGuest(guest);
-    const learner = {
-      nickname: "Aziza",
-      age: "6–7",
-      interest: "animals",
-      hobby: "art",
-      hero: "fox",
-      theme: "ocean",
-    };
-    const saved = await guest.request("/v1/learner", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(learner),
-    });
-    expect(saved.status).toBe(200);
     expect(
       (
         await guest.request("/v1/learner", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...learner, hero: "dragon" }),
+          body: JSON.stringify({
+            nickname: "Aziza",
+            age: "6–7",
+            interest: "animals",
+            hobby: "art",
+            hero: "fox",
+            theme: "ocean",
+          }),
         })
       ).status,
-    ).toBe(400);
+    ).toBe(404);
     expect((await post(guest, "/v1/stories/complete", { storyId: "story-red-apple" })).status).toBe(200);
     expect((await post(guest, "/v1/stories/complete?course=ru", { storyId: "story-blue-sea" })).status).toBe(200);
     await answerRound(guest, "learner-sync");
@@ -519,14 +513,13 @@ describe("D1 progress and parent sessions", () => {
 
     const restored = browser();
     for (const [key, value] of guest.cookies) restored.cookies.set(key, value);
-    expect(await (await restored.request("/v1/path")).json()).toMatchObject({
-      learner,
-      learnerUpdatedAt: expect.any(Number),
+    const restoredPath = await (await restored.request("/v1/path")).json();
+    expect(restoredPath).toMatchObject({
       completedStoryIds: ["story-red-apple"],
       profile: { xp: 60 },
     });
+    expect(restoredPath).not.toHaveProperty("learner");
     expect(await (await restored.request("/v1/path?course=ru")).json()).toMatchObject({
-      learner,
       completedStoryIds: ["story-blue-sea"],
     });
   });

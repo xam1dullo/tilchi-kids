@@ -27,10 +27,7 @@ import {
   biography,
   type Learner,
   loadLearner,
-  loadLearnerUpdatedAt,
-  parseLearner,
   saveLearner,
-  saveLearnerUpdatedAt,
   type Theme,
 } from "./features/profile/profile";
 import { useLearningPolicy } from "./features/profile/useLearningPolicy";
@@ -100,27 +97,6 @@ export function App({ welcome }: { welcome: boolean }) {
   const owner = pathQuery.data?.profile.id.replace(/:ru$/, "") ?? "";
   const { speechAllowed, changeSpeech } = useSpeechPermission(owner);
   const learner = useMemo(() => (personal?.owner === owner ? personal.value : loadLearner(owner)), [owner, personal]);
-  useEffect(() => {
-    if (!owner || !pathQuery.data) return;
-    const remote = parseLearner(pathQuery.data.learner);
-    const local = loadLearner(owner);
-    const remoteAt = pathQuery.data.learnerUpdatedAt ?? 0;
-    const localAt = loadLearnerUpdatedAt(owner);
-    if (remote && (!local || remoteAt > localAt)) {
-      if (JSON.stringify(remote) !== JSON.stringify(local ?? null)) {
-        saveLearner(owner, remote);
-        setPersonal({ owner, value: remote });
-      }
-      saveLearnerUpdatedAt(owner, remoteAt);
-      return;
-    }
-    if (local && (!remote || localAt > remoteAt || JSON.stringify(local) !== JSON.stringify(remote))) {
-      void kidsApi
-        .saveLearner(local)
-        .then((saved) => saveLearnerUpdatedAt(owner, saved.updatedAt))
-        .catch(() => undefined);
-    }
-  }, [owner, pathQuery.data]);
   const learning = useLearningPolicy({
     ownerId: owner,
     learner,
@@ -300,11 +276,6 @@ export function App({ welcome }: { welcome: boolean }) {
             setSelectedMapTopic(undefined);
             saveLearner(owner, value);
             setPersonal({ owner, value });
-            saveLearnerUpdatedAt(owner, Date.now());
-            void kidsApi
-              .saveLearner(value)
-              .then((saved) => saveLearnerUpdatedAt(owner, saved.updatedAt))
-              .catch(() => undefined);
             const band = parseAgeBand(value.age);
             if (band) learning.rememberAge(band);
             if (mode === "onboard") beginJourney(value);
