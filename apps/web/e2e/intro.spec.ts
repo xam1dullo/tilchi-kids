@@ -44,7 +44,6 @@ for (const { course, width, height, words, firstLesson } of [
     await expect(start).toBeInViewport({ ratio: 1 });
     expect(writes).toEqual([]);
     await start.click();
-    await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
     await expect(page.locator(`.learn-definition [lang="${course}"]`)).toHaveText(firstLesson);
   });
 
@@ -61,8 +60,6 @@ for (const { course, width, height, words, firstLesson } of [
     const start = demo.locator(".first-word-start");
     await expect(start).toBeInViewport({ ratio: 1 });
     await start.click();
-    await expect(page.getByRole("heading", { name: "Tanishamiz!" })).toBeInViewport({ ratio: 1 });
-    await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
     await expect(page.locator(`.learn-definition [lang="${course}"]`)).toHaveText(firstLesson);
   });
 }

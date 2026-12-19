@@ -227,3 +227,12 @@
   .cover-entry .age-band { margin-bottom: 10px; }
   .cover-entry fieldset:not(.age-band) { margin-block: 8px 10px; }
 }
+
+/* 568x320 landscape: keep the start and resume buttons fully on the first screen. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .cover-tools { padding-block: 4px; }
+  .cover-entry > p { margin-top: 2px; }
+  .cover-entry fieldset:not(.age-band) { margin: 4px 0; }
+  .cover-entry .age-band { margin-bottom: 2px; }
+  .flight-cover .cover-play { min-height: 44px; }
+}

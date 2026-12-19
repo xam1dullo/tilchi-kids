@@ -10,7 +10,7 @@ import type { Checkpoint } from "../../checkpoint";
 import { AnswerCounts, WeeklySummary } from "./WeeklySummary";
 import { LearningEvidence } from "./LearningEvidence";
 import { ShareCourse } from "./ShareCourse";
-import { course, courseName, switchCourse } from "../../course";
+import { course, courseName, currentCourse, switchCourse } from "../../course";
 import { practiceReport, reviewWords } from "./report";
 import "./parent.css";
 import { playTone } from "../../sound";
@@ -20,6 +20,11 @@ import { Hero } from "../profile/Hero";
 import { readCompletedStoryIds } from "../stories/stories";
 import type { Learner } from "../profile/profile";
 import { speakEnglish, stopSpeech } from "../../sound";
+
+
+// Course switches remount the whole app, which would otherwise lock settings the parent just opened.
+// Leaving the parent tab still locks them, because that unmount happens on the same course.
+let keptParentUnlock = false;
 
 type Props = {
   speechAllowed?: boolean;
@@ -78,9 +83,9 @@ export function ParentView({
 }: Props) {
   const { profile } = data;
   const wantsParentOpen = loginResult === "#parent-login-error" || Boolean(parentNotice);
-  const [parentUnlocked, setParentUnlocked] = useState(false);
-  const [gateOpen, setGateOpen] = useState(wantsParentOpen);
-  const [parentOpen, setParentOpen] = useState(false);
+  const [parentUnlocked, setParentUnlocked] = useState(keptParentUnlock);
+  const [gateOpen, setGateOpen] = useState(wantsParentOpen && !keptParentUnlock);
+  const [parentOpen, setParentOpen] = useState(keptParentUnlock);
   useEffect(() => {
     if (loginResult === "#parent-login-error" || parentNotice) {
       if (parentUnlocked) setParentOpen(true);
@@ -122,6 +127,12 @@ export function ParentView({
   ];
   const unlockedBadges = badges.filter((badge) => badge.unlocked).length;
   useEffect(() => () => stopSpeech(), []);
+  useEffect(() => {
+    const mountedCourse = course;
+    return () => {
+      keptParentUnlock = parentUnlocked && currentCourse() !== mountedCourse;
+    };
+  }, [parentUnlocked]);
 
   function playExample(word: VocabEntry) {
     setAudioFailed(false);

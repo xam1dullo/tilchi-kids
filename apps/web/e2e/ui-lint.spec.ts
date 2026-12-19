@@ -45,7 +45,7 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   },
   parent: async (page) => {
     await page.goto("/#parent");
-    await expect(page.getByRole("heading", { name: "Ota-ona uchun kirish" })).toBeVisible();
+    await expect(page.locator(".family-view h1")).toBeVisible();
   },
   privacy: async (page) => {
     await page.goto("/privacy.html");
@@ -72,7 +72,6 @@ for (const [state, reach] of Object.entries(states))
 test("garden round gives feedback, saves rewards, and opens the next checkpoint", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Oʻyinni boshlash" }).click();
-  await page.getByRole("button", { name: "Oʻtkazib yuborish" }).click();
   await page.getByRole("button", { name: "Tushundim" }).click();
 
   let releaseAnswer = () => {};
@@ -103,6 +102,8 @@ test("garden round gives feedback, saves rewards, and opens the next checkpoint"
   await expect(page.locator(".reward-meter")).toContainText("+3 tomchi");
   await page.getByRole("button", { name: "Sandiqni ochish" }).click();
   await expect(page.getByText("Albomga yangi stiker!")).toBeVisible();
+  // The map button can sit on the chest trigger, so an immediate click is ignored.
+  await page.waitForTimeout(400);
   await page.getByRole("button", { name: "Xaritaga qaytish" }).click();
   await page.reload();
   await expect(page.locator('[aria-current="step"]')).toContainText("Eshitib top");
