@@ -556,4 +556,5 @@ button:disabled .atlas-landmark > span:last-child {
   .tilchi-world .world-hero .garden-scene::before { padding-block-start: min(18%, 56px); }
   .tilchi-world .world-hero .garden-copy { padding: 8px 12px; gap: 4px; }
   .world-hero .garden-copy > span { font-size: var(--t-sm); }
+  .garden-editor .garden-scene::before { padding-block-start: min(28%, 84px); }
 }
