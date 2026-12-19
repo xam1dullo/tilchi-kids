@@ -485,7 +485,6 @@ describe("D1 progress and parent sessions", () => {
     expect(await (await guest.request("/v1/path?course=ru")).json()).not.toHaveProperty("weekly");
   });
 
-  it("keeps learner prefs and story completions on the saved progress", async () => {
   it("keeps story completions on the saved progress and does not store introduction answers", async () => {
     const { browser } = fixture();
     const guest = browser();
