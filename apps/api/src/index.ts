@@ -93,4 +93,14 @@ export function createKidsApp() {
 
 const app = createKidsApp();
 export type AppType = typeof app;
-export default app;
+
+export async function pruneExpiredSessions(db: KidsEnv["Bindings"]["DB"], nowMs = Date.now()) {
+  await db.prepare("DELETE FROM kids_sessions WHERE expires_at <= ?").bind(nowMs).run();
+}
+
+export default {
+  fetch: app.fetch,
+  scheduled: async (_event: unknown, env: KidsEnv["Bindings"]) => {
+    await pruneExpiredSessions(env.DB);
+  },
+};

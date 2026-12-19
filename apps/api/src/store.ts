@@ -13,6 +13,8 @@ import {
 } from "@tilchi-kids/domain";
 
 export const FREE_DAILY_LIMIT = 3;
+// Upgrade still returns 503 billing_unavailable, so the daily cap would strand a child with no way to continue.
+export const BILLING_AVAILABLE = false;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type RoundScore = { stars: 1 | 2 | 3; drops: number };
@@ -278,7 +280,8 @@ export class KidsStore {
   getPath(parentId: string, nowMs: number = Date.now()) {
     const profile = this.getOrCreate(parentId);
     const snap = this.dailySnapshot(profile, nowMs);
-    const remainingFreeLessons = profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
+    const remainingFreeLessons =
+      !BILLING_AVAILABLE || profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
 
     const latestStreakDay = profile.lastLessonDay;
     const streakCanRecover =
@@ -436,7 +439,7 @@ export class KidsStore {
 
   canStartLesson(parentId: string, lessonId: string, nowMs: number = Date.now()): boolean {
     const profile = this.getOrCreate(parentId);
-    if (profile.plan === "premium" || profile.completedLessonIds.includes(lessonId)) return true;
+    if (!BILLING_AVAILABLE || profile.plan === "premium" || profile.completedLessonIds.includes(lessonId)) return true;
     return this.dailySnapshot(profile, nowMs).usedToday < FREE_DAILY_LIMIT;
   }
 
@@ -618,7 +621,7 @@ export class KidsStore {
     if (!alreadyCompleted) profile.completedLessonIds.push(lessonId);
 
     const remainingFreeLessons =
-      profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
+      !BILLING_AVAILABLE || profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
 
     if (evidence) {
       const summary: PracticeSummary = {

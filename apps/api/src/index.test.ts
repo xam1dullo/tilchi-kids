@@ -135,7 +135,7 @@ describe("D1 progress and parent sessions", () => {
     expect(boot.headers.get("Cache-Control")).toBe("no-store");
     const path = (await (await a.request("/v1/path")).json()) as { topics: unknown[]; remainingFreeLessons: number };
     expect(path.topics).toHaveLength(24);
-    expect(path.remainingFreeLessons).toBe(FREE_DAILY_LIMIT);
+    expect(path.remainingFreeLessons).toBeNull();
     const b = browser();
     await startGuest(b);
     await answerRound(a, "round-a");
@@ -427,7 +427,7 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
-  it("rejects new lessons before play at quota while keeping replays, training and the other course open", async () => {
+  it("keeps new lessons open after the daily quota while billing is unavailable", async () => {
     const { browser, env } = fixture();
     env.ENVIRONMENT = "production";
     const a = browser();
@@ -440,18 +440,17 @@ describe("D1 progress and parent sessions", () => {
     ] as const) {
       expect((await completeLessonWithReveals(a, lessonId, attemptId)).status).toBe(200);
     }
-    expect((await a.request("/v1/lessons/animals-1")).status).toBe(402);
-    expect((await check(a, "animals-1", "limit-4", "a1-1", "cat")).status).toBe(402);
-    expect((await complete(a, "animals-1", "limit-4")).status).toBe(402);
+    expect((await a.request("/v1/lessons/animals-1")).status).toBe(200);
+    expect((await completeLessonWithReveals(a, "animals-1", "limit-4")).status).toBe(200);
     expect((await a.request("/v1/lessons/animals-1?course=ru")).status).toBe(200);
     expect((await a.request("/v1/training/cards")).status).toBe(200);
     expect((await a.request("/v1/lessons/colors-1")).status).toBe(200);
-    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(402);
+    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(200);
     await answerRound(a, "limit-replay");
     expect((await complete(a, "colors-1", "limit-replay")).status).toBe(200);
   });
 
-  it("applies the free daily limit only to first-time lesson completions", () => {
+  it("does not apply the free daily limit while billing is unavailable", () => {
     const store = new KidsStore();
     const now = Date.now();
     for (const lessonId of ["colors-1", "colors-2", "colors-3"]) {
@@ -460,8 +459,7 @@ describe("D1 progress and parent sessions", () => {
       });
     }
     expect(store.completeLesson("parent", "animals-1", 4, 4, "animals-1-1", now)).toMatchObject({
-      ok: false,
-      error: "free_limit_reached",
+      ok: true,
     });
     expect(store.completeLesson("parent", "colors-1", 4, 4, "colors-1-replay", now)).toMatchObject({
       ok: true,
