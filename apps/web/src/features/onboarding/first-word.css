@@ -30,7 +30,9 @@
   padding: 8px 12px;
   letter-spacing: -.035em;
 }
-.first-word-listen:hover { background: var(--white) }
+@media (hover: hover) {
+  .first-word-listen:hover { background: var(--white) }
+}
 .first-word-fruit {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -77,4 +79,6 @@
 }
 .first-word-recap img { display: block; margin: 0 auto 4px }
 .first-word-finish .first-word-next { color: var(--brand); background: transparent; box-shadow: none; }
-.first-word-finish .first-word-next:hover { text-decoration: underline }
+@media (hover: hover) {
+  .first-word-finish .first-word-next:hover { text-decoration: underline }
+}

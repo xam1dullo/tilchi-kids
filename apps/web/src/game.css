@@ -175,8 +175,10 @@
   background: transparent;
 }
 
-.island-node:hover:not(:disabled, [aria-disabled="true"]) {
-  background: transparent;
+@media (hover: hover) {
+  .island-node:hover:not(:disabled, [aria-disabled="true"]) {
+    background: transparent;
+  }
 }
 
 .island-marker {

@@ -271,10 +271,12 @@ li[data-complete="true"] .station-track { opacity: 1; }
 
 .world-route [aria-current="step"] .world-stop-label > span { color: var(--brand); font-weight: 700; }
 .world-route .round-stars { display: inline-flex; gap: 4px; color: var(--brand); }
-.world-route button:hover:enabled strong,
-.world-atlas button:hover:enabled strong,
-.world-games button:hover:enabled,
-.garden-choices-list button:hover:enabled strong { text-decoration: underline; }
+@media (hover: hover) {
+  .world-route button:hover:enabled strong,
+  .world-atlas button:hover:enabled strong,
+  .world-games button:hover:enabled,
+  .garden-choices-list button:hover:enabled strong { text-decoration: underline; }
+}
 
 .world-return h2 { margin-bottom: 8px; }
 .world-games > div {
@@ -388,7 +390,9 @@ li[data-complete="true"] .station-track { opacity: 1; }
 
 .world-map-link svg:first-child { color: var(--accent); }
 .world-map-link:focus-visible { outline-color: currentColor; }
-.world-map-link:hover, .atlas-heading button:hover { text-decoration: underline; }
+@media (hover: hover) {
+  .world-map-link:hover, .atlas-heading button:hover { text-decoration: underline; }
+}
 .atlas-heading { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
 .atlas-heading h2, .atlas-heading button {

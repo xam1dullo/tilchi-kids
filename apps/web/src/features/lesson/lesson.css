@@ -90,8 +90,10 @@
   color: var(--brand);
 }
 
-.study-sheet .helper-row .btn:hover {
-  background: var(--surface);
+@media (hover: hover) {
+  .study-sheet .helper-row .btn:hover {
+    background: var(--surface);
+  }
 }
 
 .study-sheet .harvest-goal,

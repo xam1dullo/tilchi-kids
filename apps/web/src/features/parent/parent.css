@@ -733,6 +733,8 @@
 .parent-gate {
   display: grid;
   gap: 12px;
+  scroll-margin-top: 12px;
+  scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom));
   background: var(--white);
   border: 2px solid var(--surface-lip);
   border-radius: var(--radius-panel);

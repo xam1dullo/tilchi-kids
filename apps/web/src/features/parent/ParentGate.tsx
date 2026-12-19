@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type Props = {
   t: (text: string) => string;
@@ -20,6 +20,13 @@ export function ParentGate({ t, onUnlock, onCancel }: Props) {
   const [[left, right], setChallenge] = useState(newChallenge);
   const [answer, setAnswer] = useState("");
   const [failed, setFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const answerRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    formRef.current?.scrollIntoView({ block: "center" });
+    answerRef.current?.focus({ preventScroll: true });
+  }, []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -33,7 +40,7 @@ export function ParentGate({ t, onUnlock, onCancel }: Props) {
   }
 
   return (
-    <form className="parent-gate" onSubmit={submit} aria-labelledby={`${id}-title`}>
+    <form ref={formRef} className="parent-gate" onSubmit={submit} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{t("Ota-onalar uchun tekshiruv")}</h2>
       <p>{t("Davom etish uchun koʻpaytmani yozing.")}</p>
       <label className="parent-field" htmlFor={`${id}-answer`}>
@@ -41,6 +48,7 @@ export function ParentGate({ t, onUnlock, onCancel }: Props) {
           {left} × {right} =
         </span>
         <input
+          ref={answerRef}
           id={`${id}-answer`}
           className="input parent-gate-answer"
           inputMode="numeric"

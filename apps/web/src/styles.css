@@ -153,10 +153,16 @@ p {
   text-align: left;
 }
 
-.nav-item:hover { background: var(--surface) }
-.nav-item-active, .nav-item-active:hover {
+.nav-item-active {
   background: var(--brand);
   color: var(--brand-ink);
+}
+@media (hover: hover) {
+  .nav-item:hover { background: var(--surface) }
+  .nav-item-active:hover {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
 }
 .nav-item-active svg { color: var(--brand-ink) }
 
@@ -301,8 +307,10 @@ p {
   cursor: pointer;
 }
 
-.node-btn:not(.btn-green):hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--surface);
+@media (hover: hover) {
+  .node-btn:not(.btn-green):hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--surface);
+  }
 }
 
 /* Progress bars */
@@ -1206,9 +1214,11 @@ button {
   cursor: pointer;
 }
 
-.lang-select:hover,
-.course-select:hover {
-  background: var(--surface-lip);
+@media (hover: hover) {
+  .lang-select:hover,
+  .course-select:hover {
+    background: var(--surface-lip);
+  }
 }
 
 .game-header .course-select {
@@ -1218,8 +1228,10 @@ button {
 }
 
 /* Moderator notebook hover keeps readable text on the brand fill. */
-.notebook :is(button:enabled:hover, .upload:hover) {
-  color: var(--brand-ink);
+@media (hover: hover) {
+  .notebook :is(button:enabled:hover, .upload:hover) {
+    color: var(--brand-ink);
+  }
 }
 
 .hero-toy {

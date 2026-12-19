@@ -35,7 +35,9 @@
   background: transparent;
   justify-content: center;
 }
-.cover-link:hover, #questions summary:hover { text-decoration: underline }
+@media (hover: hover) {
+  .cover-link:hover, #questions summary:hover { text-decoration: underline }
+}
 .cover-parent, .intro-family .cover-link { background: var(--surface) }
 .cover-tools .script-btn[aria-pressed=true] { background: var(--surface); color: var(--brand) }
 .intro-hero {

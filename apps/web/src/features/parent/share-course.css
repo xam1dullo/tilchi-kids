@@ -14,7 +14,9 @@
   padding: 8px 12px;
   text-align: left;
 }
-.intro-copy .share-course-button:hover { text-decoration: underline }
+@media (hover: hover) {
+  .intro-copy .share-course-button:hover { text-decoration: underline }
+}
 .intro-copy .share-course > span { padding-inline-start: 12px }
 .intro-copy .share-course .input { background: var(--surface) }
 @media (max-width: 800px), (orientation: portrait) {

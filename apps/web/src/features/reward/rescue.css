@@ -73,9 +73,11 @@ body:has(.rescue-game[open]) { overflow: hidden }
 .rescue-round header strong { margin-right: auto; text-align: left }
 
 .rescue-round header button { background: var(--surface); color: var(--brand) }
-.rescue-round header button:hover, .rescue-start:hover {
-  background: var(--brand);
-  color: var(--brand-ink);
+@media (hover: hover) {
+  .rescue-round header button:hover, .rescue-start:hover {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
 }
 .rescue-art::before, .rescue-art::after {
   content: "";
