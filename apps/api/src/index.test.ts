@@ -466,6 +466,52 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
+  it("keeps learner prefs and story completions on the saved progress", async () => {
+    const { browser } = fixture();
+    const guest = browser();
+    await startGuest(guest);
+    const learner = {
+      nickname: "Aziza",
+      age: "6–7",
+      interest: "animals",
+      hobby: "art",
+      hero: "fox",
+      theme: "ocean",
+    };
+    const saved = await guest.request("/v1/learner", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(learner),
+    });
+    expect(saved.status).toBe(200);
+    expect(
+      (
+        await guest.request("/v1/learner", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...learner, hero: "dragon" }),
+        })
+      ).status,
+    ).toBe(400);
+    expect((await post(guest, "/v1/stories/complete", { storyId: "story-red-apple" })).status).toBe(200);
+    expect((await post(guest, "/v1/stories/complete?course=ru", { storyId: "story-blue-sea" })).status).toBe(200);
+    await answerRound(guest, "learner-sync");
+    expect((await complete(guest, "colors-1", "learner-sync")).status).toBe(200);
+
+    const restored = browser();
+    for (const [key, value] of guest.cookies) restored.cookies.set(key, value);
+    expect(await (await restored.request("/v1/path")).json()).toMatchObject({
+      learner,
+      learnerUpdatedAt: expect.any(Number),
+      completedStoryIds: ["story-red-apple"],
+      profile: { xp: 60 },
+    });
+    expect(await (await restored.request("/v1/path?course=ru")).json()).toMatchObject({
+      learner,
+      completedStoryIds: ["story-blue-sea"],
+    });
+  });
+
   it("keeps the best memory deck per guest without awarding lesson progress", async () => {
     const { browser } = fixture();
     const a = browser();

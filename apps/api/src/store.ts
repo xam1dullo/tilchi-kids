@@ -109,6 +109,18 @@ export type ProgressSnapshot = {
   legacyTopics: string[];
   observedWords: string[];
   trainingReceipts?: TrainingReceipt[];
+  learner?: LearnerPrefs;
+  learnerUpdatedAt?: number;
+  completedStoryIds?: string[];
+};
+
+export type LearnerPrefs = {
+  nickname: string;
+  age: string;
+  interest: string;
+  hobby: string;
+  hero: "owl" | "fox" | "rabbit" | "bear";
+  theme: "garden" | "ocean" | "berry";
 };
 
 function tashkentDayKey(nowMs: number = Date.now()): string {
@@ -199,6 +211,9 @@ export class KidsStore {
   private trainingReceipts = new Map<string, TrainingReceipt[]>();
   private observedWords = new Map<string, Set<string>>();
   private learning = new Map<string, { ageBand?: AgeBand; progressionStage?: ProgressionStage }>();
+  private learners = new Map<string, LearnerPrefs>();
+  private learnerUpdatedAt = new Map<string, number>();
+  private completedStories = new Map<string, string[]>();
 
   constructor(snapshot?: ProgressSnapshot, bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY }) {
     this.bank = bank;
@@ -220,6 +235,9 @@ export class KidsStore {
     );
     this.legacyTopics.set(profile.id, new Set(snapshot.legacyTopics));
     this.observedWords.set(profile.id, new Set(snapshot.observedWords));
+    if (snapshot.learner) this.learners.set(profile.id, snapshot.learner);
+    if (snapshot.learnerUpdatedAt) this.learnerUpdatedAt.set(profile.id, snapshot.learnerUpdatedAt);
+    if (snapshot.completedStoryIds) this.completedStories.set(profile.id, [...snapshot.completedStoryIds]);
   }
 
   snapshot(parentId: string, nowMs = Date.now()): ProgressSnapshot {
@@ -238,7 +256,35 @@ export class KidsStore {
       legacyTopics: [...(this.legacyTopics.get(parentId) ?? [])],
       trainingReceipts: this.trainingReceipts.get(parentId),
       observedWords: [...(this.observedWords.get(parentId) ?? [])],
+      ...(this.learners.get(parentId) ? { learner: this.learners.get(parentId) } : {}),
+      ...(this.learnerUpdatedAt.get(parentId) ? { learnerUpdatedAt: this.learnerUpdatedAt.get(parentId) } : {}),
+      ...(this.completedStories.get(parentId) ? { completedStoryIds: [...(this.completedStories.get(parentId) ?? [])] } : {}),
     };
+  }
+
+  getLearner(parentId: string) {
+    const learner = this.learners.get(parentId);
+    if (!learner) return;
+    return { learner, updatedAt: this.learnerUpdatedAt.get(parentId) ?? 0 };
+  }
+
+  saveLearner(parentId: string, learner: LearnerPrefs, updatedAt = Date.now()) {
+    this.getOrCreate(parentId);
+    this.learners.set(parentId, learner);
+    this.learnerUpdatedAt.set(parentId, updatedAt);
+    return { learner, updatedAt };
+  }
+
+  getCompletedStoryIds(parentId: string) {
+    return [...(this.completedStories.get(parentId) ?? [])];
+  }
+
+  addCompletedStory(parentId: string, storyId: string) {
+    this.getOrCreate(parentId);
+    const current = this.completedStories.get(parentId) ?? [];
+    if (!current.includes(storyId)) current.push(storyId);
+    this.completedStories.set(parentId, current);
+    return [...current];
   }
 
   private getOrCreate(parentId: string): ParentProfile {

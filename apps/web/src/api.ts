@@ -2,6 +2,7 @@ import type { AppType } from "@tilchi-kids/api/rpc";
 import type { AgeBand, ProgressionStage } from "@tilchi-kids/domain";
 import { hc } from "hono/client";
 import { course, coursePath, type Course } from "./course";
+import type { Learner } from "./features/profile/profile";
 import { serializeProgressMutation } from "./progress-queue";
 
 export function requestId() {
@@ -104,6 +105,16 @@ export type PathResponse = {
   quests: DailyQuest[];
   achievements: Achievement[];
   topics: PathTopic[];
+  learner?: {
+    nickname: string;
+    age: string;
+    interest: string;
+    hobby: string;
+    hero: "owl" | "fox" | "rabbit" | "bear";
+    theme: "garden" | "ocean" | "berry";
+  };
+  learnerUpdatedAt?: number;
+  completedStoryIds?: string[];
 };
 
 export type VocabEntry = {
@@ -358,6 +369,34 @@ export const kidsApi = {
         remainingFreeLessons: number | null;
         card?: { id: string; isNew: boolean };
       }>((client) => client.v1.lessons[":id"].complete.$post({ param: { id }, json: { attemptId } }), true),
+    ),
+  saveLearner: (payload: Learner) =>
+    serializeProgressMutation(() =>
+      req<{ learner: Learner; updatedAt: number }>(
+        (client) =>
+          client.v1.learner.$patch({
+            json: payload as Parameters<typeof client.v1.learner.$patch>[0]["json"],
+          }),
+        true,
+      ),
+    ),
+  completeStory: (storyId: string) =>
+    serializeProgressMutation(() =>
+      req<{ completedStoryIds: string[] }>(
+        (client) =>
+          client.v1.stories.complete.$post({
+            json: {
+              storyId: storyId as
+                | "story-red-apple"
+                | "story-hello-friend"
+                | "story-counting-stars"
+                | "story-my-garden"
+                | "story-little-cat"
+                | "story-blue-sea",
+            },
+          }),
+        true,
+      ),
     ),
   updateSettings: (payload: { childName?: string; dailyGoalMin?: number; ageBand?: AgeBand }) =>
     serializeProgressMutation(() =>

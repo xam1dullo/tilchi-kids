@@ -131,7 +131,7 @@ function canonicalProfileAge(age: unknown): string | undefined {
   return band ? ageBandToProfileAge(band) : undefined;
 }
 
-function parseLearner(input: unknown): Learner | undefined {
+export function parseLearner(input: unknown): Learner | undefined {
   if (!input || typeof input !== "object") return;
   const { nickname, age, interest, hobby, hero, theme } = input as Partial<Learner>;
   const canonicalAge = canonicalProfileAge(age);
@@ -167,6 +167,27 @@ export function saveLearner(id: string, value: Learner): void {
   if (!id || !learner) return;
   try {
     localStorage.setItem(storageKey(id), JSON.stringify(learner));
+  } catch {
+    /* The in-memory profile still works without storage. */
+  }
+}
+
+const updatedKey = (id: string) => `tilchi_kids_learner_at_v1:${id}`;
+
+export function loadLearnerUpdatedAt(id: string): number {
+  if (!id) return 0;
+  try {
+    const value = Number(localStorage.getItem(updatedKey(id)));
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveLearnerUpdatedAt(id: string, updatedAt: number): void {
+  if (!id) return;
+  try {
+    localStorage.setItem(updatedKey(id), String(updatedAt));
   } catch {
     /* The in-memory profile still works without storage. */
   }

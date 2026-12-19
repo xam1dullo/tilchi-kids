@@ -7,6 +7,7 @@ import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { healthRoutes } from "./routes/health";
+import { learnerRoutes } from "./routes/learner";
 import { lessonRoutes } from "./routes/lessons";
 import { miniGameRoutes } from "./routes/mini-games";
 import { parentRoutes } from "./routes/parent";
@@ -86,7 +87,8 @@ export function createKidsApp() {
     .route("/", lessonRoutes)
     .route("/", miniGameRoutes)
     .route("/", trainingRoutes)
-    .route("/", parentRoutes);
+    .route("/", parentRoutes)
+    .route("/", learnerRoutes);
 
   return routes;
 }
