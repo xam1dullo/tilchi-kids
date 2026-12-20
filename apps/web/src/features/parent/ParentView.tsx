@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import type { AgeBand } from "@tilchi-kids/domain";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ParentGate } from "./ParentGate";
+import { ProgressChoice } from "./ProgressChoice";
 import { LanguagePicker } from "../profile/LanguagePicker";
 import { AgeBandSelector } from "../profile/AgeBandSelector";
 import type { UiLocale } from "../../i18n";
@@ -82,16 +83,37 @@ export function ParentView({
   onDeleteData,
 }: Props) {
   const { profile } = data;
-  const wantsParentOpen = loginResult === "#parent-login-error" || Boolean(parentNotice);
+  const wantsParentOpen =
+    loginResult === "#parent-login-error" || loginResult === "#parent-progress-choice" || Boolean(parentNotice);
   const [parentUnlocked, setParentUnlocked] = useState(keptParentUnlock);
   const [gateOpen, setGateOpen] = useState(wantsParentOpen && !keptParentUnlock);
   const [parentOpen, setParentOpen] = useState(keptParentUnlock);
+  const [progressChoice, setProgressChoice] = useState<Awaited<ReturnType<typeof kidsApi.getProgressChoice>>>();
   useEffect(() => {
-    if (loginResult === "#parent-login-error" || parentNotice) {
+    if (!data.signedIn) {
+      setProgressChoice(undefined);
+      return;
+    }
+    let active = true;
+    kidsApi
+      .getProgressChoice()
+      .then((choice) => {
+        if (active) setProgressChoice(choice);
+      })
+      .catch(() => {
+        if (active) setProgressChoice({ pending: false });
+      });
+    return () => {
+      active = false;
+    };
+  }, [data.signedIn]);
+  const choicePending = progressChoice?.pending === true;
+  useEffect(() => {
+    if (loginResult === "#parent-login-error" || parentNotice || choicePending) {
       if (parentUnlocked) setParentOpen(true);
       else setGateOpen(true);
     }
-  }, [loginResult, parentNotice, parentUnlocked]);
+  }, [loginResult, parentNotice, parentUnlocked, choicePending]);
   const pausedTopic =
     checkpoint &&
     data.topics.find(
@@ -229,6 +251,14 @@ export function ParentView({
         onOpenMap={onOpenMap}
         onSpeakWord={(word, onFail) => speakEnglish(word.en, false, onFail, word.audioEnUrl)}
       />
+      {choicePending && parentUnlocked && progressChoice?.pending && (
+        <ProgressChoice
+          t={t}
+          account={progressChoice.account}
+          guest={progressChoice.guest}
+          onResolved={() => window.location.reload()}
+        />
+      )}
       {gateOpen && !parentUnlocked && (
         <ParentGate
           t={t}

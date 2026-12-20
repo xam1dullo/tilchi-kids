@@ -698,6 +698,150 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
+  it("asks the parent which progress to keep when the Google account and the guest both have progress", async () => {
+    const { browser, env, sqlite } = fixture();
+    env.GOOGLE_CLIENT_ID = "test-client";
+    env.GOOGLE_CLIENT_SECRET = "not-a-production-secret";
+    const keys = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
+    let nonce: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/certs")) return Response.json({ keys: [{ ...publicKey, kid: "test-key" }] });
+        const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+        const now = Math.floor(Date.now() / 1000);
+        const jwt = `${encode({ alg: "RS256", kid: "test-key" })}.${encode({
+          iss: "https://accounts.google.com",
+          aud: env.GOOGLE_CLIENT_ID,
+          sub: "shared-parent",
+          nonce,
+          iat: now,
+          exp: now + 300,
+        })}`;
+        const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(jwt));
+        return Response.json({ id_token: `${jwt}.${Buffer.from(signature).toString("base64url")}` });
+      }),
+    );
+    const begin = async (client: Browser) => {
+      const start = await client.request("/v1/auth/google/start");
+      const target = new URL(start.headers.get("Location")!);
+      nonce = target.searchParams.get("nonce");
+      return target.searchParams.get("state");
+    };
+    const callback = (client: Browser, state: string | null) =>
+      client.request(`/v1/auth/google/callback?state=${state}&code=fixture`);
+
+    const account = browser();
+    await startGuest(account);
+    await answerRound(account, "account-round");
+    await complete(account, "colors-1", "account-round");
+    expect((await callback(account, await begin(account))).headers.get("Location")).toBe(`${origin}/#parent`);
+    expect((await post(account, "/v1/auth/logout")).status).toBe(200);
+
+    const guest = browser();
+    await startGuest(guest);
+    await answerRound(guest, "guest-round");
+    await complete(guest, "colors-1", "guest-round");
+    const guestXp = ((await (await guest.request("/v1/path")).json()) as { profile: { xp: number } }).profile.xp;
+    expect(guestXp).toBeGreaterThan(0);
+    expect((await callback(guest, await begin(guest))).headers.get("Location")).toBe(
+      `${origin}/#parent-progress-choice`,
+    );
+    const choice = (await (await guest.request("/v1/auth/progress-choice")).json()) as {
+      pending: boolean;
+      account: { en: { xp: number } };
+      guest: { en: { xp: number } };
+    };
+    expect(choice.pending).toBe(true);
+    expect(choice.account.en.xp).toBe(guestXp);
+    expect(choice.guest.en.xp).toBe(guestXp);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({ signedIn: true, profile: { xp: guestXp } });
+
+    const before = sqlite.prepare("SELECT owner_id, snapshot FROM kids_progress ORDER BY owner_id").all();
+    expect((await post(guest, "/v1/auth/progress-choice", { keep: "account" })).status).toBe(200);
+    expect(await (await guest.request("/v1/auth/progress-choice")).json()).toEqual({ pending: false });
+    expect(sqlite.prepare("SELECT owner_id, snapshot FROM kids_progress ORDER BY owner_id").all()).toEqual(before);
+    expect((await post(guest, "/v1/auth/logout")).status).toBe(200);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({ signedIn: false, profile: { xp: guestXp } });
+  });
+
+  it("lets the parent continue with this device's guest progress without deleting the account progress", async () => {
+    const { browser, env, sqlite } = fixture();
+    env.GOOGLE_CLIENT_ID = "test-client";
+    env.GOOGLE_CLIENT_SECRET = "not-a-production-secret";
+    const keys = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
+    let nonce: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/certs")) return Response.json({ keys: [{ ...publicKey, kid: "test-key" }] });
+        const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+        const now = Math.floor(Date.now() / 1000);
+        const jwt = `${encode({ alg: "RS256", kid: "test-key" })}.${encode({
+          iss: "https://accounts.google.com",
+          aud: env.GOOGLE_CLIENT_ID,
+          sub: "shared-parent-guest",
+          nonce,
+          iat: now,
+          exp: now + 300,
+        })}`;
+        const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(jwt));
+        return Response.json({ id_token: `${jwt}.${Buffer.from(signature).toString("base64url")}` });
+      }),
+    );
+    const begin = async (client: Browser) => {
+      const start = await client.request("/v1/auth/google/start");
+      nonce = new URL(start.headers.get("Location")!).searchParams.get("nonce");
+      return new URL(start.headers.get("Location")!).searchParams.get("state");
+    };
+    const callback = (client: Browser, state: string | null) =>
+      client.request(`/v1/auth/google/callback?state=${state}&code=fixture`);
+
+    const account = browser();
+    await startGuest(account);
+    await answerRound(account, "account-round");
+    await complete(account, "colors-1", "account-round");
+    expect((await callback(account, await begin(account))).headers.get("Location")).toBe(`${origin}/#parent`);
+    const accountOwner = (
+      sqlite.prepare("SELECT owner_id FROM kids_google_identities WHERE subject = ?").get("shared-parent-guest") as {
+        owner_id: string;
+      }
+    ).owner_id;
+    expect((await post(account, "/v1/auth/logout")).status).toBe(200);
+
+    const guest = browser();
+    await startGuest(guest);
+    await answerRound(guest, "guest-round");
+    await complete(guest, "colors-1", "guest-round");
+    await completeLessonWithReveals(guest, "colors-2", "guest-second");
+    const guestXp = ((await (await guest.request("/v1/path")).json()) as { profile: { xp: number } }).profile.xp;
+    expect((await callback(guest, await begin(guest))).headers.get("Location")).toBe(
+      `${origin}/#parent-progress-choice`,
+    );
+    expect((await post(guest, "/v1/auth/progress-choice", { keep: "guest" })).status).toBe(200);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({ signedIn: true, profile: { xp: guestXp } });
+    expect(
+      (
+        sqlite.prepare("SELECT owner_id FROM kids_google_identities WHERE subject = ?").get("shared-parent-guest") as {
+          owner_id: string;
+        }
+      ).owner_id,
+    ).not.toBe(accountOwner);
+    expect(
+      (sqlite.prepare("SELECT count(*) AS n FROM kids_progress WHERE owner_id = ?").get(accountOwner) as { n: number }).n,
+    ).toBe(1);
+  });
+
   it("rate limits only new guest sessions per client IP (IPv6 by /64)", async () => {
     const { browser, env } = fixture();
     const seen: string[] = [];
