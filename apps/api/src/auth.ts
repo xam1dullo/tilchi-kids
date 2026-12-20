@@ -1,7 +1,7 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import { z } from "zod";
-import type { KidsDatabase } from "./db/progress";
+import { readStore, type KidsDatabase } from "./db/progress";
 
 export type Bindings = {
   DB: KidsDatabase;
@@ -292,5 +292,75 @@ export async function finishGoogle(c: AuthContext) {
   }
   await issueSession(c, identity.owner_id, "parent");
   if (guest?.owner_id === identity.owner_id) deleteCookie(c, cookie(c, "guest"), options(c));
+  const bothHaveProgress =
+    guest &&
+    guest.owner_id === guestId &&
+    identity.owner_id !== guest.owner_id &&
+    (await ownerHasSavedProgress(db, guest.owner_id)) &&
+    (await ownerHasSavedProgress(db, identity.owner_id));
+  if (bothHaveProgress && guest) {
+    setCookie(c, cookie(c, "progress_choice"), guest.owner_id, { ...options(c), maxAge: 7 * 86400 });
+    return c.redirect(`${config.appOrigin}/#parent-progress-choice`);
+  }
+  deleteCookie(c, cookie(c, "progress_choice"), options(c));
   return c.redirect(`${config.appOrigin}/#parent`);
+}
+
+const ownerIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function pendingProgressChoice(c: AuthContext) {
+  const parent = await session(c, "parent");
+  const guest = await session(c, "guest");
+  const pendingGuest = getCookie(c, cookie(c, "progress_choice"));
+  if (!parent || !guest || !pendingGuest || !ownerIdPattern.test(pendingGuest)) return null;
+  if (guest.owner_id !== pendingGuest || parent.owner_id === guest.owner_id) return null;
+  if (!(await ownerHasSavedProgress(c.env.DB, guest.owner_id))) return null;
+  if (!(await ownerHasSavedProgress(c.env.DB, parent.owner_id))) return null;
+  return { parent, guest };
+}
+
+async function progressSummary(db: KidsDatabase, ownerId: string) {
+  const summary = async (course: Course) => {
+    const profile = (await readStore(db, courseProgressId(ownerId, course))).getPath(courseProgressId(ownerId, course))
+      .profile;
+    return { xp: profile.xp, lessons: profile.completedLessonIds.length };
+  };
+  return { en: await summary("en"), ru: await summary("ru") };
+}
+
+export async function getProgressChoice(c: AuthContext) {
+  const pending = await pendingProgressChoice(c);
+  if (!pending) return c.json({ pending: false });
+  return c.json({
+    pending: true,
+    account: await progressSummary(c.env.DB, pending.parent.owner_id),
+    guest: await progressSummary(c.env.DB, pending.guest.owner_id),
+  });
+}
+
+export async function resolveProgressChoice(c: AuthContext) {
+  const pending = await pendingProgressChoice(c);
+  if (!pending) return c.json({ error: "choice_unavailable" }, 409);
+  const body = await c.req.json().catch(() => null);
+  const keep = body && typeof body === "object" ? (body as { keep?: unknown }).keep : undefined;
+  if (keep !== "account" && keep !== "guest") return c.json({ error: "invalid_payload" }, 400);
+
+  if (keep === "guest") {
+    const moved = await c.env.DB.prepare(
+      "UPDATE kids_google_identities SET owner_id = ? WHERE owner_id = ?",
+    )
+      .bind(pending.guest.owner_id, pending.parent.owner_id)
+      .run();
+    if (!moved.meta.changes) return c.json({ error: "choice_unavailable" }, 409);
+    const parentToken = getCookie(c, cookie(c, "parent"));
+    if (parentToken && /^[\w-]{43}$/.test(parentToken)) {
+      await c.env.DB.prepare("DELETE FROM kids_sessions WHERE token_hash = ? AND kind = 'parent'")
+        .bind(b64(await digest(parentToken)))
+        .run();
+    }
+    await issueSession(c, pending.guest.owner_id, "parent");
+    deleteCookie(c, cookie(c, "guest"), options(c));
+  }
+  deleteCookie(c, cookie(c, "progress_choice"), options(c));
+  return c.json({ ok: true, keep });
 }

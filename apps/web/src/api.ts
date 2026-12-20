@@ -287,6 +287,19 @@ export const kidsApi = {
     return `${API_URL}${coursePath("/v1/auth/google/start")}`;
   },
   logout: () => request<{ ok: boolean }>((client) => client.v1.auth.logout.$post()),
+  getProgressChoice: () =>
+    request<
+      | { pending: false }
+      | {
+          pending: true;
+          account: { en: { xp: number; lessons: number }; ru: { xp: number; lessons: number } };
+          guest: { en: { xp: number; lessons: number }; ru: { xp: number; lessons: number } };
+        }
+    >((client) => client.v1.auth["progress-choice"].$get()),
+  resolveProgressChoice: (keep: "account" | "guest") =>
+    request<{ ok: boolean; keep: "account" | "guest" }>((client) =>
+      client.v1.auth["progress-choice"].$post({ json: { keep } }),
+    ),
   deleteAccount: () => req<{ ok: boolean }>((client) => client.v1.account.delete.$post(), true),
   getVocabulary: () => req<{ words: VocabEntry[] }>((client) => client.v1.vocabulary.$get()),
   getLesson: (id: string, ageBand?: AgeBand) =>
