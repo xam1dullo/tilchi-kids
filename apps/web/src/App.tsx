@@ -1,7 +1,7 @@
 import { useStore } from "@tanstack/react-store";
 import { parseAgeBand } from "@tilchi-kids/domain";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { TrainingCard, VocabEntry } from "./api";
+import { kidsApi, type TrainingCard, type VocabEntry } from "./api";
 import { checkpointKey, readCheckpoint } from "./checkpoint";
 import { course, rememberCourse, switchCourse } from "./course";
 import { AppHeader } from "./features/app/AppHeader";

@@ -1,3 +1,7 @@
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Flight palette. Keep the semantic aliases used by learning games. */
 :root {
   --garden-brand: #284ed6;
@@ -149,10 +153,16 @@ p {
   text-align: left;
 }
 
-.nav-item:hover { background: var(--surface) }
-.nav-item-active, .nav-item-active:hover {
+.nav-item-active {
   background: var(--brand);
   color: var(--brand-ink);
+}
+@media (hover: hover) {
+  .nav-item:hover { background: var(--surface) }
+  .nav-item-active:hover {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
 }
 .nav-item-active svg { color: var(--brand-ink) }
 
@@ -297,8 +307,10 @@ p {
   cursor: pointer;
 }
 
-.node-btn:not(.btn-green):hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--surface);
+@media (hover: hover) {
+  .node-btn:not(.btn-green):hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--surface);
+  }
 }
 
 /* Progress bars */
@@ -1202,9 +1214,11 @@ button {
   cursor: pointer;
 }
 
-.lang-select:hover,
-.course-select:hover {
-  background: var(--surface-lip);
+@media (hover: hover) {
+  .lang-select:hover,
+  .course-select:hover {
+    background: var(--surface-lip);
+  }
 }
 
 .game-header .course-select {
@@ -1214,16 +1228,23 @@ button {
 }
 
 /* Moderator notebook hover keeps readable text on the brand fill. */
-.notebook :is(button:enabled:hover, .upload:hover) {
-  color: var(--brand-ink);
+@media (hover: hover) {
+  .notebook :is(button:enabled:hover, .upload:hover) {
+    color: var(--brand-ink);
+  }
 }
 
+.hero-toy-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
 .hero-toy {
   display: inline-grid;
   place-items: center;
   min-width: 48px;
   min-height: 48px;
-  padding: 0;
+  padding: 8px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -1250,5 +1271,17 @@ button {
   .hero-toy[data-booped="true"] {
     transition: none;
     transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .input,
+  .lang-select,
+  .course-select,
+  .vocab-page .input {
+    font-size: 16px;
   }
 }

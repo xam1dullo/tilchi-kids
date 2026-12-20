@@ -16,7 +16,6 @@ async function finishFirstLesson(page: Page) {
   });
   await page.goto("/?course=en");
   await button(page, "Oʻyinni boshlash").click();
-  await button(page, "Oʻtkazib yuborish").click();
   await button(page, "Tushundim").click();
   for (const answer of ["Qizil olma", "Koʻk", "Sariq", "Qizil qulupnay"]) {
     await button(page, answer).click();
@@ -31,6 +30,9 @@ async function finishFirstLesson(page: Page) {
 async function openFirstChest(page: Page, pauseReveal = false) {
   const completions = await finishFirstLesson(page);
   await button(page, "Sandiqni ochish").click();
+  // The map button can sit on the chest trigger. A click within 300ms and 12px
+  // of that opening tap is ignored as a repeat tap.
+  await page.waitForTimeout(400);
   const chest = page.locator(".chest-box");
   const timings = await chest.evaluate((node, pause) => {
     const animations = node.getAnimations({ subtree: true });
@@ -43,7 +45,7 @@ async function openFirstChest(page: Page, pauseReveal = false) {
   await expect(chest.getByRole("heading", { name: "Tabriklayman!" })).toBeFocused();
   await expect(chest.locator(".treasure-stage svg").first()).toBeAttached();
   await expect(chest.locator(".treasure-stage .treasure-sticker")).toHaveCount(1);
-  for (const action of ["Keyingi bekat", "Xaritaga qaytish"]) {
+  for (const action of ["Keyingi dars", "Xaritaga qaytish"]) {
     await expect(button(page, action)).toBeEnabled();
     await expect(button(page, action)).toBeInViewport({ ratio: 1 });
   }
@@ -102,7 +104,7 @@ test.describe("reduced motion", () => {
     await button(page, "Sandiqni ochish").click();
     await expect(chest.locator(".treasure-sticker")).toHaveCount(1);
     await expect(chest.locator("[lang=en]")).toHaveText("Red");
-    await button(page, "Keyingi bekat").press("Enter");
+    await button(page, "Keyingi dars").press("Enter");
     await expect(chest).toHaveCount(0);
     await expect(page.locator(".learn-definition [lang=en]")).toHaveText("Green");
     expect(completions()).toBe(1);
@@ -132,6 +134,8 @@ test.describe("repeat taps", () => {
       await page.touchscreen.tap(x, y);
       await page.touchscreen.tap(x, y);
       await expect(page.locator(".chest-box [lang=en]")).toHaveText("Red");
+      // Let the repeat-tap guard expire before leaving for the map.
+      await page.waitForTimeout(400);
       await expect(page.locator("body")).not.toHaveAttribute("data-chest-action", "clicked");
       await button(page, "Xaritaga qaytish").tap();
       await expect(page.locator('[aria-current="step"]')).toContainText("Eshitib top");

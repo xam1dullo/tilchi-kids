@@ -104,6 +104,8 @@ export type PathResponse = {
   quests: DailyQuest[];
   achievements: Achievement[];
   topics: PathTopic[];
+  completedStoryIds?: string[];
+  weekly?: { week: number; ids: string[]; completed: boolean };
 };
 
 export type VocabEntry = {
@@ -358,6 +360,38 @@ export const kidsApi = {
         remainingFreeLessons: number | null;
         card?: { id: string; isNew: boolean };
       }>((client) => client.v1.lessons[":id"].complete.$post({ param: { id }, json: { attemptId } }), true),
+    ),
+  completeStory: (storyId: string) =>
+    serializeProgressMutation(() =>
+      req<{ completedStoryIds: string[] }>(
+        (client) =>
+          client.v1.stories.complete.$post({
+            json: {
+              storyId: storyId as
+                | "story-red-apple"
+                | "story-hello-friend"
+                | "story-counting-stars"
+                | "story-my-garden"
+                | "story-little-cat"
+                | "story-blue-sea",
+            },
+          }),
+        true,
+      ),
+    ),
+  saveWeeklyTargets: (week: number, ids: string[]) =>
+    serializeProgressMutation(() =>
+      req<{ weekly: { week: number; ids: string[]; completed: boolean } }>(
+        (client) => client.v1.weekly.targets.$post({ json: { week, ids } }),
+        true,
+      ),
+    ),
+  completeWeekly: (week: number) =>
+    serializeProgressMutation(() =>
+      req<{ weekly: { week: number; ids: string[]; completed: boolean } }>(
+        (client) => client.v1.weekly.complete.$post({ json: { week } }),
+        true,
+      ),
     ),
   updateSettings: (payload: { childName?: string; dailyGoalMin?: number; ageBand?: AgeBand }) =>
     serializeProgressMutation(() =>

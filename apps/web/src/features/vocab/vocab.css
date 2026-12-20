@@ -230,3 +230,14 @@
   }
   .vocab-page .vocab-focus { gap: 12px; }
 }
+
+@container vocabulary (max-width: 360px) {
+  .vocab-page .vocab-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (pointer: coarse) {
+  .vocab-page .input,
+  .vocab-page select {
+    font-size: 16px;
+  }
+}

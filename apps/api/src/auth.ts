@@ -205,6 +205,19 @@ async function verifyGoogleToken(token: string, clientId: string, nonce: string)
   return claims.sub;
 }
 
+async function ownerHasSavedProgress(db: KidsDatabase, ownerId: string) {
+  const ids = [courseProgressId(ownerId, "en"), courseProgressId(ownerId, "ru")];
+  const row = await db
+    .prepare(`
+      SELECT 1 AS found
+      WHERE EXISTS (SELECT 1 FROM kids_progress WHERE owner_id IN (?, ?))
+         OR EXISTS (SELECT 1 FROM child_word_mastery WHERE owner_id IN (?, ?))
+    `)
+    .bind(...ids, ...ids)
+    .first<{ found: number }>();
+  return Boolean(row);
+}
+
 export async function finishGoogle(c: AuthContext) {
   const config = oauthConfig(c.env);
   if (!config) return c.json({ error: "google_unavailable" }, 503);
@@ -261,6 +274,22 @@ export async function finishGoogle(c: AuthContext) {
     identity = await ownerFor();
   }
   if (!identity) return failure();
+  // A returning Google account with no saved progress can take this device's
+  // guest progress. If both sides already have progress, leave the account as-is
+  // so two children's records are not merged silently.
+  if (
+    guest &&
+    guest.owner_id === guestId &&
+    identity.owner_id !== guest.owner_id &&
+    (await ownerHasSavedProgress(db, guest.owner_id)) &&
+    !(await ownerHasSavedProgress(db, identity.owner_id))
+  ) {
+    await db
+      .prepare("UPDATE kids_google_identities SET owner_id = ? WHERE subject = ? AND owner_id = ?")
+      .bind(guest.owner_id, subject, identity.owner_id)
+      .run();
+    identity = (await ownerFor()) ?? identity;
+  }
   await issueSession(c, identity.owner_id, "parent");
   if (guest?.owner_id === identity.owner_id) deleteCookie(c, cookie(c, "guest"), options(c));
   return c.redirect(`${config.appOrigin}/#parent`);

@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 test.use({
   ...devices["Pixel 7"],
@@ -9,6 +10,7 @@ test.use({
 
 async function openSayGame(page: Page) {
   await page.goto("/#parent");
+  await unlockParentSettings(page);
   await page.getByRole("button", { name: "Talaffuzni tekshirishga ruxsat berish" }).tap();
   await page.getByRole("button", { name: "Xarita", exact: true }).tap();
   await page.getByRole("button", { name: "Ayt", exact: true }).tap();

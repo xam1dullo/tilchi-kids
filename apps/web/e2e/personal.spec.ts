@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 const tap = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
@@ -6,8 +7,9 @@ test("local introduction changes first lesson and survives course changes withou
   await page.setViewportSize({ width: 320, height: 568 });
   const requests: string[] = [];
   page.on("request", r => { if (r.url().includes("/v1/")) requests.push(r.url() + (r.postData() ?? "")); });
-  await page.goto("/");
-  await tap(page, "Oʻyinni boshlash");
+  await page.goto("/#parent");
+  // Start now enters the lesson, so setup is opened from the profile before the first lesson.
+  await page.getByRole("button", { name: /zgartirish/ }).click();
   await page.locator("#learner-nickname").fill("Zukkoy");
   for (const name of ["6–7", "Davom etish", "Dengiz", "Futbol", "Davom etish", "Tulki", "Okean", "Davom etish"]) {
     await tap(page, name);
@@ -15,6 +17,8 @@ test("local introduction changes first lesson and survives course changes withou
   }
   await expect(page.locator(".learner-summary")).toContainText("Dengiz jonivorlari");
   await tap(page, "Saqlash");
+  await tap(page, "Darsga oʻtish");
+  await tap(page, "Oʻyinni boshlash");
   await expect(page.locator(".learn-definition")).toContainText(/whale/i);
   await tap(page, "Chiqish");
   await expect(page.locator(".learner-identity")).toContainText("Zukkoy");
@@ -43,7 +47,7 @@ test("local introduction changes first lesson and survives course changes withou
 
 test("using a hint then leaving cannot award an independent drop", async ({page}) => {
   await page.goto("/");
-  for (const name of ["Oʻyinni boshlash","Oʻtkazib yuborish","Tushundim","Eslatma","Chiqish","Davom etish","Qizil olma"]) await tap(page,name);
+  for (const name of ["Oʻyinni boshlash","Tushundim","Eslatma","Chiqish","Davom etish","Qizil olma"]) await tap(page,name);
   await expect(page.getByRole("button", {name:"Davom etish"})).toBeVisible();
   await expect(page.locator(".arena-drops")).toContainText("0 tomchi");
 });
@@ -55,7 +59,7 @@ test("after a failed completion response the receipt is reused and the alert cle
     await route.abort();
   }, { times: 1 });
   await page.goto("/");
-  for (const name of ["Oʻyinni boshlash","Oʻtkazib yuborish","Tushundim","Qizil olma","Davom etish","Koʻk","Davom etish","Sariq","Davom etish","Qizil qulupnay","Davom etish"]) await tap(page,name);
+  for (const name of ["Oʻyinni boshlash","Tushundim","Qizil olma","Davom etish","Koʻk","Davom etish","Sariq","Davom etish","Qizil qulupnay","Davom etish"]) await tap(page,name);
   await expect(page.getByRole("alert")).toBeVisible();
   await tap(page, "Davom etish");
   await expect(page.locator(".reward-meter")).toContainText("+60 XP");
@@ -68,17 +72,20 @@ test("recognition stays local by default and the parent can revoke permission", 
   await page.goto("/#vocab");
   await expect(page.locator(".vocab-focus")).toBeVisible();
   await expect(page.getByRole("button",{name:"Aytib koʻr"})).toHaveCount(0);
-  await tap(page,"Ota-ona");
+  await tap(page,"Profil");
+  await unlockParentSettings(page);
   await tap(page,"Talaffuzni tekshirishga ruxsat berish");
   await page.reload();
+  await unlockParentSettings(page);
   await tap(page,"Faqat qurilmada yozish");
   await page.reload();
+  await unlockParentSettings(page);
   await expect(page.getByRole("button",{name:"Talaffuzni tekshirishga ruxsat berish"})).toBeVisible();
 });
 
 test("a corrected review after feedback is assisted", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Oʻyinni boshlash","Oʻtkazib yuborish","Tushundim","Koʻk rezavor","Qizil olma","Davom etish","Koʻk","Davom etish","Sariq","Davom etish","Qizil qulupnay","Davom etish","Koʻk baliq","Qizil atirgul"]) await tap(page,name);
+  for (const name of ["Oʻyinni boshlash","Tushundim","Koʻk rezavor","Qizil olma","Davom etish","Koʻk","Davom etish","Sariq","Davom etish","Qizil qulupnay","Davom etish","Koʻk baliq","Qizil atirgul"]) await tap(page,name);
   const done=page.waitForResponse("**/complete");
   await tap(page,"Davom etish");
   expect((await (await done).json()).profile.lastPractice.recalled).toBe(0);

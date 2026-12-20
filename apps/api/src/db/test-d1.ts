@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { KidsDatabase, KidsPreparedStatement } from "./progress";
 
-const MIGRATIONS = ["0001_init.sql", "0002_accounts_progress.sql", "0003_curriculum_srs.sql"];
+const MIGRATIONS = ["0001_init.sql", "0002_accounts_progress.sql", "0003_curriculum_srs.sql", "0004_c1_1_prompt.sql"];
 
 export function migrationSql(name: string): string {
   return readFileSync(new URL(`../../migrations/${name}`, import.meta.url), "utf8");

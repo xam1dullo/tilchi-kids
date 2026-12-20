@@ -332,3 +332,15 @@
     transform: none;
   }
 }
+
+@media (pointer: coarse) {
+  .course-select,
+  .lang-select,
+  .vocab-page .topic-filter,
+  .vocab-page .input,
+  .family-view .input,
+  .family-view textarea,
+  .learner-name input {
+    font-size: 16px;
+  }
+}

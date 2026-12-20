@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 test("course, script and vocabulary selection stay in context", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -27,7 +28,7 @@ test("stalled speech, pending drops and the final challenge", async ({ page }) =
   await page.addInitScript(() => { window.speechSynthesis.speak = () => {}; });
   const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await page.goto("/");
-  for (const name of ["Oʻyinni boshlash", "Oʻtkazib yuborish", "Tushundim", "Qizil olma", "Davom etish"]) await press(name);
+  for (const name of ["Oʻyinni boshlash", "Tushundim", "Qizil olma", "Davom etish"]) await press(name);
   await expect(page.locator(".prompt-transcript")).toContainText("Find blue.");
   await press("Koʻk");
   await press("Davom etish");
@@ -45,6 +46,7 @@ test("stalled speech, pending drops and the final challenge", async ({ page }) =
   await expect(page.locator(".practice-words button")).toHaveCount(3);
   await expect(page.locator(".reward-room")).toContainText("Hammasi toʻgʻri!");
   await press("Xaritaga qaytish");
-  await press("Ota-ona");
+  await press("Profil");
+  await unlockParentSettings(page);
   await expect(page.getByText("Haftalik hisobot", { exact: true })).toBeVisible();
 });

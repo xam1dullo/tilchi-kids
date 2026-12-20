@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { unlockParentSettings } from "./parent-gate";
 
 function press(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true }).click();
@@ -10,7 +11,6 @@ test("Russian progress survives refresh and stays separate from English", async 
   await press(page, "Rus tili");
   await expect(page.getByRole("button", { name: "Rus tili" })).toHaveAttribute("aria-pressed", "true");
   await press(page, "Oʻyinni boshlash");
-  await press(page, "Oʻtkazib yuborish");
   await expect(page.getByText("Красный", { exact: true })).toBeVisible();
   await press(page, "Tushundim");
   await press(page, "Qizil olma");
@@ -27,9 +27,12 @@ test("Russian progress survives refresh and stays separate from English", async 
   await expect(page.locator(".reward-meter")).toContainText("+4 tomchi");
   await press(page, "Sandiqni ochish");
   await expect(page.locator(".chest-box [lang=ru]")).toBeVisible();
+  // The map button can sit on the chest trigger, so an immediate click is ignored.
+  await page.waitForTimeout(400);
   await press(page, "Xaritaga qaytish");
   await expect(page.locator('[aria-current="step"]')).toContainText("Eshitib top");
-  await press(page, "Ota-ona");
+  await press(page, "Profil");
+  await unlockParentSettings(page);
   await expect(page.getByText("Oxirgi oʻyin natijasi")).toBeVisible();
   await page.locator(".course-select").selectOption("en");
   await expect(page.getByText("Farzandingiz qanday oʻrganadi?")).toBeVisible();
@@ -46,7 +49,6 @@ test("Uzbek Cyrillic and target language are independent on a small screen", asy
   await expect(page.locator("html")).toHaveAttribute("lang", "uz-Cyrl");
   await expect(page.getByRole("button", { name: "Рус тили" })).toHaveAttribute("aria-pressed", "true");
   await page.locator(".cover-play").click();
-  await page.locator(".learner-tools button").click();
   await expect(page.getByText("Красный", { exact: true })).toBeVisible();
   await expect(page.getByText("Қизил", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

@@ -9,6 +9,9 @@
   "observability": {
     "enabled": true
   },
+  "triggers": {
+    "crons": ["15 3 * * *"]
+  },
   "ratelimits": [
     {
       "name": "AUTH_LIMITER",

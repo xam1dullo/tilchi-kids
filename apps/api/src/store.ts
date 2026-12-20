@@ -13,6 +13,8 @@ import {
 } from "@tilchi-kids/domain";
 
 export const FREE_DAILY_LIMIT = 3;
+// Upgrade still returns 503 billing_unavailable, so the daily cap would strand a child with no way to continue.
+export const BILLING_AVAILABLE = false;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type RoundScore = { stars: 1 | 2 | 3; drops: number };
@@ -107,6 +109,8 @@ export type ProgressSnapshot = {
   legacyTopics: string[];
   observedWords: string[];
   trainingReceipts?: TrainingReceipt[];
+  completedStoryIds?: string[];
+  weekly?: { week: number; ids: string[]; completed: boolean };
 };
 
 function tashkentDayKey(nowMs: number = Date.now()): string {
@@ -197,6 +201,8 @@ export class KidsStore {
   private trainingReceipts = new Map<string, TrainingReceipt[]>();
   private observedWords = new Map<string, Set<string>>();
   private learning = new Map<string, { ageBand?: AgeBand; progressionStage?: ProgressionStage }>();
+  private completedStories = new Map<string, string[]>();
+  private weekly = new Map<string, { week: number; ids: string[]; completed: boolean }>();
 
   constructor(snapshot?: ProgressSnapshot, bank: CurriculumBank = { topics: CURRICULUM, vocabulary: VOCABULARY }) {
     this.bank = bank;
@@ -218,6 +224,8 @@ export class KidsStore {
     );
     this.legacyTopics.set(profile.id, new Set(snapshot.legacyTopics));
     this.observedWords.set(profile.id, new Set(snapshot.observedWords));
+    if (snapshot.completedStoryIds) this.completedStories.set(profile.id, [...snapshot.completedStoryIds]);
+    if (snapshot.weekly) this.weekly.set(profile.id, snapshot.weekly);
   }
 
   snapshot(parentId: string, nowMs = Date.now()): ProgressSnapshot {
@@ -236,7 +244,46 @@ export class KidsStore {
       legacyTopics: [...(this.legacyTopics.get(parentId) ?? [])],
       trainingReceipts: this.trainingReceipts.get(parentId),
       observedWords: [...(this.observedWords.get(parentId) ?? [])],
+      ...(this.completedStories.get(parentId) ? { completedStoryIds: [...(this.completedStories.get(parentId) ?? [])] } : {}),
+      ...(this.weekly.get(parentId) ? { weekly: this.weekly.get(parentId) } : {}),
     };
+  }
+
+  getCompletedStoryIds(parentId: string) {
+    return [...(this.completedStories.get(parentId) ?? [])];
+  }
+
+  addCompletedStory(parentId: string, storyId: string) {
+    this.getOrCreate(parentId);
+    const current = this.completedStories.get(parentId) ?? [];
+    if (!current.includes(storyId)) current.push(storyId);
+    this.completedStories.set(parentId, current);
+    return [...current];
+  }
+
+  getWeekly(parentId: string) {
+    return this.weekly.get(parentId);
+  }
+
+  saveWeeklyTargets(parentId: string, week: number, ids: string[]) {
+    this.getOrCreate(parentId);
+    const current = this.weekly.get(parentId);
+    if (current?.week === week && current.ids.length === 3) return current;
+    const next = { week, ids: [...ids], completed: current?.week === week ? current.completed : false };
+    this.weekly.set(parentId, next);
+    return next;
+  }
+
+  completeWeekly(parentId: string, week: number) {
+    this.getOrCreate(parentId);
+    const current = this.weekly.get(parentId);
+    const next = {
+      week,
+      ids: current?.week === week ? [...current.ids] : [],
+      completed: true,
+    };
+    this.weekly.set(parentId, next);
+    return next;
   }
 
   private getOrCreate(parentId: string): ParentProfile {
@@ -278,7 +325,8 @@ export class KidsStore {
   getPath(parentId: string, nowMs: number = Date.now()) {
     const profile = this.getOrCreate(parentId);
     const snap = this.dailySnapshot(profile, nowMs);
-    const remainingFreeLessons = profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
+    const remainingFreeLessons =
+      !BILLING_AVAILABLE || profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - snap.usedToday);
 
     const latestStreakDay = profile.lastLessonDay;
     const streakCanRecover =
@@ -436,7 +484,7 @@ export class KidsStore {
 
   canStartLesson(parentId: string, lessonId: string, nowMs: number = Date.now()): boolean {
     const profile = this.getOrCreate(parentId);
-    if (profile.plan === "premium" || profile.completedLessonIds.includes(lessonId)) return true;
+    if (!BILLING_AVAILABLE || profile.plan === "premium" || profile.completedLessonIds.includes(lessonId)) return true;
     return this.dailySnapshot(profile, nowMs).usedToday < FREE_DAILY_LIMIT;
   }
 
@@ -618,7 +666,7 @@ export class KidsStore {
     if (!alreadyCompleted) profile.completedLessonIds.push(lessonId);
 
     const remainingFreeLessons =
-      profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
+      !BILLING_AVAILABLE || profile.plan === "premium" ? null : Math.max(0, FREE_DAILY_LIMIT - profile.dailyLessonsUsed);
 
     if (evidence) {
       const summary: PracticeSummary = {

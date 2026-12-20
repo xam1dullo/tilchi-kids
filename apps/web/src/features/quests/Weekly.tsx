@@ -1,6 +1,6 @@
 import { restoreWeeklyWords } from "./weeklyWords";
 import { useEffect, useState } from "react";
-import type { VocabEntry } from "../../api";
+import { kidsApi, type PathResponse, type VocabEntry } from "../../api";
 import { course } from "../../course";
 import { IconCheck, IconSpeaker, IconStar } from "../../icons";
 import { speakEnglish } from "../../sound";
@@ -11,9 +11,10 @@ type Props = {
   storageKey: string;
   week: number;
   muted: boolean;
+  weekly?: PathResponse["weekly"];
 };
 
-export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
+export function Weekly({ words: vocab, t, storageKey, week, muted, weekly }: Props) {
   const targetsKey = `${storageKey}:targets`;
   const [words] = useState(() => {
     let saved = null;
@@ -22,7 +23,8 @@ export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
     } catch {
       /* Keep the selection in memory when storage is blocked. */
     }
-    return restoreWeeklyWords(vocab, week, saved);
+    const remote = weekly?.week === week && weekly.ids.length === 3 ? JSON.stringify({ week, ids: weekly.ids }) : null;
+    return restoreWeeklyWords(vocab, week, remote ?? saved);
   });
   useEffect(() => {
     try {
@@ -30,14 +32,26 @@ export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
     } catch {
       /* Storage is optional. */
     }
-  }, [targetsKey, week, words]);
+    if (words.length === 3 && !(weekly?.week === week && weekly.ids.join() === words.map((word) => word.id).join())) {
+      void kidsApi.saveWeeklyTargets(week, words.map((word) => word.id)).catch(() => undefined);
+    }
+  }, [targetsKey, week, words, weekly]);
   const [step, setStep] = useState(() => {
     try {
-      return localStorage.getItem(storageKey) === String(week) ? words.length : 0;
+      const localDone = localStorage.getItem(storageKey) === String(week);
+      return localDone || (weekly?.week === week && weekly.completed) ? words.length : 0;
     } catch {
       return 0;
     }
   });
+  useEffect(() => {
+    if (weekly?.week === week && weekly.completed) return;
+    try {
+      if (localStorage.getItem(storageKey) === String(week)) void kidsApi.completeWeekly(week).catch(() => undefined);
+    } catch {
+      /* Nothing to upload when storage is blocked. */
+    }
+  }, [storageKey, week, weekly]);
   const [miss, setMiss] = useState<VocabEntry>();
   const word = words[step];
   const done = !word;
@@ -55,6 +69,7 @@ export function Weekly({ words: vocab, t, storageKey, week, muted }: Props) {
       } catch {
         /* This optional exercise also works with blocked storage. */
       }
+      void kidsApi.completeWeekly(week).catch(() => undefined);
     }
   }
 

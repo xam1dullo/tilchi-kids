@@ -135,7 +135,7 @@ describe("D1 progress and parent sessions", () => {
     expect(boot.headers.get("Cache-Control")).toBe("no-store");
     const path = (await (await a.request("/v1/path")).json()) as { topics: unknown[]; remainingFreeLessons: number };
     expect(path.topics).toHaveLength(24);
-    expect(path.remainingFreeLessons).toBe(FREE_DAILY_LIMIT);
+    expect(path.remainingFreeLessons).toBeNull();
     const b = browser();
     await startGuest(b);
     await answerRound(a, "round-a");
@@ -427,7 +427,7 @@ describe("D1 progress and parent sessions", () => {
     });
   });
 
-  it("rejects new lessons before play at quota while keeping replays, training and the other course open", async () => {
+  it("keeps new lessons open after the daily quota while billing is unavailable", async () => {
     const { browser, env } = fixture();
     env.ENVIRONMENT = "production";
     const a = browser();
@@ -440,18 +440,17 @@ describe("D1 progress and parent sessions", () => {
     ] as const) {
       expect((await completeLessonWithReveals(a, lessonId, attemptId)).status).toBe(200);
     }
-    expect((await a.request("/v1/lessons/animals-1")).status).toBe(402);
-    expect((await check(a, "animals-1", "limit-4", "a1-1", "cat")).status).toBe(402);
-    expect((await complete(a, "animals-1", "limit-4")).status).toBe(402);
+    expect((await a.request("/v1/lessons/animals-1")).status).toBe(200);
+    expect((await completeLessonWithReveals(a, "animals-1", "limit-4")).status).toBe(200);
     expect((await a.request("/v1/lessons/animals-1?course=ru")).status).toBe(200);
     expect((await a.request("/v1/training/cards")).status).toBe(200);
     expect((await a.request("/v1/lessons/colors-1")).status).toBe(200);
-    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(402);
+    expect((await a.request("/v1/topics/topic-colors/boss")).status).toBe(200);
     await answerRound(a, "limit-replay");
     expect((await complete(a, "colors-1", "limit-replay")).status).toBe(200);
   });
 
-  it("applies the free daily limit only to first-time lesson completions", () => {
+  it("does not apply the free daily limit while billing is unavailable", () => {
     const store = new KidsStore();
     const now = Date.now();
     for (const lessonId of ["colors-1", "colors-2", "colors-3"]) {
@@ -460,11 +459,67 @@ describe("D1 progress and parent sessions", () => {
       });
     }
     expect(store.completeLesson("parent", "animals-1", 4, 4, "animals-1-1", now)).toMatchObject({
-      ok: false,
-      error: "free_limit_reached",
+      ok: true,
     });
     expect(store.completeLesson("parent", "colors-1", 4, 4, "colors-1-replay", now)).toMatchObject({
       ok: true,
+    });
+  });
+
+  it("keeps this week's word targets and completion on the course progress", async () => {
+    const { browser } = fixture();
+    const guest = browser();
+    await startGuest(guest);
+    const ids = ["w-red", "w-blue", "w-yellow"];
+    expect((await post(guest, "/v1/weekly/targets", { week: 12, ids })).status).toBe(200);
+    expect(await (await post(guest, "/v1/weekly/targets", { week: 12, ids: ["w-green", "w-black", "w-white"] })).json()).toMatchObject({
+      weekly: { week: 12, ids, completed: false },
+    });
+    expect((await post(guest, "/v1/weekly/complete", { week: 12 })).status).toBe(200);
+    await answerRound(guest, "weekly-sync");
+    expect((await complete(guest, "colors-1", "weekly-sync")).status).toBe(200);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({
+      weekly: { week: 12, ids, completed: true },
+      profile: { xp: 60 },
+    });
+    expect(await (await guest.request("/v1/path?course=ru")).json()).not.toHaveProperty("weekly");
+  });
+
+  it("keeps story completions on the saved progress and does not store introduction answers", async () => {
+    const { browser } = fixture();
+    const guest = browser();
+    await startGuest(guest);
+    expect(
+      (
+        await guest.request("/v1/learner", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nickname: "Aziza",
+            age: "6–7",
+            interest: "animals",
+            hobby: "art",
+            hero: "fox",
+            theme: "ocean",
+          }),
+        })
+      ).status,
+    ).toBe(404);
+    expect((await post(guest, "/v1/stories/complete", { storyId: "story-red-apple" })).status).toBe(200);
+    expect((await post(guest, "/v1/stories/complete?course=ru", { storyId: "story-blue-sea" })).status).toBe(200);
+    await answerRound(guest, "learner-sync");
+    expect((await complete(guest, "colors-1", "learner-sync")).status).toBe(200);
+
+    const restored = browser();
+    for (const [key, value] of guest.cookies) restored.cookies.set(key, value);
+    const restoredPath = await (await restored.request("/v1/path")).json();
+    expect(restoredPath).toMatchObject({
+      completedStoryIds: ["story-red-apple"],
+      profile: { xp: 60 },
+    });
+    expect(restoredPath).not.toHaveProperty("learner");
+    expect(await (await restored.request("/v1/path?course=ru")).json()).toMatchObject({
+      completedStoryIds: ["story-blue-sea"],
     });
   });
 
@@ -581,6 +636,65 @@ describe("D1 progress and parent sessions", () => {
         lastPractice: { lessonId: "colors-1", independent: 4 },
         roundScores: { "colors-1": { stars: 3, drops: 4 } },
       },
+    });
+  });
+
+  it("keeps guest lessons when a returning Google account has no saved progress", async () => {
+    const { browser, env } = fixture();
+    env.GOOGLE_CLIENT_ID = "test-client";
+    env.GOOGLE_CLIENT_SECRET = "not-a-production-secret";
+    const keys = await crypto.subtle.generateKey(
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        modulusLength: 2048,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: "SHA-256",
+      },
+      true,
+      ["sign", "verify"],
+    );
+    const publicKey = await crypto.subtle.exportKey("jwk", keys.publicKey);
+    let nonce: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/certs")) return Response.json({ keys: [{ ...publicKey, kid: "test-key" }] });
+        const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+        const now = Math.floor(Date.now() / 1000);
+        const jwt = `${encode({ alg: "RS256", kid: "test-key" })}.${encode({
+          iss: "https://accounts.google.com",
+          aud: env.GOOGLE_CLIENT_ID,
+          sub: "empty-parent",
+          nonce,
+          iat: now,
+          exp: now + 300,
+        })}`;
+        const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys.privateKey, new TextEncoder().encode(jwt));
+        return Response.json({ id_token: `${jwt}.${Buffer.from(signature).toString("base64url")}` });
+      }),
+    );
+    const begin = async (client: Browser) => {
+      const start = await client.request("/v1/auth/google/start");
+      const target = new URL(start.headers.get("Location")!);
+      nonce = target.searchParams.get("nonce");
+      return target.searchParams.get("state");
+    };
+    const callback = (client: Browser, state: string | null) =>
+      client.request(`/v1/auth/google/callback?state=${state}&code=fixture`);
+
+    const first = browser();
+    await startGuest(first);
+    expect((await callback(first, await begin(first))).headers.get("Location")).toBe(`${origin}/#parent`);
+    expect((await post(first, "/v1/auth/logout")).status).toBe(200);
+
+    const guest = browser();
+    await startGuest(guest);
+    await answerRound(guest, "guest-return");
+    await complete(guest, "colors-1", "guest-return");
+    expect((await callback(guest, await begin(guest))).headers.get("Location")).toBe(`${origin}/#parent`);
+    expect(await (await guest.request("/v1/path")).json()).toMatchObject({
+      signedIn: true,
+      profile: { xp: 60, albumIds: ["w-red"] },
     });
   });
 

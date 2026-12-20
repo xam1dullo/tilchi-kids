@@ -71,7 +71,7 @@ export function QuestsView({
     <div className="garden-page">
       <Orchard key={profile.id} profile={profile} t={t} customize />
       <StreakCalendar profile={profile} streakCanRecover={Boolean(data.streakCanRecover)} t={t} />
-      <StoriesView t={t} muted={muted} storageKey={`tilchi_kids_stories:${course}:${profile.id}`} />
+      <StoriesView t={t} muted={muted} storageKey={`tilchi_kids_stories:${course}:${profile.id}`} completedStoryIds={data.completedStoryIds} />
       {challenge.length > 0 && (
         <Weekly
           key={`${storageKey}:${week}`}
@@ -80,6 +80,7 @@ export function QuestsView({
           muted={muted}
           week={week}
           storageKey={storageKey}
+          weekly={data.weekly}
         />
       )}
       <div className="garden-training">

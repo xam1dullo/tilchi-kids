@@ -9,7 +9,7 @@ for (const [home, invite, language] of [
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const invitation = `/?intro=1&course=${invite}`;
     await page.goto(`/?course=${home}`);
-    for (const name of ["Oʻyinni boshlash", "Oʻtkazib yuborish", "Tushundim", "Qizil olma"]) {
+    for (const name of ["Oʻyinni boshlash", "Tushundim", "Qizil olma"]) {
       await button(name).click();
     }
     await expect(button("Davom etish")).toBeVisible();
@@ -48,7 +48,6 @@ for (const [home, invite, language] of [
       await expect(page.locator("#map-title")).toBeInViewport();
     } else {
       await button("Oʻyinni boshlash").click();
-      await button("Oʻtkazib yuborish").click();
       await expect(page.locator(`.learn-definition [lang="${invite}"]`)).toBeVisible();
     }
     await page.goto("/");

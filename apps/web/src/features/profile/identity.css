@@ -22,7 +22,9 @@
   font: inherit;
   text-align: start;
 }
-.learner-identity:hover strong { text-decoration: underline }
+@media (hover: hover) {
+  .learner-identity:hover strong { text-decoration: underline }
+}
 .learner-identity strong, .learner-identity > svg:last-child { color: var(--brand) }
 .learner-identity > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
 .learner-identity > span > span { display: block; font-size: var(--t-sm) }
@@ -40,4 +42,10 @@
 
 @media (max-height: 600px) {
   .setup-page { padding-block: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)) }
+}
+
+/* 320px: keep the stop caption above the fixed bottom navigation. */
+@media (max-width: 380px) and (max-height: 640px) {
+  .tilchi-world .world-hero .garden-scene::before { padding-block-start: 16%; }
+  .tilchi-world .world-hero .garden-copy { padding: 8px 12px; gap: 4px; }
 }

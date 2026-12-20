@@ -35,7 +35,9 @@
   background: transparent;
   justify-content: center;
 }
-.cover-link:hover, #questions summary:hover { text-decoration: underline }
+@media (hover: hover) {
+  .cover-link:hover, #questions summary:hover { text-decoration: underline }
+}
 .cover-parent, .intro-family .cover-link { background: var(--surface) }
 .cover-tools .script-btn[aria-pressed=true] { background: var(--surface); color: var(--brand) }
 .intro-hero {
@@ -216,4 +218,21 @@
   .cover-entry > p:first-of-type { font-size: var(--t-sm) }
   .cover-entry legend { font-size: var(--t-sm); margin-bottom: 8px }
   .cover-art img { max-height: 58vh; object-fit: contain }
+}
+
+/* 320x568: keep the start button fully on the first screen. */
+@media (max-width: 380px) and (max-height: 600px) {
+  .cover-art img { width: 72vw; height: 42vw; }
+  .intro-hero { gap: 4px; padding-block: 4px 8px; }
+  .cover-entry .age-band { margin-bottom: 10px; }
+  .cover-entry fieldset:not(.age-band) { margin-block: 8px 10px; }
+}
+
+/* 568x320 landscape: keep the start and resume buttons fully on the first screen. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .cover-tools { padding-block: 4px; }
+  .cover-entry > p { margin-top: 2px; }
+  .cover-entry fieldset:not(.age-band) { margin: 4px 0; }
+  .cover-entry .age-band { margin-bottom: 2px; }
+  .flight-cover .cover-play { min-height: 44px; }
 }

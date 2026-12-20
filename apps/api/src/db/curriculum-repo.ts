@@ -1,6 +1,6 @@
 import { correctSeedCopy } from "../data/seed-copy";
 import { deterministicScramble, tokenizeSentence } from "../data/lesson-tools";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { CURRICULUM, VOCABULARY } from "@tilchi-kids/domain";
 import type { CurriculumBank, GameItem, Lesson, Topic, VocabWord } from "@tilchi-kids/domain";
@@ -149,7 +149,45 @@ function missingSeedTopicIds(topicRows: { id: string }[]): Set<string> {
   return new Set(CURRICULUM.filter((topic) => !present.has(topic.id)).map((topic) => topic.id));
 }
 
-export async function loadCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumBank> {
+const CURRICULUM_TTL_MS = 5 * 60 * 1000;
+const curriculumCache = new WeakMap<object, { at: number; stamp: string; bank: CurriculumBank }>();
+
+export function invalidateCurriculumCache(cacheKey: object) {
+  curriculumCache.delete(cacheKey);
+}
+
+// One aggregate read detects admin edits and direct D1 changes, including edits that skip updated_at.
+async function curriculumStamp(db: KidsDrizzleDb): Promise<string> {
+  const rows = await db.all<{ stamp: string }>(sql`
+    SELECT
+      (SELECT count(*) || ':' || coalesce(max(updated_at), 0) || ':' || coalesce((
+        SELECT group_concat(id || '=' || title_uz || '=' || is_published, '|')
+        FROM (SELECT id, title_uz, is_published FROM curriculum_topics ORDER BY id)
+      ), '') FROM curriculum_topics)
+      || '#' ||
+      (SELECT count(*) || ':' || coalesce(max(updated_at), 0) FROM curriculum_words)
+      || '#' ||
+      (SELECT count(*) || ':' || coalesce(max(updated_at), 0) || ':' || coalesce((
+        SELECT group_concat(id || '=' || title_uz || '=' || is_published, '|')
+        FROM (SELECT id, title_uz, is_published FROM curriculum_lessons ORDER BY id)
+      ), '') FROM curriculum_lessons)
+      || '#' ||
+      (SELECT count(*) || ':' || coalesce(max(updated_at), 0) FROM curriculum_lesson_items)
+      AS stamp
+  `);
+  return rows[0]?.stamp ?? "";
+}
+
+export async function loadCurriculumBank(db: KidsDrizzleDb, cacheKey: object = db): Promise<CurriculumBank> {
+  const stamp = await curriculumStamp(db);
+  const hit = curriculumCache.get(cacheKey);
+  if (hit && hit.stamp === stamp && Date.now() - hit.at < CURRICULUM_TTL_MS) return hit.bank;
+  const bank = await readCurriculumBank(db);
+  curriculumCache.set(cacheKey, { at: Date.now(), stamp, bank });
+  return bank;
+}
+
+async function readCurriculumBank(db: KidsDrizzleDb): Promise<CurriculumBank> {
   let rows = await selectCurriculumRows(db);
   // Inserts are onConflictDoNothing, so admin-edited rows stay untouched; steady state adds no queries.
   const missingTopicIds = missingSeedTopicIds(rows[0]);

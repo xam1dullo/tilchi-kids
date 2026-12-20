@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { HeroId } from './profile';
 
 const coats = {
@@ -118,6 +118,8 @@ export function Hero({
 }) {
   const Portrait = portraits[id];
   const [booped, setBooped] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+  const tooltipId = useId();
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -137,11 +139,17 @@ export function Hero({
   if (!interactive) return svg;
 
   return (
+    <span className="hero-toy-wrap">
     <button
       type="button"
       className="hero-toy"
       data-booped={booped}
       aria-label={label ?? "Qahramon"}
+      aria-describedby={tooltipId}
+      onMouseEnter={() => setTipOpen(true)}
+      onMouseLeave={() => setTipOpen(false)}
+      onFocus={() => setTipOpen(true)}
+      onBlur={() => setTipOpen(false)}
       onClick={() => {
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
         if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
@@ -156,5 +164,9 @@ export function Hero({
     >
       {svg}
     </button>
+    <span role="tooltip" id={tooltipId} className="tooltip" hidden={!tipOpen}>
+      {label ?? "Qahramon"}
+    </span>
+    </span>
   );
 }

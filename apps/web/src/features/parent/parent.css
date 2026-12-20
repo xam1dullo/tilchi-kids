@@ -729,3 +729,39 @@
 .evidence-next .btn-green {
   justify-self: start;
 }
+
+.parent-gate {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 12px;
+  scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom));
+  background: var(--white);
+  border: 2px solid var(--surface-lip);
+  border-radius: var(--radius-panel);
+  padding: 16px;
+}
+
+.parent-gate h2,
+.parent-gate p {
+  margin: 0;
+}
+
+.parent-gate-problem {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+
+.parent-gate-answer {
+  font-size: 16px;
+  max-width: 12rem;
+}
+
+.parent-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.parent-gate-actions .btn {
+  min-height: 48px;
+}

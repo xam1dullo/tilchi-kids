@@ -54,8 +54,10 @@
   border: 0;
   padding: 0 4px;
 }
-.learner-tools button:hover,
-.learner-actions button:not(.btn):hover { text-decoration: underline }
+@media (hover: hover) {
+  .learner-tools button:hover,
+  .learner-actions button:not(.btn):hover { text-decoration: underline }
+}
 
 .learner-heading,
 .learner-summary {
@@ -122,7 +124,9 @@
   border-radius: var(--radius-control);
   background: var(--surface);
 }
-.learner-options button[aria-pressed=false]:hover { background: var(--surface-lip) }
+@media (hover: hover) {
+  .learner-options button[aria-pressed=false]:hover { background: var(--surface-lip) }
+}
 .learner-options button[aria-pressed=true] {
   background: var(--brand);
   color: var(--brand-ink);

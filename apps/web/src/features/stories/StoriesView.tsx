@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { kidsApi } from "../../api";
 import { IconCheck, IconClose, IconCrown, IconNext, IconSpeaker, IconStar } from "../../icons";
 import { playComboTone, playTone, speakEnglish } from "../../sound";
 import { Hero } from "../profile/Hero";
@@ -14,12 +15,30 @@ type Props = {
   t: (text: string) => string;
   muted: boolean;
   storageKey: string;
+  completedStoryIds?: string[];
 };
 
-export function StoriesView({ t, muted, storageKey }: Props) {
+export function StoriesView({ t, muted, storageKey, completedStoryIds }: Props) {
   const [completedIds, setCompletedIds] = useState<string[]>(() =>
     typeof window === "undefined" ? [] : readCompletedStoryIds(storageKey),
   );
+  useEffect(() => {
+    if (!completedStoryIds) return;
+    const local = readCompletedStoryIds(storageKey);
+    const merged = [...local];
+    for (const id of completedStoryIds) if (!merged.includes(id)) merged.push(id);
+    if (merged.length !== local.length) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(merged));
+      } catch {
+        /* Local completion still shows in memory. */
+      }
+    }
+    setCompletedIds(merged);
+    for (const id of local) {
+      if (!completedStoryIds.includes(id)) void kidsApi.completeStory(id).catch(() => undefined);
+    }
+  }, [completedStoryIds, storageKey]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(1);
   const [answeredTurns, setAnsweredTurns] = useState<Record<string, boolean>>({});
@@ -56,6 +75,7 @@ export function StoriesView({ t, muted, storageKey }: Props) {
     if (nextCount === story.turns.length && !nextTurn?.question) {
       const updated = saveCompletedStoryId(storageKey, story.id);
       setCompletedIds(updated);
+      void kidsApi.completeStory(story.id).catch(() => undefined);
       playTone("win", muted);
     }
   };

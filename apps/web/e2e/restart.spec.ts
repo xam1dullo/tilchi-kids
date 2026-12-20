@@ -17,7 +17,6 @@ for (const [course, entry] of [["en", "home"], ["ru", "invitation"]] as const) {
 
     await page.goto(`/?course=${course}`);
     await press("Oʻyinni boshlash");
-    await press("Oʻtkazib yuborish");
     const original = await answer();
     const restart = page.locator(entry === "home" ? ".world-start" : ".cover-play");
     if (entry === "home") {

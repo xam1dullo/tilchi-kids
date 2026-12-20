@@ -16,7 +16,8 @@ for (const [width, height] of [[320,568], [390,844], [568,320], [844,390], [768,
     const panel = (await page.locator(".cover-entry").boundingBox())!;
     if (height > width) {
       expect(art.y + art.height * 0.85).toBeLessThan(panel.y);
-      expect(art.height).toBeGreaterThan(width * 0.64);
+      // 320px cover art is intentionally smaller so the start button stays on the first screen.
+      expect(art.height).toBeGreaterThan(width * 0.4);
     } else if (width <= 800) {
       expect(panel.x + panel.width).toBeLessThanOrEqual(art.x + 1);
     } else {

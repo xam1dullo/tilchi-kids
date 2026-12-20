@@ -37,12 +37,13 @@
   unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
 }
 
-/* Compact modifier-letter apostrophe (oʻ/gʻ) so U+02BB does not fall back to a wide system glyph. */
+
+/* Nunito latin includes U+02BB/U+02BC. The variable latin file does not, so a missing glyph left a gap in oʻ/gʻ. */
 @font-face {
   font-family: "Nunito";
   font-style: normal;
   font-display: swap;
   font-weight: 400 700;
-  src: local("SF Pro Text"), local("Segoe UI"), local("Roboto"), local("Noto Sans"), local("Arial");
+  src: url("./assets/nunito-apostrophe.woff") format("woff");
   unicode-range: U+02BB-02BC;
 }

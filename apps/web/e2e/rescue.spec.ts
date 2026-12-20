@@ -9,7 +9,7 @@ function button(page: Page, name: string) {
 async function finishColors(page: Page, course: "en" | "ru", assisted: boolean) {
   await page.goto(`/?course=${course}`);
   const steps = [
-    "Oʻyinni boshlash", "Oʻtkazib yuborish", "Tushundim",
+    "Oʻyinni boshlash", "Tushundim",
     ...(assisted ? ["Koʻk rezavor"] : []),
     "Qizil olma", "Davom etish", "Koʻk", "Davom etish", "Sariq", "Davom etish", "Qizil qulupnay",
     ...(assisted ? ["Davom etish", "Koʻk baliq", "Qizil atirgul"] : []),
@@ -83,7 +83,7 @@ test("three different misses give three playable questions, then the child can c
   await page.addInitScript(() => sessionStorage.setItem("tilchi_muted", "yes"));
   await page.goto("/?course=en");
   for (const label of [
-    "Oʻyinni boshlash", "Oʻtkazib yuborish", "Tushundim",
+    "Oʻyinni boshlash", "Tushundim",
     "Koʻk rezavor", "Qizil olma", "Davom etish",
     "Qizil", "Koʻk", "Davom etish",
     "Qizil", "Sariq", "Davom etish",
