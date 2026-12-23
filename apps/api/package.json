@@ -15,17 +15,18 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@hono/zod-validator": "0.9.1",
-    "@tilchi-kids/domain": "*",
+    "@hono/zod-validator": "catalog:",
+    "@tilchi-kids/domain": "workspace:*",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "5.0.2",
-    "zod": "4.6.7"
+    "hono": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@tilchi-kids/config": "*",
+    "@tilchi-kids/config": "workspace:*",
     "@types/node": "22.20.5",
     "drizzle-kit": "1.0.0-rc.6",
-    "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
   }
 }

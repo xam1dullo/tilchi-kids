@@ -74,7 +74,7 @@ function describeDatabase(sqlite: DatabaseSync) {
 describe("schema parity with migrations/0001..0003.sql", () => {
   it("declares the same tables, columns, defaults, keys, foreign keys, indexes and checks", async () => {
     // drizzle-kit export renders the TypeScript schema as CREATE statements.
-    const rendered = execFileSync("npx", ["drizzle-kit", "export", "--config", "drizzle.config.ts"], {
+    const rendered = execFileSync("pnpm", ["exec", "drizzle-kit", "export", "--config", "drizzle.config.ts"], {
       cwd: new URL("../../", import.meta.url),
       encoding: "utf8",
     });

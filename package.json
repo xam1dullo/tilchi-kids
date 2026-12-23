@@ -1,33 +1,30 @@
 {
   "name": "tilchi-kids",
   "private": true,
-  "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@11.27.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "tsx server.ts",
-    "start": "tsx server.ts",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build --workspace=apps/web",
+    "dev": "pnpm --parallel -r dev",
+    "dev:api": "pnpm --filter @tilchi-kids/api dev",
+    "dev:web": "pnpm --filter @tilchi-kids/web dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "deploy:api": "pnpm --filter @tilchi-kids/api exec wrangler deploy --env=\"\"",
+    "deploy:web": "pnpm --filter @tilchi-kids/web build && pnpm --filter @tilchi-kids/web exec wrangler deploy",
+    "deploy:all": "pnpm test && pnpm typecheck && pnpm build && pnpm deploy:api && pnpm deploy:web",
+    "db:migrate:local": "pnpm --filter @tilchi-kids/api exec wrangler d1 migrations apply DB --env dev --local",
     "lint": "biome ci .",
     "format": "biome format .",
     "knip": "knip",
-    "lint:anti-slop": "npm run lint:anti-slop --workspace=apps/web"
-  },
-  "dependencies": {
-    "@hono/node-server": "^1.19.0",
-    "tsx": "^4.19.0"
+    "lint:anti-slop": "pnpm --filter @tilchi-kids/web lint:anti-slop",
+    "smoke:api": "pnpm --filter @tilchi-kids/api smoke"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "knip": "6.55.0",
-    "typescript": "7.0.2"
+    "@biomejs/biome": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:"
   }
 }
