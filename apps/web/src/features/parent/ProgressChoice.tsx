@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { kidsApi } from "../../api";
 
 type Side = { en: { xp: number; lessons: number }; ru: { xp: number; lessons: number } };
@@ -17,6 +17,11 @@ function sideText(side: Side, t: (text: string) => string) {
 export function ProgressChoice({ t, account, guest, onResolved }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    cardRef.current?.scrollIntoView({ block: "center" });
+  }, []);
 
   async function choose(keep: "account" | "guest") {
     setBusy(true);
@@ -31,7 +36,11 @@ export function ProgressChoice({ t, account, guest, onResolved }: Props) {
   }
 
   return (
-    <section className="parent-gate progress-choice" aria-labelledby="progress-choice-title">
+    <section
+      ref={cardRef}
+      className="parent-gate progress-choice"
+      aria-labelledby="progress-choice-title"
+    >
       <h2 id="progress-choice-title">{t("Qaysi progress davom etsin?")}</h2>
       <p>
         {t(

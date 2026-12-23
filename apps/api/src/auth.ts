@@ -39,16 +39,12 @@ const digest = async (value: string) =>
 
 const cookie = (c: AuthContext, name: string) =>
   c.env.ENVIRONMENT === "development" ? `kids_${name}` : `__Host-kids_${name}`;
-const options = (c: AuthContext) => {
-  const isHttps = c.req.header("x-forwarded-proto") === "https" || c.req.url.startsWith("https://");
-  const secure = c.env.ENVIRONMENT !== "development" || isHttps;
-  return {
-    httpOnly: true,
-    secure,
-    sameSite: (secure ? "None" : "Lax") as "None" | "Lax",
-    path: "/",
-  };
-};
+const options = (c: AuthContext) => ({
+  httpOnly: true,
+  secure: c.env.ENVIRONMENT !== "development",
+  sameSite: "Lax" as const,
+  path: "/",
+});
 
 async function session(c: AuthContext, kind: SessionKind): Promise<Actor | null> {
   const token = getCookie(c, cookie(c, kind));
