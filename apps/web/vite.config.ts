@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [react()],
   build: { rolldownOptions: { input: ["index.html", "privacy.html", "pilot.html"] } },
   server: {
-    port: 5176,
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],

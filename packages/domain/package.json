@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@tilchi-kids/config": "workspace:*",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@tilchi-kids/config": "*",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

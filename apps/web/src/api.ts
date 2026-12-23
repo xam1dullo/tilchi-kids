@@ -12,7 +12,7 @@ export function requestId() {
 }
 
 const API_URL =
-  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8789" : "https://api.kids.tilchi.uz");
+  import.meta.env.VITE_API_URL || (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
 
 export type PracticePhase = "first" | "helped" | "reveal" | "retry" | "review" | "review_helped";
 
