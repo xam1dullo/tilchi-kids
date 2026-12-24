@@ -558,6 +558,10 @@ export function ParentView({
               <IconLock size={20} />
               {t("Maxfiylik siyosati")}
             </a>
+            <a className="family-policy" href="https://tilchi.uz/">
+              <IconNext size={20} />
+              {t("Tilchi asosiy sayti")}: tilchi.uz
+            </a>
           </section>
 
           <section className="family-block family-paper family-faq">
