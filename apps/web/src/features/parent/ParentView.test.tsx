@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import type { PathResponse } from "../../api";
 import type { Checkpoint } from "../../checkpoint";
+import { translate, type UiLocale } from "../../i18n";
 import { ParentView } from "./ParentView";
 
 const guest: PathResponse = {
@@ -22,9 +23,9 @@ const pause: Checkpoint = {
   step: 2, combo: 1, drops: 1, reviewIds: ["2"], inReview: false, opened: [], correct: false,
 };
 
-function render(data: PathResponse, checkpoint?: Checkpoint) {
+function render(data: PathResponse, checkpoint?: Checkpoint, locale: UiLocale = "uz-lat") {
   const noop = () => {};
-  return renderToStaticMarkup(<ParentView locale="uz-lat" data={data} t={(s) => s} vocab={[]} checkpoint={checkpoint}
+  return renderToStaticMarkup(<ParentView locale={locale} data={data} t={(s) => translate(s, locale)} vocab={[]} checkpoint={checkpoint}
     loginResult="" childInput="" goalInput={15} parentNotice={null} copiedReport={false} busy={false}
     onOpenMap={noop} onChangeChildInput={noop} onChangeGoalInput={noop} onSaveSettings={noop}
     onLogout={noop} onDeleteData={noop} onSetCopiedReport={noop} onSetParentNotice={noop}
@@ -112,6 +113,12 @@ it("keeps parent-zone collapsed by default and asks for the parent check on noti
   expect(openHtml).toContain("Ota-onalar uchun tekshiruv");
   expect(openHtml).toContain('<details class="parent-zone">');
   expect(openHtml).not.toContain('<details class="parent-zone" open="">');
+
+  for (const html of [closedHtml, openHtml]) {
+    const locked = html.match(/<details class="parent-zone"><summary.*?<\/summary>(.*)<\/details>/)?.[1] ?? "";
+    expect(locked).toContain('href="https://tilchi.uz/"');
+    expect(html.match(/href="https:\/\/tilchi\.uz/g)).toHaveLength(1);
+  }
 });
 
 it("keeps learning evidence outside the parent settings gate", () => {
@@ -155,4 +162,22 @@ it("shows 1-click lesson CTA inside LearningEvidence for next_lesson and paused 
   expect(nextHtml).toContain("Darsga oʻtish");
   const resumeHtml = render(guest, pause);
   expect(resumeHtml).toContain("Darsni davom ettirish");
+});
+
+it.each<[UiLocale, string]>([
+  ["uz-lat", "Tilchi asosiy sayti: tilchi.uz"],
+  ["uz-cyr", "Тилчи асосий сайти: tilchi.uz"],
+  ["en", "Tilchi main website: tilchi.uz"],
+  ["ru", "Основной сайт Tilchi: tilchi.uz"],
+])("names the main site link in %s", (locale, text) => {
+  const link = render(guest, undefined, locale).match(/<a [^>]*href="https:\/\/tilchi\.uz\/[^>]*>.*?<\/a>/)?.[0];
+  expect(link?.replace(/<[^>]+>/g, "")).toBe(text);
+});
+
+it("puts the main site link right after the privacy policy and opens it in the same window", () => {
+  const links = render(guest).match(/<a [^>]*>/g) ?? [];
+  const privacy = links.findIndex((link) => link.includes('href="/privacy.html"'));
+  expect(privacy).toBeGreaterThan(-1);
+  expect(links[privacy + 1]).toContain('href="https://tilchi.uz/"');
+  expect(links[privacy + 1]).not.toContain("target=");
 });
